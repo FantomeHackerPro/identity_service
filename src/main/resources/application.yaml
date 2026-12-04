@@ -1,3 +1,198 @@
+
+# ============================================================
+# ASPEN IDENTITY SERVICE
+# Configuration principale
+# ============================================================
+
 spring:
+
+  # ----------------------------------------------------------
+  # 1. IDENTITE DE L'APPLICATION
+  # ----------------------------------------------------------
   application:
-    name: demo
+    name: aspen-identity-service
+
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:local}
+
+  # ----------------------------------------------------------
+  # 2. CONFIGURATION POSTGRESQL
+  # ----------------------------------------------------------
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/identity_db}
+    username: ${DB_USERNAME:}
+    password: ${DB_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+
+    hikari:
+      pool-name: AspenIdentityHikariPool
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # ----------------------------------------------------------
+  # 3. CONFIGURATION JPA / HIBERNATE
+  # ----------------------------------------------------------
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+
+  # ----------------------------------------------------------
+  # 4. CONFIGURATION FLYWAY
+  # ----------------------------------------------------------
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baseline-on-migrate: false
+    validate-on-migrate: true
+    clean-disabled: true
+
+  # ----------------------------------------------------------
+  # 5. CONFIGURATION JSON
+  # ----------------------------------------------------------
+  jackson:
+    time-zone: UTC
+    default-property-inclusion: non_null
+    deserialization:
+      fail-on-unknown-properties: false
+
+  # ----------------------------------------------------------
+  # 6. CONFIGURATION OAUTH2 / KEYCLOAK
+  # ----------------------------------------------------------
+  # Keycloak n'étant pas encore installé, ces propriétés
+  # restent configurables par variables d'environnement.
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8081/realms/aspen}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8081/realms/aspen/protocol/openid-connect/certs}
+
+  # ----------------------------------------------------------
+  # 7. CONFIGURATION MULTIPART
+  # ----------------------------------------------------------
+  servlet:
+    multipart:
+      enabled: true
+      max-file-size: 5MB
+      max-request-size: 10MB
+
+# ============================================================
+# 8. CONFIGURATION DU SERVEUR
+# ============================================================
+
+server:
+  port: ${SERVER_PORT:8080}
+  shutdown: graceful
+
+  error:
+    include-message: never
+    include-binding-errors: never
+    include-stacktrace: never
+    include-exception: false
+
+# ============================================================
+# 9. CONFIGURATION ACTUATOR
+# ============================================================
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+
+  endpoint:
+    health:
+      show-details: never
+      probes:
+        enabled: true
+
+  info:
+    env:
+      enabled: false
+
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# ============================================================
+# 10. CONFIGURATION OPENAPI / SWAGGER
+# ============================================================
+
+springdoc:
+  api-docs:
+    path: /api-docs
+
+  swagger-ui:
+    path: /swagger-ui.html
+    operations-sorter: method
+    tags-sorter: alpha
+
+  packages-to-scan: com.aspen.identity
+
+# ============================================================
+# 11. CONFIGURATION LOGGING
+# ============================================================
+
+logging:
+  level:
+    root: INFO
+    com.aspen.identity: DEBUG
+    org.springframework.security: INFO
+    org.hibernate.SQL: WARN
+    org.flywaydb: INFO
+
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+
+# ============================================================
+# 12. CONFIGURATION SPECIFIQUE ASPEN
+# ============================================================
+
+aspen:
+
+  service:
+    name: identity-service
+    version: 1.0.0
+
+  integrations:
+
+    keycloak:
+      base-url: ${KEYCLOAK_BASE_URL:http://localhost:8081}
+      realm: ${KEYCLOAK_REALM:aspen}
+
+      admin:
+        client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:}
+        client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+
+    security-service:
+      base-url: ${SECURITY_SERVICE_URL:http://localhost:8082}
+      connection-timeout: 3000
+      read-timeout: 5000
+
+    project-management-service:
+      base-url: ${PROJECT_SERVICE_URL:http://localhost:8083}
+      connection-timeout: 3000
+      read-timeout: 5000
+
+  operations:
+    retry:
+      max-attempts: 3
+      initial-interval: 1000
+      multiplier: 2.0
+
+  account:
+    default-status: PENDING_VERIFICATION
+    email-verification-required: true
+
+  audit:
+    enabled: true
