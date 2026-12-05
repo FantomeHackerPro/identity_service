@@ -12,7 +12,7 @@
 - Tables autorisées : `user_identity`, `user_contact`, `account_lifecycle_history`, `account_operation`, `audit_entry` (`user_preferences` uniquement si validé). Aucune table V1.x/V2+.
 - **Interdit** : module `auth`, `jjwt`, génération de JWT, refresh tokens, `BCrypt`, `UserDetailsService`, `/api/auth/*`, champ mot de passe, enum `Role` faisant autorité, Redis/Kafka/RabbitMQ/Kubernetes.
 
-## 3. Architecture & Dépendances (`com.aspen.identity`)
+## 3. Architecture & Dépendances (`fr.ece.security_service`)
 - Modules : `configs/`, `enums/`, `identity/`, `account/`, `keycloak/`, `audit/`, `integration/{security,project}/`.
 - Sous-packages par module (créer uniquement les utiles) : `entities/`, `repository/`, `dtos/{request,response}/`, `controllers/api/` (jamais `web`), `mapper/`, `services/`, `services/providers/`.
 - Flux strict : `Controller` → `Service` (interface) → `ServiceProvider` → `Repository` / `Mapper`.
@@ -39,6 +39,6 @@
 - Retries bornés avec backoff uniquement sur erreurs transitoires. Éviter `EAGER` systématique, N+1 et relations bidirectionnelles inutiles.
 
 ## 6. Qualité, Git & Processus par incrément
-- Config externalisée (`local`/`test`/`prod`), secrets hors Git, `.env` ignoré. Actuator protégé + Micrometer.
+- Config externalisée (`local`/`test`/`prod`), secrets hors Git, `.env` non versionné. Actuator protégé + Micrometer.
 - Ordre des annotation processors : `lombok` → `lombok-mapstruct-binding` → `mapstruct-processor`.
 - Un incrément à la fois (`I0` → `I6`) : (1) plan court + attendre « go », (2) implémenter + tester (JUnit 5/Mockito, Testcontainers PostgreSQL, WireMock, Spring Security Test, JaCoCo, Spotless), (3) `mvn verify` vert obligatoire, (4) maj `docs/INDEX.md` et `docs/DECISIONS.md` + récapitulatif.

@@ -1,0 +1,10 @@
+# Profil local (développement uniquement)
+logging:
+  level:
+    fr.ece.security_service: DEBUG
+
+aspen:
+  security:
+    swagger-public: true
+    cors:
+      allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:3000,http://localhost:5173}

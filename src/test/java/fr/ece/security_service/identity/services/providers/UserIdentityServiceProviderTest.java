@@ -1,0 +1,281 @@
+package fr.ece.security_service.identity.services.providers;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import fr.ece.security_service.audit.services.AuditService;
+import fr.ece.security_service.configs.exception.ApiException;
+import fr.ece.security_service.configs.exception.ErrorCode;
+import fr.ece.security_service.configs.web.PageResponse;
+import fr.ece.security_service.enums.AccountStatus;
+import fr.ece.security_service.enums.AccountType;
+import fr.ece.security_service.identity.dtos.request.UserIdentityCreateRequest;
+import fr.ece.security_service.identity.dtos.request.UserIdentityUpdateRequest;
+import fr.ece.security_service.identity.dtos.response.UserIdentityResponse;
+import fr.ece.security_service.identity.entities.UserIdentity;
+import fr.ece.security_service.identity.mapper.UserIdentityMapper;
+import fr.ece.security_service.identity.repository.UserIdentityRepository;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.mapstruct.factory.Mappers;
+import org.mockito.ArgumentCaptor;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
+
+@ExtendWith(MockitoExtension.class)
+class UserIdentityServiceProviderTest {
+
+  private static final Instant FIXED_NOW = Instant.parse("2026-12-05T10:15:30Z");
+
+  @Mock private UserIdentityRepository userIdentityRepository;
+  @Mock private AuditService auditService;
+
+  private UserIdentityMapper userIdentityMapper;
+  private UserIdentityServiceProvider serviceProvider;
+
+  @BeforeEach
+  void setUp() {
+    userIdentityMapper = Mappers.getMapper(UserIdentityMapper.class);
+    serviceProvider =
+        new UserIdentityServiceProvider(
+            userIdentityRepository,
+            userIdentityMapper,
+            auditService,
+            Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
+  }
+
+  @Test
+  void shouldNormalizeEmailAndCreatePendingIdentityWithImmutableUuidAndDefaultStandardType() {
+    UserIdentityCreateRequest request =
+        new UserIdentityCreateRequest(
+            "  Alice.Doe@Example.COM ", "  Alice ", "  Doe ", "   ", null);
+    UUID generatedId = UUID.randomUUID();
+
+    when(userIdentityRepository.existsByEmail("alice.doe@example.com")).thenReturn(false);
+    when(userIdentityRepository.saveAndFlush(any(UserIdentity.class)))
+        .thenAnswer(
+            invocation -> {
+              UserIdentity entity = invocation.getArgument(0);
+              entity.setId(generatedId);
+              return entity;
+            });
+
+    UserIdentityResponse response = serviceProvider.create(request);
+
+    ArgumentCaptor<UserIdentity> captor = ArgumentCaptor.forClass(UserIdentity.class);
+    verify(userIdentityRepository).saveAndFlush(captor.capture());
+    UserIdentity persisted = captor.getValue();
+
+    assertThat(persisted.getEmail()).isEqualTo("alice.doe@example.com");
+    assertThat(persisted.isEmailVerified()).isFalse();
+    assertThat(persisted.getFirstName()).isEqualTo("Alice");
+    assertThat(persisted.getLastName()).isEqualTo("Doe");
+    assertThat(persisted.getPhoneNumber()).isNull();
+    assertThat(persisted.getStatus()).isEqualTo(AccountStatus.PENDING_VERIFICATION);
+    assertThat(persisted.getAccountType()).isEqualTo(AccountType.STANDARD);
+    assertThat(persisted.getKeycloakUserId()).isNull();
+    assertThat(persisted.getCreatedAt()).isEqualTo(FIXED_NOW);
+    assertThat(persisted.getUpdatedAt()).isEqualTo(FIXED_NOW);
+
+    assertThat(response.id()).isEqualTo(generatedId);
+    assertThat(response.email()).isEqualTo("alice.doe@example.com");
+    assertThat(response.status()).isEqualTo(AccountStatus.PENDING_VERIFICATION);
+    assertThat(response.accountType()).isEqualTo(AccountType.STANDARD);
+  }
+
+  @Test
+  void shouldRejectDuplicateEmailBeforePersisting() {
+    UserIdentityCreateRequest request =
+        new UserIdentityCreateRequest(
+            "Alice.Doe@Example.COM", "Alice", "Doe", "+33612345678", AccountType.ADMIN);
+
+    when(userIdentityRepository.existsByEmail("alice.doe@example.com")).thenReturn(true);
+
+    assertThatThrownBy(() -> serviceProvider.create(request))
+        .isInstanceOf(ApiException.class)
+        .satisfies(
+            ex ->
+                assertThat(((ApiException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.EMAIL_ALREADY_EXISTS));
+
+    verify(userIdentityRepository, never()).saveAndFlush(any());
+  }
+
+  @Test
+  void shouldTranslateConcurrentUniqueViolationToEmailAlreadyExists() {
+    UserIdentityCreateRequest request =
+        new UserIdentityCreateRequest(
+            "alice@example.com", "Alice", "Doe", null, AccountType.STANDARD);
+
+    when(userIdentityRepository.existsByEmail("alice@example.com")).thenReturn(false);
+    when(userIdentityRepository.saveAndFlush(any(UserIdentity.class)))
+        .thenThrow(new DataIntegrityViolationException("duplicate key"));
+
+    assertThatThrownBy(() -> serviceProvider.create(request))
+        .isInstanceOf(ApiException.class)
+        .satisfies(
+            ex ->
+                assertThat(((ApiException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.EMAIL_ALREADY_EXISTS));
+  }
+
+  @Test
+  void shouldReturnProfileForActiveUserResolvedByKeycloakSubject() {
+    UUID identityId = UUID.randomUUID();
+    UserIdentity activeIdentity =
+        UserIdentity.builder()
+            .id(identityId)
+            .keycloakUserId("kc-sub-123")
+            .email("alice@example.com")
+            .emailVerified(true)
+            .firstName("Alice")
+            .lastName("Doe")
+            .phoneNumber("+33612345678")
+            .status(AccountStatus.ACTIVE)
+            .accountType(AccountType.STANDARD)
+            .createdAt(FIXED_NOW)
+            .updatedAt(FIXED_NOW)
+            .build();
+
+    when(userIdentityRepository.findByKeycloakUserId("kc-sub-123"))
+        .thenReturn(Optional.of(activeIdentity));
+
+    UserIdentityResponse response = serviceProvider.getByKeycloakSubject(" kc-sub-123 ");
+
+    assertThat(response.id()).isEqualTo(identityId);
+    assertThat(response.email()).isEqualTo("alice@example.com");
+    assertThat(response.emailVerified()).isTrue();
+    assertThat(response.status()).isEqualTo(AccountStatus.ACTIVE);
+  }
+
+  @Test
+  void shouldRejectMissingOrBlankKeycloakSubject() {
+    assertThatThrownBy(() -> serviceProvider.getByKeycloakSubject("   "))
+        .isInstanceOf(ApiException.class)
+        .satisfies(
+            ex ->
+                assertThat(((ApiException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.AUTHENTICATION_REQUIRED));
+  }
+
+  @Test
+  void shouldReturnIdentityNotFoundWhenSubjectIsNotLinked() {
+    when(userIdentityRepository.findByKeycloakUserId("unknown-sub")).thenReturn(Optional.empty());
+
+    assertThatThrownBy(() -> serviceProvider.getByKeycloakSubject("unknown-sub"))
+        .isInstanceOf(ApiException.class)
+        .satisfies(
+            ex ->
+                assertThat(((ApiException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.IDENTITY_NOT_FOUND));
+  }
+
+  @ParameterizedTest
+  @EnumSource(
+      value = AccountStatus.class,
+      names = {"PENDING_VERIFICATION", "SUSPENDED", "DISABLED", "DELETED", "ANONYMIZED"})
+  void shouldBlockNonActiveAccountOnMeLookup(AccountStatus blockedStatus) {
+    UserIdentity identity =
+        UserIdentity.builder()
+            .id(UUID.randomUUID())
+            .keycloakUserId("kc-sub-blocked")
+            .email("blocked@example.com")
+            .emailVerified(false)
+            .firstName("Bob")
+            .lastName("Martin")
+            .status(blockedStatus)
+            .accountType(AccountType.STANDARD)
+            .createdAt(FIXED_NOW)
+            .updatedAt(FIXED_NOW)
+            .build();
+
+    when(userIdentityRepository.findByKeycloakUserId("kc-sub-blocked"))
+        .thenReturn(Optional.of(identity));
+
+    assertThatThrownBy(() -> serviceProvider.getByKeycloakSubject("kc-sub-blocked"))
+        .isInstanceOf(ApiException.class)
+        .satisfies(
+            ex ->
+                assertThat(((ApiException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.PERMISSION_DENIED));
+  }
+
+  @Test
+  void shouldPartiallyUpdateProfileAndApplyVerifiedEmailChange() {
+    UUID identityId = UUID.randomUUID();
+    UserIdentity activeIdentity =
+        UserIdentity.builder()
+            .id(identityId)
+            .keycloakUserId("kc-active")
+            .email("old@example.com")
+            .pendingEmail("new@example.com")
+            .emailVerified(true)
+            .firstName("Alice")
+            .lastName("Doe")
+            .phoneNumber("+33600000001")
+            .status(AccountStatus.ACTIVE)
+            .accountType(AccountType.STANDARD)
+            .createdAt(FIXED_NOW)
+            .updatedAt(FIXED_NOW)
+            .build();
+
+    when(userIdentityRepository.findByKeycloakUserId("kc-active"))
+        .thenReturn(Optional.of(activeIdentity));
+    when(userIdentityRepository.findById(identityId)).thenReturn(Optional.of(activeIdentity));
+    when(userIdentityRepository.existsByEmail("new@example.com")).thenReturn(false);
+    when(userIdentityRepository.saveAndFlush(any(UserIdentity.class)))
+        .thenAnswer(inv -> inv.getArgument(0));
+
+    UserIdentityResponse patched =
+        serviceProvider.updateProfileByKeycloakSubject(
+            "kc-active", new UserIdentityUpdateRequest("  Alicia ", null, ""));
+
+    assertThat(patched.firstName()).isEqualTo("Alicia");
+    assertThat(patched.lastName()).isEqualTo("Doe");
+    assertThat(patched.phoneNumber()).isNull();
+
+    UserIdentityResponse emailUpdated =
+        serviceProvider.applyVerifiedEmailChange(identityId, "  NEW@example.com ");
+    assertThat(emailUpdated.email()).isEqualTo("new@example.com");
+    assertThat(emailUpdated.pendingEmail()).isNull();
+    assertThat(emailUpdated.emailVerified()).isTrue();
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void shouldClampPaginationSizeAndRejectUnknownSortField() {
+    when(userIdentityRepository.findAll(any(Specification.class), any(Pageable.class)))
+        .thenAnswer(inv -> new PageImpl<>(List.of(), inv.getArgument(1), 0));
+
+    PageResponse<UserIdentityResponse> page =
+        serviceProvider.searchIdentities(null, null, null, -2, 500, "createdAt,asc");
+
+    assertThat(page.page()).isEqualTo(0);
+    assertThat(page.size()).isEqualTo(UserIdentityServiceProvider.MAX_PAGE_SIZE);
+
+    assertThatThrownBy(
+            () -> serviceProvider.searchIdentities(null, null, null, 0, 20, "passwordHash,asc"))
+        .isInstanceOf(ApiException.class)
+        .satisfies(
+            ex ->
+                assertThat(((ApiException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.VALIDATION_ERROR));
+  }
+}
