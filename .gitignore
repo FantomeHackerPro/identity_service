@@ -31,8 +31,3 @@ build/
 
 ### VS Code ###
 .vscode/
-
-### Documentation ###
-docs/
-AGENTS.md
-.env.example
