@@ -1,0 +1,36 @@
+# Profil test automatisé (Testcontainers PostgreSQL + JWT simulé + WireMock)
+spring:
+  flyway:
+    enabled: true
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8081/realms/aspen
+          jwk-set-uri: http://localhost:8081/realms/aspen/protocol/openid-connect/certs
+
+aspen:
+  security:
+    swagger-public: false
+    jwt:
+      audience: aspen-identity-service
+    cors:
+      allowed-origins: http://localhost:3000
+  integrations:
+    keycloak:
+      base-url: http://localhost:8081
+      realm: aspen
+      connection-timeout: 1000
+      read-timeout: 1500
+      admin:
+        client-id: identity-admin-client
+        client-secret: test-admin-secret
+    security-service:
+      base-url: http://localhost:8082
+      connection-timeout: 1000
+      read-timeout: 1500
+  operations:
+    retry:
+      max-attempts: 3
+      initial-interval: 10
+      multiplier: 2.0

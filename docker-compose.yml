@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: aspen-identity-postgres
+    environment:
+      POSTGRES_DB: ${DB_NAME:-identity_db}
+      POSTGRES_USER: ${DB_USERNAME:-aspen_identity}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in local environment or .env}
+      PGDATA: /var/lib/postgresql/data/pgdata
+    command: >
+      postgres -c timezone=UTC
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - aspen_identity_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  aspen_identity_pgdata:

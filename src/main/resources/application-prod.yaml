@@ -1,0 +1,22 @@
+# Profil production
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  level:
+    root: INFO
+    fr.ece.security_service: INFO
+    org.springframework.security: WARN
+
+aspen:
+  security:
+    swagger-public: false
