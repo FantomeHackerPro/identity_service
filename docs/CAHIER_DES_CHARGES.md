@@ -1,8 +1,8 @@
-# Cahier des Charges — ASPEN Identity Service (MVP)
+# Cahier des Charges — ASPEN Identity Service
 
-> **Service** : `aspen-identity-service` (`fr.ece.security_service`)  
-> **Version MVP** : `0.1.0-SNAPSHOT` / API `1.0.0` (`/api/v1`)  
-> **Référentiels** : `PRD_ASPEN_Identity_Service_MVP_v1.md`, `DOCUMENTATION_architecture_spring_boot.md`, `DECISIONS.md`
+> **Service** : `aspen-identity-service` (`identity_service`)  
+> **Version** : `0.1.0-SNAPSHOT` / API `1.0.0` (`/api/v1`) · Incréments `I0–I11` livrés (socle + 5 modules)  
+> **Référentiels** : `PRD_ASPEN_Identity_Service_MVP_v1.md`, `PRD_ASPEN_Identity_Service_Nouvelles_Fonctionnalites_v1_0.md`, `DOCUMENTATION_architecture_spring_boot.md`, `DECISIONS.md`
 
 ---
 
@@ -14,10 +14,11 @@
 
 | Système | Propriétaire exclusif | Ce qu'Identity Service **ne fait jamais** |
 |---|---|---|
-| **Identity Service** (`identity_db`) | UUID ASPEN, profil personnel, `user_contact`, cycle de vie (`AccountStatus`), historique d'état, `account_operation`, `audit_entry`. | Stocker des mots de passe, émettre des JWT, gérer des rôles/permissions ou persister des appartenances organisationnelles. |
-| **Keycloak** (OIDC / Admin API) | Authentification, mots de passe, sessions, vérification email, émission/signature des jetons JWT. | Représenter l'état métier ASPEN complet ni l'historique d'audit applicatif. |
-| **Security Service** | Rôles, permissions (`USER_CREATE`, `USER_SUSPEND`, etc.) et politiques d'autorisation. | Aucune table de rôles ni `enum Role` faisant autorité dans Identity Service. |
+| **Identity Service** (`identity_db`) | UUID ASPEN, profil personnel, `user_contact`, cycle de vie (`AccountStatus`), historique d'état, `account_operation`, `audit_entry`, projection sessions (`user_session`/`session_event`), préférences/visibilité (`user_preferences`/`user_field_visibility`), profil professionnel (10 tables `V8`), métadonnées fichiers (`profile_file` `V9`). | Stocker des mots de passe, émettre des JWT, gérer des rôles/permissions, persister des appartenances organisationnelles ou stocker des binaires en PostgreSQL. |
+| **Keycloak** (OIDC / Admin API) | Authentification, mots de passe, sessions actives, vérification email, émission/signature des jetons JWT. | Représenter l'état métier ASPEN complet ni l'historique d'audit applicatif. |
+| **Security Service** | Rôles, permissions (`USER_*`, `ACCOUNT_OPERATION_*`, `SESSION_*`, `PREFERENCES_*`, `PROFESSIONAL_*`, `CERTIFICATION_VERIFY`, `STORAGE_*`, `DIRECTORY_*`) et politiques d'autorisation. | Aucune table de rôles ni `enum Role` faisant autorité dans Identity Service. |
 | **Project Management Service** | Organisations, invitations, appartenances et projets. | Aucune clé étrangère SQL ni jointure inter-bases ; découplé via `ProjectMembershipService`. |
+| **Notification Service** | Livraison effective des notifications et canaux. | Contrôlé en coordination via `NotificationPreferenceService` ; les catégories sécurité obligatoires ne peuvent pas être désactivées côté Identity. |
 
 ---
 
@@ -62,13 +63,23 @@ stateDiagram-v2
     DELETED --> ANONYMIZED : Post-MVP après expiration grâce (cible)
 ```
 
-> Les états `EXPIRED` et `REVOKED` (comptes invités), les profils professionnels V1.x (`UserProfessionalProfile`, `Skill`, `ProfileFile`), la table `user_preferences` (`DEC-OPEN-09`) et la gestion des mots de passe/JWT sont explicitement exclus du MVP.
+> Les états `EXPIRED` et `REVOKED` (comptes invités), les comptes techniques de service, les fusions de comptes et la gestion des mots de passe/JWT sont hors périmètre. Conformément à `DEC-MOD-01`, les nouveaux modules fonctionnels sont intégrés incrémentalement de `I7` à `I11`.
+
+### 2.3 Nouveaux modules (`I7` → `I11`, PRD Nouvelles Fonctionnalités v1.0)
+
+| Incrément | Module | Périmètre & état | Exigences |
+|---|---|---|---|
+| **I7** *(Livré)* | **`session`** | Projection `user_session`/`session_event`, consultation `/me` & `/me/current` via `sid`, révocation unitaire/autres/admin après confirmation Keycloak, polling événements & réconciliation 60 min avec verrou PostgreSQL (`pg_try_advisory_lock`), purge automatique `P90D`. | `SES-001`..`020` |
+| **I8** *(Livré)* | **`preferences`** | Langue préférée, préférences de notification (`SECURITY_ALERTS` obligatoire non désactivable), coordination `NotificationPreferenceService`, visibilité par champ (`VisibilityFieldKey`, défaut `PRIVATE`, contextes `PRIVATE`/`ORGANIZATION`/`PROJECT`). | `PRE-001`..`014` |
+| **I9** *(Livré)* | **`professional`** | 10 tables (profil général, catalogues seedés `skill`/`language` + compétences custom, expériences, certifications déclaré vs vérifié + `CERTIFICATION_VERIFY`, formations, disponibilités append-oriented, liens HTTP/HTTPS, archivage vs suppression logique). | `PRO-001`..`017` |
+| **I10** *(Livré)* | **`storage`** | Photo de profil et justificatifs (métadonnées `profile_file`, `@Version` optimiste, validation MIME/taille/nom, URLs pré-signées via `ObjectStorageService`, aucun binaire en base, suivi `account_operation`, lien unidirectionnel vers `ProfessionalService`). | `STO-001`..`015` |
+| **I11** *(Livré)* | **`directory`** | Recherche multi-critères bornée, composition batch Identity + Professional + Preferences + Storage sans N+1, filtrage `PRIVATE` et non-inférence, vérification contextuelle PM Service fail-closed (`POST /api/v1/memberships/verify`), dégradation sûre (`DIR-015`) et audit `DIRECTORY_*` (`DEC-DIR-01`). | `DIR-001`..`015` |
 
 ---
 
 ## 3. Modèle de données — Entités et relations (`identity_db`)
 
-Le schéma PostgreSQL géré par Flyway (`V1` → `V5`, `ddl-auto=validate`) comprend exactement **5 tables MVP**, sans aucune clé étrangère vers d'autres bases ASPEN :
+Le schéma PostgreSQL géré par Flyway (`V1` → `V9`, `ddl-auto=validate`) comprend actuellement **20 tables** (5 tables socle MVP `V1–V5` + 15 tables issues de `I7–I10` `V6–V9`), sans aucune clé étrangère vers d'autres bases ASPEN :
 
 ```mermaid
 erDiagram
@@ -156,6 +167,10 @@ erDiagram
 - **`account_lifecycle_history`** : FK `user_id → user_identity(id)`, index `(user_id, changed_at)`.
 - **`account_operation`** : FK `user_id → user_identity(id)`, `UNIQUE (operation_type, idempotency_key)`, `CHECK (attempt_count >= 0)`, index `(status, next_retry_at)`.
 - **`audit_entry`** : index `(target_type, target_id, created_at)`, snapshots `JSONB` strictement filtrés par liste blanche.
+- **`V6` — `session`** : `user_session` (`keycloak_session_id` unique, `ip_address INET`, `status CHECK`) et `session_event` (`external_event_id` unique, `metadata JSONB`, `ip_address INET`).
+- **`V7` — `preferences`** : `user_preferences` (`user_identity_id` unique, `notification_settings JSONB`) et `user_field_visibility` (`UNIQUE (user_identity_id, field_key)`, `visibility CHECK`).
+- **`V8` — `professional`** : `user_professional_profile`, `skill` (seed + custom), `user_skill`, `user_professional_experience` (`is_current_role`, `end_date >= start_date`), `certification` (`expires_at >= obtained_at`), `user_education`, `language` (seed ISO), `user_language`, `user_availability_history` (`current_entry`, `allocation_percent 0..100`), `user_professional_link`.
+- **`V9` — `storage`** : `profile_file` (`object_key` unique non exposé, `size_bytes > 0`, `version` optimiste, `idempotency_key` unique, index `(user_identity_id, deleted_at, category)` et `(status, expires_at)`) et extension des contraintes `account_operation` (`FILE_UPLOAD_INIT`, `FILE_DELETE`, `OBJECT_STORAGE`).
 
 ---
 
@@ -169,8 +184,9 @@ flowchart LR
     KC["Keycloak\n(OIDC / JWKS / Admin API)"]
     SEC["Security Service\n(POST /api/v1/authorize)"]
     PM["Project Management Service\n(Contrat ProjectMembershipService)"]
+    NOTIF["Notification Service\n(Contrat NotificationPreferenceService)"]
     ID["ASPEN Identity Service\n(Spring Boot 4.2 · /api/v1)"]
-    DB[("PostgreSQL 16\nidentity_db (Flyway)")]
+    DB[("PostgreSQL 16\nidentity_db (Flyway V1–V9)")]
     OBS["Prometheus / Actuator\n(/actuator/{health,prometheus})"]
 
     Client -- "Bearer JWT + REST/JSON" --> ID
@@ -178,7 +194,8 @@ flowchart LR
     ID -- "Validation signature/iss/aud/exp (JWKS)" --> KC
     ID -- "Admin REST client_credentials\n(hors tx SQL)" --> KC
     ID -- "Décision RBAC fail-closed (RestClient)" --> SEC
-    ID -. "Contrat découplé (post-MVP)" .-> PM
+    ID -- "Vérif contexte fail-closed (`I11`)" --> PM
+    ID -. "Sync préférences notification (hors tx)" .-> NOTIF
     ID -- "JPA / HikariCP (UTF-8 / UTC)" --> DB
     OBS -- "Scrape JWT / Sondes" --> ID
 ```
@@ -205,10 +222,10 @@ Pour garantir la cohérence entre PostgreSQL et Keycloak sans 2PC :
 | **Framework** | `spring-boot-starter-parent` | `4.2.0` | Socle applicatif, DI, profils (`local`, `test`, `prod`). |
 | **Web REST & Validation** | `spring-boot-starter-webmvc`, `spring-boot-starter-validation` | `4.2.0` | API REST `/api/v1`, validation Jakarta (`@Valid`). |
 | **Sécurité** | `spring-boot-starter-security`, `spring-boot-starter-oauth2-resource-server` | `4.2.0` | Resource Server JWT Keycloak, `@PreAuthorize`, filtres JSON 401/403. |
-| **Persistance & Migrations** | `spring-boot-starter-data-jpa`, `postgresql`, `spring-boot-starter-flyway`, `flyway-database-postgresql` | `4.2.0` / PG `16` | ORM Hibernate (`ddl-auto=validate`, `open-in-view=false`) et migrations versionnées `V1`–`V5`. |
+| **Persistance & Migrations** | `spring-boot-starter-data-jpa`, `postgresql`, `spring-boot-starter-flyway`, `flyway-database-postgresql` | `4.2.0` / PG `16` | ORM Hibernate (`ddl-auto=validate`, `open-in-view=false`) et migrations versionnées `V1`–`V9`. |
 | **Mapping & Productivité** | `mapstruct` / `mapstruct-processor`, `lombok`, `lombok-mapstruct-binding` | `1.6.3` / `1.18.48` / `0.2.0` | Mapping DTO ↔ Entité généré à la compilation. |
 | **Documentation API** | `springdoc-openapi-starter-webmvc-ui` | `3.2.1` | Spécification OpenAPI `/api-docs` et Swagger UI. |
 | **Observabilité** | `spring-boot-starter-actuator`, `micrometer-registry-prometheus` | `4.2.0` | Health probes, métriques JVM/HikariCP/métier `aspen.*`, `/actuator/prometheus`. |
-| **Tests & Contrats** | `spring-boot-starter-test`, `*-webmvc-test`, `*-security-test`, `*-oauth2-resource-server-test`, `spring-boot-testcontainers`, `testcontainers-postgresql`, `wiremock-standalone` | `4.2.0` / `3.13.0` | Tests unitaires (Mockito), persistance PostgreSQL réelle, JWT RS256 signés et stubs HTTP WireMock (`72` tests). |
-| **Qualité & Build** | `spotless-maven-plugin` (`google-java-format` `1.27.0`), `jacoco-maven-plugin`, `maven-compiler-plugin` | `2.44.5` / `0.8.14` / `3.14.1` | Formatage automatique Java, mesure de couverture (`88,8 %` lignes) et packaging JAR exécutable. |
+| **Tests & Contrats** | `spring-boot-starter-test`, `*-webmvc-test`, `*-security-test`, `*-oauth2-resource-server-test`, `spring-boot-testcontainers`, `testcontainers-postgresql`, `wiremock-standalone` | `4.2.0` / `3.13.0` | Tests unitaires (Mockito), persistance PostgreSQL réelle, JWT RS256 signés et stubs HTTP WireMock (`106` tests). |
+| **Qualité & Build** | `spotless-maven-plugin` (`google-java-format` `1.27.0`), `jacoco-maven-plugin`, `maven-compiler-plugin` | `2.44.5` / `0.8.14` / `3.14.1` | Formatage automatique Java, mesure de couverture (`79,9 %` lignes / `54,0 %` branches) et packaging JAR exécutable. |
 | **Conteneurisation locale** | Docker Compose (`postgres:16-alpine`) | — | Base PostgreSQL locale reproductible configurée en UTC. |

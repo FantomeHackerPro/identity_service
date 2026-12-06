@@ -14,7 +14,7 @@ management:
 logging:
   level:
     root: INFO
-    fr.ece.security_service: INFO
+    fr.ece.identity_service: INFO
     org.springframework.security: WARN
 
 aspen:

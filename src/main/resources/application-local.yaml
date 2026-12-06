@@ -1,7 +1,7 @@
 # Profil local (développement uniquement)
 logging:
   level:
-    fr.ece.security_service: DEBUG
+    fr.ece.identity_service: DEBUG
 
 aspen:
   security:
