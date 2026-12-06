@@ -136,7 +136,7 @@ springdoc:
     operations-sorter: method
     tags-sorter: alpha
 
-  packages-to-scan: fr.ece.security_service
+  packages-to-scan: fr.ece.identity_service
 
 # ============================================================
 # 11. CONFIGURATION LOGGING
@@ -145,7 +145,7 @@ springdoc:
 logging:
   level:
     root: INFO
-    fr.ece.security_service: INFO
+    fr.ece.identity_service: INFO
     org.springframework.security: INFO
     org.hibernate.SQL: WARN
     org.flywaydb: INFO
@@ -190,6 +190,17 @@ aspen:
       connection-timeout: 3000
       read-timeout: 5000
 
+    notification-service:
+      base-url: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
+      connection-timeout: 3000
+      read-timeout: 5000
+      sync-enabled: ${NOTIFICATION_SYNC_ENABLED:false}
+
+    object-storage:
+      base-url: ${OBJECT_STORAGE_URL:http://localhost:8085}
+      connection-timeout: 3000
+      read-timeout: 5000
+
   operations:
     retry:
       max-attempts: 3
@@ -204,3 +215,20 @@ aspen:
   audit:
     enabled: true
     retention: ${AUDIT_RETENTION:P1095D}
+
+  session:
+    history-retention: ${SESSION_HISTORY_RETENTION:P90D}
+    reconciliation-interval: ${SESSION_RECONCILIATION_INTERVAL:PT60M}
+    event-polling-interval: ${SESSION_EVENT_POLLING_INTERVAL:PT1M}
+    scheduling-enabled: ${SESSION_SCHEDULING_ENABLED:true}
+    expose-ip-to-owner: ${SESSION_EXPOSE_IP_TO_OWNER:true}
+
+  preferences:
+    default-locale: ${PREFERENCES_DEFAULT_LOCALE:fr}
+    supported-locales: ${PREFERENCES_SUPPORTED_LOCALE_LIST:fr,en}
+    mandatory-security-categories: ${PREFERENCES_MANDATORY_SECURITY_CATEGORIES:SECURITY_ALERTS}
+
+  storage:
+    upload-url-ttl: ${STORAGE_UPLOAD_URL_TTL:PT15M}
+    download-url-ttl: ${STORAGE_DOWNLOAD_URL_TTL:PT5M}
+    default-max-size-bytes: ${STORAGE_DEFAULT_MAX_SIZE_BYTES:10485760}

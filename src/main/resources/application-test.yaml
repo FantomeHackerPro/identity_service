@@ -29,8 +29,34 @@ aspen:
       base-url: http://localhost:8082
       connection-timeout: 1000
       read-timeout: 1500
+    notification-service:
+      base-url: http://localhost:8084
+      connection-timeout: 1000
+      read-timeout: 1500
+      sync-enabled: false
+    object-storage:
+      base-url: http://localhost:8085
+      connection-timeout: 1000
+      read-timeout: 1500
   operations:
     retry:
       max-attempts: 3
       initial-interval: 10
       multiplier: 2.0
+  session:
+    history-retention: P90D
+    reconciliation-interval: PT60M
+    event-polling-interval: PT1M
+    scheduling-enabled: false
+    expose-ip-to-owner: true
+  preferences:
+    default-locale: fr
+    supported-locales:
+      - fr
+      - en
+    mandatory-security-categories:
+      - SECURITY_ALERTS
+  storage:
+    upload-url-ttl: PT15M
+    download-url-ttl: PT5M
+    default-max-size-bytes: 10485760

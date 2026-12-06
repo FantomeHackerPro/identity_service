@@ -1,6 +1,6 @@
-# INDEX DE RÉFÉRENCE — ASPEN Identity Service (MVP)
+# INDEX DE RÉFÉRENCE — ASPEN Identity Service
 
-> Document d'indexation généré à l'Étape 0. À maintenir à jour à chaque incrément (I0–I6).
+> Document d'indexation maintenu à jour à chaque incrément (I0–I11 livrés).
 
 ---
 
@@ -8,10 +8,11 @@
 
 | Document | Rôle | Autorité |
 |---|---|---|
-| `docs/PRD_ASPEN_Identity_Service_MVP_v1.md` | **QUOI construire** : périmètre MVP/différé, exigences `IDM-FR-*`, modèle de données, contrats API, incréments I0–I6, critères de sortie. | **Autorité primaire** sur le fonctionnel, les données, les contrats d'API, le périmètre MVP et les règles de sécurité métier ASPEN. *(Exception arbitrée : §16 « Organisation de packages indicative » est remplacé par le document Architecture.)* |
+| `docs/PRD_ASPEN_Identity_Service_Nouvelles_Fonctionnalites_v1_0.md` | **QUOI construire (I7–I11)** : spécification des 5 nouveaux modules (`Session`, `Preferences`, `Professional`, `Storage`, `Directory`). | **Autorité primaire** pour les incréments `I7`–`I11` dans l'ordre validé par `docs/New module.md`. |
+| `docs/PRD_ASPEN_Identity_Service_MVP_v1.md` | **QUOI construire (socle I0–I6)** : exigences `IDM-FR-*`, codes d'erreur §28, conventions données §25. | **Autorité primaire (socle livré)** + conventions transverses §25/§28 *(§16 remplacé par Architecture)*. |
 | `docs/DOCUMENTATION_architecture_spring_boot.md` | **COMMENT organiser le code** : modules fonctionnels, couches, dépendances, nommage, squelettes. | **Autorité primaire** sur l'architecture logicielle interne, le découpage en packages, les règles de dépendance et le nommage. |
 | `docs/DOCUMENTATION_securite_spring_boot.md` | **Bonnes pratiques de sécurité** pour API REST Spring Boot. | **Autorité secondaire / partielle** : seule la **partie générique** s'applique (stateless, CSRF off, 401/403 JSON, `@EnableMethodSecurity`, CORS restrictif, secrets hors Git, pas de secrets dans les logs, tests 401/403). Tout ce qui concerne `auth`, `jjwt`, génération/refresh de JWT, `BCrypt`, `UserDetailsService`, `Role` enum et `/api/auth/*` est **exclu** par le PRD et les arbitrages. |
-| `docs/workflow_1.markdown` | Cadrage d'exécution, arbitrages de conflits, architecture cible et plan I0–I6. | **Guide d'exécution et d'arbitrage** faisant foi en cas de conflit entre les 3 documents. |
+| `docs/workflow_1.markdown` & `docs/New module.md` | Cadrage d'exécution, arbitrages initiaux et ordre validé `I7`–`I11`. | **Guides d'exécution et d'arbitrage** (avec `docs/DECISIONS.md`). |
 
 ---
 
@@ -87,6 +88,18 @@
 | **IDM-FR-020..024, MVP-07** | Suspension, réactivation, désactivation, suppression logique SAFE DELETE, révocation sessions Keycloak | `account`, `keycloak`, `identity`, `audit` | `POST /api/v1/admin/identities/{id}/{suspension,reactivation,disable}`, `DELETE /api/v1/admin/identities/{id}`, `AccountLifecycleService`, `AuditService` | `AccountLifecycleServiceProviderTest`, `AdminLifecycleAndQueryIntegrationTest`, `AdminAccountOperationIntegrationTest` (transitions, SAFE DELETE, révocation, 409/503, audit) | I4 / I5 | Terminé (`mvn verify` 70/70 vert) |
 | **MVP-08, MVP-09** | Traçabilité audit sans secrets, `AccountOperation`, idempotence et reprise admin, contrat PM | `audit`, `account`, `identity`, `integration/project` | `V5__create_audit_entry_and_operation_retry_support.sql`, `AuditService`, `AuditDataSanitizer`, `AdminAccountOperationRestController` (`GET /api/v1/admin/account-operations`, `POST /api/v1/admin/account-operations/{id}/retry`), `ProjectMembershipService` | `AuditDataSanitizerTest`, `AuditServiceIntegrationTest` (succès/échec `REQUIRES_NEW`, expurgation secrets), `AdminAccountOperationIntegrationTest` (filtres, 403/503, double retry concurrent `FOR UPDATE SKIP LOCKED`) | I5 | Terminé (`mvn verify` 70/70 vert) |
 | **MVP-10, §30–§32** | Durcissement sécurité, métriques Micrometer/Prometheus, OpenAPI complet, packaging & runbook local | Tous (`configs`, `account`, `keycloak`, `integration/security`, `identity`) | `OpenApiConfig`, `@ApiResponses` REST, compteurs/timers `aspen.*`, `/actuator/{health,metrics,prometheus}`, `docker-compose.yml`, `.env.example`, `docs/RUNBOOK_LOCAL.md` | `ObservabilityAndOpenApiIntegrationTest`, suite complète `mvn verify` (72/72), JaCoCo (`88,8 %` lignes / `56,9 %` branches), Spotless (107 fichiers), packaging JAR | I6 | Terminé (`mvn verify` 72/72 vert) |
+
+---
+
+## 3 bis. Matrice de traçabilité nouveaux modules (I7–I11)
+
+| Exigences | Module(s) | Composant(s) / Migration(s) | Tests prévus | Incrément | Statut |
+|---|---|---|---|---|---|
+| **SES-001..020** | `session`, `keycloak`, `audit`, `integration/security` | `V6__create_session_tables.sql` (`user_session`, `session_event`), `SessionRestController`, `SessionService`, `SessionSyncService`, extension `KeycloakAdminService`, `SessionLifecycleHook` | `KeycloakAdminServiceProviderTest` (4), `SessionServiceProviderTest` (3), `SessionRepositoryIntegrationTest` (2), `SessionRestControllerIntegrationTest` (3), `ObservabilityAndOpenApiIntegrationTest` | I7 | **Terminé** (`mvn verify` 81/81 vert) |
+| **PRE-001..014** | `preferences`, `enums`, `audit`, `integration/notification` | `V7__create_preferences_tables.sql` (`user_preferences`, `user_field_visibility`), `VisibilityFieldKey`, `PreferencesRestController`, `PreferencesService`, `NotificationPreferenceService` | `NotificationPreferenceServiceProviderTest` (2), `PreferencesServiceProviderTest` (3), `PreferencesRepositoryIntegrationTest` (1), `PreferencesRestControllerIntegrationTest` (2), `ObservabilityAndOpenApiIntegrationTest` | I8 | **Terminé** (`mvn verify` 89/89 vert) |
+| **PRO-001..017** | `professional`, `preferences`, `enums`, `audit` | `V8__create_professional_tables.sql` (10 tables + seed `skill`/`language`), `ProfessionalRestController`, `ProfessionalService`, `ProfessionalMapper` | `ProfessionalServiceProviderTest` (3), `ProfessionalRepositoryIntegrationTest` (1), `ProfessionalRestControllerIntegrationTest` (2), `ObservabilityAndOpenApiIntegrationTest` | I9 | **Terminé** (`mvn verify` 95/95 vert) |
+| **STO-001..015** | `storage`, `professional`, `account`, `audit`, `integration/objectstorage` | `V9__create_storage_tables.sql` (`profile_file`, extension `OperationType`/`TargetSystem`), `ProfileFileRestController`, `ProfileFileService`, `ObjectStorageService` | `ObjectStorageServiceProviderTest` (1), `ProfileFileServiceProviderTest` (2), `ProfileFileRepositoryIntegrationTest` (1), `ProfileFileRestControllerIntegrationTest` (2), `ObservabilityAndOpenApiIntegrationTest` | I10 | **Terminé** (`mvn verify` 101/101 vert) |
+| **DIR-001..015** | `directory`, `identity`, `professional`, `preferences`, `storage`, `audit`, `integration/project` | `DirectoryRestController`, `DirectoryServiceProvider` (composition batch sans N+1), `ProjectMembershipServiceProvider` | `ProjectMembershipServiceProviderTest` (1), `DirectoryServiceProviderTest` (2), `DirectoryRestControllerIntegrationTest` (2), `ObservabilityAndOpenApiIntegrationTest` | I11 | **Terminé** (`mvnw verify` 106/106 vert) |
 
 ---
 

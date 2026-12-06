@@ -1,8 +1,8 @@
-# Documentation Technique Complète — ASPEN Identity Service (MVP)
+# Documentation Technique Complète — ASPEN Identity Service
 
-> **Package racine** : `fr.ece.security_service` (`com.aspen:identity-service:0.1.0-SNAPSHOT`)  
-> **Stack principale** : Java 25 · Spring Boot 4.2.0 · PostgreSQL · Flyway · Spring Security OAuth2 Resource Server · MapStruct 1.6.3 · Springdoc OpenAPI 3.2.1 · Micrometer / Actuator  
-> **Statut** : Incréments `I0` → `I6` terminés (`72/72` tests automatisés verts via `.\mvnw.cmd spotless:apply verify`, couverture JaCoCo `88,8 %` lignes / `56,9 %` branches).
+> **Package racine** : `fr.ece.identity_service` (`com.aspen:identity-service:0.1.0-SNAPSHOT`)  
+> **Stack principale** : Java 25 · Spring Boot 4.2.0 · PostgreSQL · Flyway (`V1`–`V9`) · Spring Security OAuth2 Resource Server · MapStruct 1.6.3 · Springdoc OpenAPI 3.2.1 · Micrometer / Actuator  
+> **Statut** : Incréments `I0` → `I11` terminés (`106/106` tests automatisés verts via `.\mvnw.cmd spotless:apply verify`, couverture JaCoCo `79,9 %` lignes / `54,0 %` branches sur `173` classes). Socle + 5 modules fonctionnels livrés.
 
 ---
 
@@ -23,7 +23,14 @@ flowchart LR
   keycloak["keycloak (KeycloakAdminService, client_credentials)"]
   integration_sec["integration/security (SecurityDecisionService)"]
   integration_pm["integration/project (ProjectMembershipService)"]
+  integration_notif["integration/notification (NotificationPreferenceService)"]
+  integration_obj["integration/objectstorage (ObjectStorageService)"]
   account["account (Orchestration création, email, cycle de vie, reprise)"]
+  session["session (I7 : UserSession, SessionEvent, polling/réconciliation)"]
+  preferences["preferences (I8 : UserPreferences, UserFieldVisibility)"]
+  professional["professional (I9 : Profil pro, 10 tables, catalogues)"]
+  storage["storage (I10 : ProfileFile, URLs pré-signées, justificatifs)"]
+  directory["directory (I11 : Annuaire, recherche multi-critères, visibilité)"]
 
   audit --> configs
   audit --> enums
@@ -34,17 +41,53 @@ flowchart LR
   keycloak --> enums
   integration_sec --> configs
   integration_pm --> configs
+  integration_notif --> configs
+  integration_obj --> configs
   account --> configs
   account --> enums
   account --> audit
   account --> identity
   account --> keycloak
   account --> integration_sec
+  session --> configs
+  session --> enums
+  session --> audit
+  session --> identity
+  session --> keycloak
+  session --> integration_sec
+  preferences --> configs
+  preferences --> enums
+  preferences --> audit
+  preferences --> identity
+  preferences --> integration_notif
+  preferences --> integration_sec
+  professional --> configs
+  professional --> enums
+  professional --> audit
+  professional --> identity
+  professional --> integration_sec
+  storage --> configs
+  storage --> enums
+  storage --> audit
+  storage --> identity
+  storage --> account
+  storage --> professional
+  storage --> integration_obj
+  storage --> integration_sec
+  directory --> configs
+  directory --> enums
+  directory --> audit
+  directory --> identity
+  directory --> professional
+  directory --> preferences
+  directory --> storage
+  directory --> integration_pm
+  directory --> integration_sec
 ```
 
 ---
 
-## 2. Socle transverse (`fr.ece.security_service.configs` & `Application`)
+## 2. Socle transverse (`identity_service` & `Application`)
 
 ### 2.1 Bootstrap & Horloge
 - **`Application`** (`Application.java`) : point d'entrée `@SpringBootApplication` et `@ConfigurationPropertiesScan` activant les `record`s `@ConfigurationProperties`.
@@ -59,9 +102,14 @@ flowchart LR
 - **`AspenIntegrationsProperties`** (`aspen.integrations`) :
   - `keycloak` : `baseUrl`, `realm`, `admin.clientId`, `admin.clientSecret`, `connectionTimeout` (`3000 ms` par défaut), `readTimeout` (`5000 ms` par défaut).
   - `securityService` & `projectManagementService` : `baseUrl`, `connectionTimeout` (`3000 ms`), `readTimeout` (`5000 ms`).
+  - `notificationService` : `baseUrl`, `connectionTimeout` (`3000 ms`), `readTimeout` (`5000 ms`), `syncEnabled` (`false` par défaut).
 - **`AspenOperationsProperties`** (`aspen.operations.retry`) : `maxAttempts` (`3`), `initialInterval` (`1000 ms`), `multiplier` (`2.0`).
 - **`AspenAccountProperties`** (`aspen.account`) : `defaultStatus` (`PENDING_VERIFICATION`), `emailVerificationRequired` (`true`), `deletionGracePeriod` (`P30D`).
 - **`AspenAuditProperties`** (`aspen.audit`) : `enabled` (`true`), `retention` (`P1095D`, soit 3 ans).
+- **`AspenSessionProperties`** (`aspen.session`) : `historyRetention` (`P90D`), `reconciliationInterval` (`PT60M`), `eventPollingInterval` (`PT1M`), `schedulingEnabled` (`true` en prod/local, `false` en test via `SchedulingConfig`), `exposeIpToOwner` (`true`).
+- **`AspenPreferencesProperties`** (`aspen.preferences`) : `defaultLocale` (`fr`), `supportedLocales` (`fr`, `en`), `mandatorySecurityCategories` (`SECURITY_ALERTS`).
+- **`AspenStorageProperties`** (`aspen.storage`) : `uploadUrlTtl` (`PT15M`), `downloadUrlTtl` (`PT5M`), `defaultMaxSizeBytes`, `maxSizeBytesByCategory`, `allowedMimeTypesByCategory`, `allowedExtensionsByCategory` (`aspen.integrations.object-storage` dans `AspenIntegrationsProperties`).
+- **SPI & Scheduling (`configs/`)** : `SessionLifecycleHook` (`configs/security/`) découple `account` → `session` lors des révocations globales ; `SchedulingConfig` (`configs/jpa/`) active `@EnableScheduling` uniquement si `aspen.session.scheduling-enabled=true`.
 
 ### 2.3 Sécurité HTTP, Filtres & Utilitaires Web (`configs/security/`, `configs/web/`)
 
@@ -184,7 +232,7 @@ sequenceDiagram
 
 ---
 
-## 3. Énumérations métier (`fr.ece.security_service.enums`)
+## 3. Énumérations métier (`identity_service`)
 
 | Enum | Valeurs | Usage |
 |---|---|---|
@@ -196,10 +244,21 @@ sequenceDiagram
 | `ContactType` | `PHONE`, `ALTERNATE_EMAIL` | Catégorie de `user_contact`. |
 | `AuditActorType` | `USER`, `SERVICE`, `SYSTEM` | Nature de l'acteur dans `audit_entry`. |
 | `AuditResult` | `SUCCESS`, `FAILURE` | Issue de l'action auditée. |
+| `VisibilityLevel` | `PRIVATE`, `ORGANIZATION`, `PROJECT` | Niveau de visibilité (`user_field_visibility` et éléments `professional`). |
+| `VisibilityFieldKey` | `PROFILE_OVERALL`, `DISPLAY_NAME`, `EMAIL`, `PHONE_NUMBER`, `CONTACTS`, `BIO`, `JOB_TITLE`, `AVATAR`, `SKILLS`, `CERTIFICATIONS`, `LANGUAGES`, `EXPERIENCES`, `EDUCATIONS`, `LINKS`, `AVAILABILITY`, `CITY`, `COUNTRY` | Clés de champs/sections extensibles pour `preferences` (`I8`) et `directory` (`I11`). |
+| `NotificationCategory` | `SECURITY_ALERTS` *(obligatoire)*, `ACCOUNT_ACTIVITY`, `PRODUCT_UPDATES`, `DIRECTORY_DIGEST` | Catégories de notification (`PRE-002`, `PRE-011`). |
+| `NotificationChannel` | `EMAIL`, `IN_APP` | Canaux de notification (`PRE-002`). |
+| `SkillLevel` | `BEGINNER`, `INTERMEDIATE`, `ADVANCED`, `EXPERT` | Échelle de maîtrise des compétences (`PRO-003`). |
+| `LanguageProficiency` | `A1`, `A2`, `B1`, `B2`, `C1`, `C2`, `NATIVE` | Échelle CECRL des langues (`PRO-008`). |
+| `VerificationStatus` | `DECLARED`, `PENDING_VERIFICATION`, `VERIFIED`, `REJECTED`, `EXPIRED` | Cycle de vérification des certifications (`PRO-006`, `PRO-017`). |
+| `EducationStatus` | `COMPLETED`, `IN_PROGRESS`, `INCOMPLETE` | État d'une formation (`PRO-007`). |
+| `AvailabilityStatus` | `AVAILABLE`, `PARTIALLY_AVAILABLE`, `BUSY`, `UNAVAILABLE` | Disponibilité professionnelle (`PRO-011`). |
+| `ProfessionalLinkType` | `WEBSITE`, `LINKEDIN`, `GITHUB`, `PORTFOLIO`, `OTHER` | Type de lien externe (`PRO-009`). |
+| *(Module `session`)* | `SessionStatus`, `SessionEventType`, `SessionEventResult`, `SessionEventSource` | États et événements de projection Keycloak (`V6`). |
 
 ---
 
-## 4. Module `identity` (`fr.ece.security_service.identity`)
+## 4. Module `identity` (`identity_service`)
 
 ### 4.1 Modèle, DTOs, Mapper & Repositories
 - **`UserIdentity`** (`entities/UserIdentity.java`, table `user_identity`) : `id` (`UUID`), `keycloakUserId` (unique nullable), `email` (unique normalisé `<= 320`), `pendingEmail` (nullable), `emailVerified`, `firstName`, `lastName`, `phoneNumber`, `status`, `accountType`, `createdAt`, `updatedAt`, `deletedAt`, `anonymizedAt`.
@@ -257,7 +316,7 @@ sequenceDiagram
 
 ---
 
-## 5. Module `account` (`fr.ece.security_service.account`)
+## 5. Module `account` (`identity_service`)
 
 ### 5.1 Modèle, DTOs, Mapper & Repositories
 - **`AccountLifecycleHistory`** (`account_lifecycle_history`) : `id`, `userId`, `previousStatus`, `newStatus`, `reason`, `changedBy`, `changedAt`, `correlationId`.
@@ -316,7 +375,7 @@ sequenceDiagram
 
 ---
 
-## 6. Module `keycloak` (`fr.ece.security_service.keycloak`)
+## 6. Module `keycloak` (`identity_service`)
 
 - **DTOs & Exception** :
   - `KeycloakCreateUserRequest(aspenIdentityId, email, firstName, lastName)`
@@ -334,6 +393,9 @@ sequenceDiagram
 | `initiateEmailChange(keycloakUserId, newEmail)` | `PUT .../users/{id}` mettant à jour `username`/`email`, `emailVerified=false`, `requiredActions=["VERIFY_EMAIL"]`, suivi de `sendVerifyEmail`. |
 | `setUserEnabled(keycloakUserId, enabled)` | `PUT .../users/{id}` mettant à jour `{"enabled": ...}`. |
 | `revokeSessions(keycloakUserId)` | `POST .../users/{id}/logout`. |
+| `listUserSessions(keycloakUserId)` | `GET .../users/{id}/sessions` — liste les sessions actives d'un utilisateur (pour projection et réconciliation `I7`). |
+| `revokeSession(keycloakSessionId)` | `DELETE .../sessions/{session}` — révoque une session individuelle côté Keycloak (`I7`, `DEC-SES-02`). |
+| `listUserEvents(userId, dateFrom, first, max)` | `GET .../events` — interroge le journal d'événements Keycloak Admin API (`I7`, `DEC-SES-01`). |
 | `executeWithAdminToken(operation, call)` | Exécute `call` avec le token admin courant ; sur HTTP `401`, force un unique renouvellement de token et retente ; mesure la latence via `recordTimedCall`. |
 | `recordTimedCall(operation, supplier)` | Enregistre un `Timer` Micrometer `aspen.keycloak.calls` tagué `operation` et `outcome` (`success` / `failure`). |
 | `getAdminAccessToken(forceRefresh)` | Cache thread-safe (`volatile CachedToken` + `ReentrantLock` double-checked locking) avec marge de sécurité de `30 s` avant expiration ; authentification `client_credentials` sans jamais journaliser `client_secret` ni `access_token`. |
@@ -341,7 +403,7 @@ sequenceDiagram
 
 ---
 
-## 7. Module `audit` (`fr.ece.security_service.audit`)
+## 7. Module `audit` (`identity_service`)
 
 - **`AuditEntry`** (`entities/AuditEntry.java`, table `audit_entry`) : `id`, `actorId`, `actorType`, `action`, `targetType`, `targetId`, `result`, `reason`, `beforeData` (`JSONB` via `@JdbcTypeCode(SqlTypes.JSON)`), `afterData` (`JSONB`), `correlationId`, `createdAt`.
 - **`AuditRecordCommand`** : DTO d'entrée interne (`actorId`, `actorType`, `action`, `targetType`, `targetId`, `reason`, `beforeData`, `afterData`, `correlationId`).
@@ -352,7 +414,7 @@ sequenceDiagram
 | **`AuditServiceProvider.recordSuccess(command)`** | `@Transactional(propagation = Propagation.REQUIRED)` — enregistre l'entrée d'audit `SUCCESS` dans la transaction métier courante (`saveEntry`). |
 | **`AuditServiceProvider.recordFailure(command)`** | `@Transactional(propagation = Propagation.REQUIRES_NEW)` — enregistre l'entrée d'audit `FAILURE` dans une transaction autonome afin qu'elle persiste même si la transaction métier appelante échoue ou effectue un rollback. |
 | **`AuditServiceProvider.saveEntry(command, result)`** | Vérifie `auditProperties.enabled()`, normalise `actorId` (`SYSTEM` si vide), expurge texte et snapshots via `AuditDataSanitizer` et persiste via `saveAndFlush`. |
-| **`AuditDataSanitizer.sanitizeSnapshot(raw)`** | Ne conserve que les clés de la liste blanche (`id`, `email`, `pendingEmail`, `emailVerified`, `firstName`, `lastName`, `phoneNumber`, `status`, `accountType`, `deletedAt`, `operationType`, `targetSystem`, `targetStatus`, `attemptCount`, `errorCode`) tout en rejetant toute clé contenant un motif interdit (`password`, `token`, `secret`, `authorization`, `credential`, `apikey`, `api_key`, `refresh`). |
+| **`AuditDataSanitizer.sanitizeSnapshot(raw)`** | Ne conserve que les clés de la liste blanche (`id`, `email`, `pendingEmail`, `emailVerified`, `firstName`, `lastName`, `phoneNumber`, `status`, `accountType`, `deletedAt`, `operationType`, `targetSystem`, `targetStatus`, `attemptCount`, `errorCode`, clés sûres `session`/`preferences`/`professional` telles que `sessionId`, `preferredLocale`, `fieldKey`, `visibility`, `certificationId`, `verificationStatus`, `proofFileId`, etc.) tout en rejetant toute clé contenant un motif interdit (`password`, `token`, `secret`, `authorization`, `credential`, `apikey`, `api_key`, `refresh`). |
 | **`AuditDataSanitizer.sanitizeText(rawText, maxLength)`** | Remplace tout jeton `Bearer ...` ou JWT `eyJ...` par `[REDACTED]` et tronque à `maxLength`. |
 | **`AuditDataSanitizer.sanitizeValue` / `isForbiddenKey`** | Appliquent l'expurgation récursivement sur les sous-maps/listes et détectent les clés sensibles insensibles à la casse. |
 
@@ -370,12 +432,18 @@ sequenceDiagram
   - Enregistre le `Timer` Micrometer `aspen.security.authorization.checks` (`permission`, `outcome` = `allowed` / `denied` / `error`).
 - **`SecurityDecisionServiceProvider.sleepBackoff(delayMs)`** : pause bornée entre tentatives avec restauration du flag d'interruption (`Thread.currentThread().interrupt()`).
 
-### 8.2 `integration/project` (`ProjectMembershipService`)
-- **`ProjectMembershipService.ensureOrganizationMembership(identityId, organizationId)`** : interface contractuelle prévue pour l'association organisationnelle vers Project Management Service ; aucune écriture ni appel bloquant n'est activé au MVP (`DEC-OPEN-04`).
+### 8.2 `integration/project` (`ProjectMembershipService` & `ProjectMembershipServiceProvider`)
+- **`ProjectMembershipService.ensureOrganizationMembership(identityId, organizationId)`** : interface contractuelle conservée pour la validation future à la création.
+- **`ProjectMembershipService.verifyContextMembership(subject, organizationId, projectId, targetIdentityId)`** : appelle `POST /api/v1/memberships/verify` sur Project Management Service via `RestClientSupport` (HTTP/1.1, timeouts configurés, retries bornés sur `429`/`5xx`/erreurs réseau, timer Micrometer `aspen.project.calls`). Stratégie **fail-closed** (`503 DEPENDENCY_UNAVAILABLE` si PM Service est indisponible ou répond `null`). Retourne `ContextMembershipVerifyResponse(member, memberIdentityIds, sharedOrganization, sharedProject)` (`I11`, `DIR-009`).
+
+### 8.3 `integration/notification` (`NotificationPreferenceService` & `NotificationPreferenceServiceProvider`)
+- **`NotificationSyncStatus`** : `SYNCED`, `SKIPPED_DISABLED`.
+- **`NotificationPreferenceSyncRequest`** : `(userId, preferredLocale, notificationSettings)`.
+- **`NotificationPreferenceServiceProvider`** : appelle `PUT /api/v1/notification-preferences/{userId}` via `RestClientSupport` (HTTP/1.1, timeouts configurés, retries sur `429`/`5xx`/erreurs réseau, timer `aspen.notification.preferences.sync`). Lorsque `aspen.integrations.notification-service.sync-enabled=false` (défaut), retourne `SKIPPED_DISABLED` sans appel réseau bloquant (`DEC-PRE-01`, `C6`).
 
 ---
 
-## 9. Catalogue des Endpoints REST (`/api/v1`)
+## 9. Catalogue des Endpoints REST (`/api/v1` — 78 endpoints)
 
 | Méthode & Chemin | Contrôleur | Autorisation | Rôle |
 |---|---|---|---|
@@ -396,10 +464,28 @@ sequenceDiagram
 | `DELETE /api/v1/admin/identities/{id}` | `AccountLifecycleRestController` | `USER_DELETE` | Suppression logique SAFE DELETE (`DELETED` + `deleted_at`) sans effacement SQL. |
 | `GET /api/v1/admin/account-operations` | `AdminAccountOperationRestController` | `ACCOUNT_OPERATION_READ` | Liste/filtre les opérations (`status`, `operationType`, `from`, `to`). |
 | `POST /api/v1/admin/account-operations/{id}/retry` | `AdminAccountOperationRestController` | `ACCOUNT_OPERATION_RETRY` | Relance verrouillée (`FOR UPDATE SKIP LOCKED`) d'une opération récupérable. |
+| `GET /api/v1/sessions/me` & `/me/current` & `/me/history` | `SessionRestController` | `SESSION_READ_OWN` / `SESSION_HISTORY_READ_OWN` | Liste sessions actives, session courante (`sid`) et historique paginé (`I7`). |
+| `DELETE /api/v1/sessions/me/{sessionId}` & `/me/others` | `SessionRestController` | `SESSION_REVOKE_OWN` | Révoque une session propre ou toutes sauf la session courante (`sid`) après confirmation Keycloak. |
+| `GET/DELETE /api/v1/sessions/users/{userId}*` *(4 routes)* | `SessionRestController` | `SESSION_READ_USER` / `SESSION_HISTORY_READ_USER` / `SESSION_REVOKE_USER` / `SESSION_REVOKE_ALL_USER` | Consultation et révocation administratives auditées des sessions d'un tiers. |
+| `GET/PATCH /api/v1/preferences/me` | `PreferencesRestController` | `PREFERENCES_READ_OWN` / `PREFERENCES_WRITE_OWN` | Langue et préférences de notification avec blocage sécurité obligatoire (`I8`). |
+| `GET/PUT/PATCH /api/v1/preferences/me/visibility*` | `PreferencesRestController` | `PREFERENCES_READ_OWN` / `PREFERENCES_WRITE_OWN` | Consultation et édition des règles de visibilité (défaut `PRIVATE`). |
+| `GET /api/v1/preferences/users/{userId}` | `PreferencesRestController` | `PREFERENCES_READ_USER` | Consultation administrative auditée des préférences et de la visibilité d'un tiers. |
+| `GET/PUT/PATCH /api/v1/professional/me` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` / `PROFESSIONAL_WRITE_OWN` | Profil professionnel général (`I9`). |
+| `GET /api/v1/professional/catalog/{skills,languages}` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` | Catalogues seedés de compétences et langues. |
+| `GET/POST/PATCH/DELETE /api/v1/professional/me/{skills,experiences,certifications,educations,languages,links}*` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` / `PROFESSIONAL_WRITE_OWN` | Gestion complète, archivage et suppression logique des éléments professionnels. |
+| `GET/PUT /api/v1/professional/me/availability` & `/availability/history` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` / `PROFESSIONAL_WRITE_OWN` | Déclaration et historique append-oriented de disponibilité. |
+| `POST /api/v1/professional/users/{userId}/certifications/{certificationId}/verification` | `ProfessionalRestController` | `CERTIFICATION_VERIFY` | Vérification administrative d'une certification avec trace d'audit. |
+| `POST /api/v1/profile-files/uploads` & `/{fileId}/complete` | `ProfileFileRestController` | `STORAGE_WRITE_OWN` | Initialisation idempotente (URL pré-signée) et finalisation vérifiée (`AVAILABLE`) (`I10`). |
+| `GET /api/v1/profile-files/me`, `/{fileId}`, `/{fileId}/download` | `ProfileFileRestController` | `STORAGE_READ_OWN` | Liste paginée, consultation métadonnées (sans `objectKey`) et téléchargement temporaire (`I10`). |
+| `DELETE /api/v1/profile-files/{fileId}` & `POST /{fileId}/certifications/{certificationId}` | `ProfileFileRestController` | `STORAGE_DELETE_OWN` / `STORAGE_WRITE_OWN` | Suppression Object Storage + logique, ou rattachement à une certification (`I10`). |
+| `GET/DELETE /api/v1/profile-files/users/{userId}*` *(3 routes)* | `ProfileFileRestController` | `STORAGE_READ_USER` / `STORAGE_DELETE_USER` | Administration et téléchargement audités des fichiers d'un tiers (`I10`). |
+| `GET /api/v1/directory/users` | `DirectoryRestController` | `DIRECTORY_SEARCH` (+ `DIRECTORY_SEARCH_BY_EMAIL` / `DIRECTORY_ADMIN_SEARCH` selon filtres) | Recherche multi-critères bornée, filtrée par visibilité et contexte PM (`I11`). |
+| `GET /api/v1/directory/users/{userId}` | `DirectoryRestController` | `DIRECTORY_READ` | Consultation détaillée d'un profil annuaire filtré par visibilité et contexte PM (`I11`). |
+| `GET /api/v1/directory/users/{userId}/professional-profile` | `DirectoryRestController` | `DIRECTORY_READ` | Consultation du profil professionnel filtré par visibilité et contexte PM (`I11`). |
 
 ---
 
-## 10. Schéma PostgreSQL & Migrations Flyway
+## 10. Schéma PostgreSQL & Migrations Flyway (`V1` → `V9`)
 
 | Migration | Contenu SQL |
 |---|---|
@@ -408,3 +494,32 @@ sequenceDiagram
 | `V3__create_account_lifecycle_and_operation.sql` | Tables `account_lifecycle_history` (FK `user_identity`, index `(user_id, changed_at)`) et `account_operation` (FK `user_identity`, `CHECK attempt_count >= 0`, `UNIQUE (operation_type, idempotency_key)`, index `(status, next_retry_at)`). |
 | `V4__create_user_contact_and_email_change_op.sql` | Table `user_contact` (`UNIQUE (user_id, contact_type, contact_value)`, index `user_id`), ajout `pending_email` normalisé sur `user_identity`, ajout de `CHANGE_EMAIL` à `chk_account_operation_type`. |
 | `V5__create_audit_entry_and_operation_retry_support.sql` | Table `audit_entry` (`before_data`/`after_data` en `JSONB`, index `(target_type, target_id, created_at)`), ajout de `target_status` sur `account_operation`. |
+| `V6__create_session_tables.sql` | Tables `user_session` (`keycloak_session_id` unique, `ip_address INET`, `status CHECK`) et `session_event` (`external_event_id` unique, `ip_address INET`, `metadata JSONB`). |
+| `V7__create_preferences_tables.sql` | Tables `user_preferences` (`user_identity_id` unique, `notification_settings JSONB`) et `user_field_visibility` (`UNIQUE (user_identity_id, field_key)`, `visibility CHECK`). |
+| `V8__create_professional_tables.sql` | 10 tables du module `professional` (`user_professional_profile`, `skill`, `user_skill`, `user_professional_experience` avec `is_current_role`, `certification`, `user_education`, `language`, `user_language`, `user_availability_history`, `user_professional_link`) + seed des catalogues `skill` et `language`. |
+| `V9__create_storage_tables.sql` | Table `profile_file` (`object_key` unique interne, `version` optimiste, `idempotency_key` unique, contraintes `category`/`size_bytes`/`status`/`visibility`) + ajout de `FILE_UPLOAD_INIT`/`FILE_DELETE`/`OBJECT_STORAGE` sur `account_operation`. |
+
+---
+
+## 11. Modules livrés `I7`–`I11` (`session`, `preferences`, `professional`, `storage`, `directory`)
+
+### 11.1 Module `session` (`I7`, `SES-001`..`020`)
+- **`UserSession` & `SessionEvent`** : projection locale avec type `INET` (`InetAddress` + `@JdbcTypeCode(SqlTypes.INET)`), déduplication sur `external_event_id` (avec hash SHA-256 si `event.id` absent) et rétention `aspen.session.history-retention: P90D`.
+- **`SessionServiceProvider`** : implémente `SessionService` et `SessionLifecycleHook` (`onGlobalSessionsRevoked`) ; identifie la session courante via le claim JWT `sid` ; bascule les sessions actives à `UNKNOWN` en cas de panne Keycloak sans jamais conclure à `EXPIRED`/`REVOKED` ; n'annonce la révocation qu'après confirmation Keycloak et audite les actions admin.
+- **`SessionSyncServiceProvider`** : assure le polling d'événements Keycloak, la réconciliation périodique (60 min) sous verrou `pg_try_advisory_lock` hors transaction SQL, et la purge planifiée sous `pg_try_advisory_xact_lock`.
+
+### 11.2 Module `preferences` (`I8`, `PRE-001`..`014`)
+- **`UserPreferences` & `UserFieldVisibility`** : création paresseuse et résolution dynamique des défauts restrictifs (`PRIVATE`, locale `fr`, `SECURITY_ALERTS` activées et non désactivables).
+- **`PreferencesServiceProvider`** : coordonne `NotificationPreferenceService` hors transaction SQL (`TransactionTemplate`), audite les modifications de préférences/visibilité et lectures admin (`PRE-014`), et expose `getEffectiveVisibilityMaps(Collection<UUID>)` en requête batch `IN (ids)` pour éviter tout N+1 en `I11 directory`.
+
+### 11.3 Module `professional` (`I9`, `PRO-001`..`017`)
+- **10 entités & `ProfessionalMapper`** : profil général, catalogues seedés `skill`/`language` + compétences personnalisées contrôlées, expériences, certifications, formations, langues, disponibilités et liens HTTP(S).
+- **`ProfessionalServiceProvider`** : valide cohérence des dates et URLs, sépare strictement les certifications déclarées des certifications vérifiées (réinitialisation automatique vers `DECLARED` si le déclarant modifie une certification `VERIFIED`, vérification admin via `CERTIFICATION_VERIFY`), gère un historique append-oriented des disponibilités, distingue archivage (`archived=true`) et suppression logique (`deleted_at`), et expose `getProfilesBatch(Collection<UUID>)` sans N+1 ainsi que `attachProofFile` pour `I10`.
+
+### 11.4 Module `storage` (`I10`, `STO-001`..`015`) & `integration/objectstorage`
+- **`ObjectStorageServiceProvider`** : client REST HTTP/1.1 avec timeouts, retries bornés, fail-closed `503` et timer Micrometer `aspen.objectstorage.calls` (`createPresignedUpload`, `inspectUploadedObject`, `createPresignedDownload`, `deleteObject`).
+- **`ProfileFile` & `ProfileFileServiceProvider`** : verrou optimiste `@Version`, assainissement strict des noms de fichiers, contrôle catégorie/MIME/extension/taille via `AspenStorageProperties`, suivi compensable via `AccountOperationService` (`startExternalOperation`/`completeExternalOperation`/`failExternalOperation`), URLs pré-signées hors transaction SQL, zéro exposition d'`objectKey`, expiration des dépôts `INITIATED` dépassés, audit complet et lien unidirectionnel vers `ProfessionalService.attachProofFile`.
+
+### 11.5 Module `directory` (`I11`, `DIR-001`..`015`, aucune table SQL ajoutée)
+- **Composition multi-modules sans N+1 (`DEC-DIR-01`)** : `DirectoryServiceProvider` compose via les interfaces de service (`UserIdentityService.searchDirectoryIdentities`, `ProfessionalService.findMatchingUserIds` / `getProfilesBatch`, `PreferencesService.getEffectiveVisibilityMaps`, `ProfileFileService.getAvailableFilesBatch`) sans accès direct aux repositories des autres modules ni duplication de tables.
+- **Sécurité contextuelle, non-inférence & dégradation sûre (`DIR-009`..`015`)** : valide `q >= 3` caractères sans jokers `*`/`%` et `size <= 100` (tri déterministe `lastName,asc` + `id,asc`), contrôle `DIRECTORY_SEARCH_BY_EMAIL` et `DIRECTORY_ADMIN_SEARCH` (`includeInactive=true`), vérifie le contexte `organizationId`/`projectId` en fail-closed auprès de PM Service (`503` si indisponible, `403` si non-membre), exclut strictement les éléments `PRIVATE` des filtres (aucune fuite par inférence) et des projections DTO, se dégrade sans élargir la visibilité si `Preferences` ou `Professional` est en erreur (`DIR-015`), et trace `DIRECTORY_SEARCH_EXECUTED` / `DIRECTORY_PROFILE_VIEWED` dans `audit_entry`.
