@@ -10,9 +10,8 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.client.RestClient;
 
 /**
- * Configuration du client REST dédié à ASPEN Security Service (PRD d'intégration §14, SEC-INT-F-001
- * / NF-003 / NF-005) : URL externe, timeouts explicites, propagation du JWT utilisateur et du
- * correlationId.
+ * Configuration du client REST dédié à ASPEN Security Service : URL externe, timeouts explicites,
+ * propagation du JWT utilisateur et du correlationId.
  *
  * <p>Le transport est en HTTPS hors environnement local (uniforme avec l'URL configurée) ; les URLs
  * {@code localhost} sont des paramètres de développement uniquement.

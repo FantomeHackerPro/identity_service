@@ -6,8 +6,7 @@ import fr.ece.identity_service.enums.ReasonCode;
 import java.time.Instant;
 
 /**
- * Décision d'autorisation renvoyée par Security Service (contrat OpenAPI « ASPEN Security Service
- * API » v1, PRD d'intégration §6.3).
+ * Décision d'autorisation renvoyée par Security Service.
  *
  * <p>Une décision autorise la poursuite uniquement si {@code decision} vaut littéralement {@code
  * ALLOW} ; toute autre valeur ou valeur absente est traitée comme un refus (fail closed).

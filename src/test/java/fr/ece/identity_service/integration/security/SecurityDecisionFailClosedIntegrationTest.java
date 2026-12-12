@@ -49,21 +49,21 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 
 /**
- * Matrice « fail closed » de l'intégration Security au niveau endpoint (PRD d'intégration §8, §11,
- * §16 ; SEC-INT-F-006/007/008, NF-001).
+ * Matrice « fail closed » de l'intégration Security au niveau endpoint.
  *
  * <p>Chaque scénario pilote une opération protégée réelle (lecture tierce {@code USER_READ} ou
  * suspension admin {@code USER_SUSPEND}) et vérifie que <b>seul</b> {@code 200 + decision=ALLOW}
  * autorise la poursuite :
  *
  * <ul>
- *   <li>IT-001 : ALLOW ⇒ opération exécutée, en-tête {@code Authorization} transmis à l'identique.
- *   <li>IT-002 : DENY ⇒ {@code 403} et <b>aucune mutation</b> (ni statut, ni historique, ni
+ *   <li>décision {@code ALLOW} ⇒ opération exécutée, en-tête {@code Authorization} transmis à
+ *       l'identique.
+ *   <li>décision {@code DENY} ⇒ {@code 403} et <b>aucune mutation</b> (ni statut, ni historique, ni
  *       opération, ni appel Keycloak).
- *   <li>IT-005 : indisponibilité (5xx / 429) ⇒ fail closed ({@code 503}).
- *   <li>IT-011 : JSON invalide / réponse vide / décision inconnue ⇒ fail closed.
- *   <li>§6 (compléments) : {@code 400/401/403/404} renvoyés par Security ⇒ fail closed ; token
- *       absent ⇒ {@code 401} ; audience erronée ⇒ token rejeté.
+ *   <li>indisponibilité (5xx / 429) ⇒ fail closed ({@code 503}).
+ *   <li>JSON invalide / réponse vide / décision inconnue ⇒ fail closed.
+ *   <li>compléments : {@code 400/401/403/404} renvoyés par Security ⇒ fail closed ; token absent ⇒
+ *       {@code 401} ; audience erronée ⇒ token rejeté.
  * </ul>
  */
 @SpringBootTest
@@ -136,7 +136,7 @@ class SecurityDecisionFailClosedIntegrationTest extends AbstractPostgresIntegrat
                     .withBody("{\"access_token\":\"kc-admin-token\",\"expires_in\":300}")));
   }
 
-  /** IT-001 — une décision ALLOW exécute l'opération et transmet le JWT tel quel. */
+  /** Une décision ALLOW exécute l'opération et transmet le JWT tel quel. */
   @Test
   void allowedDecisionExecutesProtectedOperationAndForwardsTokenUnchanged() throws Exception {
     UUID targetId = seedActiveIdentity("kc-allow", "allow@aspen.dev").getId();
@@ -156,7 +156,7 @@ class SecurityDecisionFailClosedIntegrationTest extends AbstractPostgresIntegrat
             .withHeader(HttpHeaders.AUTHORIZATION, equalTo("Bearer " + token)));
   }
 
-  /** IT-002 — un DENY renvoie 403 et n'exécute aucune mutation métier. */
+  /** Un DENY renvoie 403 et n'exécute aucune mutation métier. */
   @Test
   void deniedDecisionOnMutatingOperationReturns403WithoutSideEffect() throws Exception {
     UUID targetId = seedActiveIdentity("kc-deny", "deny@aspen.dev").getId();
@@ -174,7 +174,7 @@ class SecurityDecisionFailClosedIntegrationTest extends AbstractPostgresIntegrat
     keycloakServer.verify(0, putRequestedFor(urlEqualTo("/admin/realms/aspen/users/kc-deny")));
   }
 
-  /** IT-011 — réponse illisible, vide ou décision inconnue ⇒ fail closed (503), jamais d'ALLOW. */
+  /** Réponse illisible, vide ou décision inconnue ⇒ fail closed (503), jamais d'ALLOW. */
   @Test
   void unreadableEmptyOrUnknownDecisionFailsClosed() throws Exception {
     UUID targetId = seedActiveIdentity("kc-unreadable", "unreadable@aspen.dev").getId();
@@ -193,7 +193,7 @@ class SecurityDecisionFailClosedIntegrationTest extends AbstractPostgresIntegrat
         .isEqualTo(AccountStatus.ACTIVE);
   }
 
-  /** §6 — Security renvoie 4xx (400/401/403/404) ⇒ fail closed (503). */
+  /** Security renvoie 4xx (400/401/403/404) ⇒ fail closed (503). */
   @Test
   void securityClientErrorStatusesFailClosed() throws Exception {
     UUID targetId = seedActiveIdentity("kc-4xx", "client-errors@aspen.dev").getId();
@@ -205,7 +205,7 @@ class SecurityDecisionFailClosedIntegrationTest extends AbstractPostgresIntegrat
     }
   }
 
-  /** IT-005 — indisponibilité Security (5xx) ou limitation (429) ⇒ fail closed (503). */
+  /** Indisponibilité Security (5xx) ou limitation (429) ⇒ fail closed (503). */
   @Test
   void securityServerErrorAndRateLimitFailClosed() throws Exception {
     UUID targetId = seedActiveIdentity("kc-5xx", "server-errors@aspen.dev").getId();
@@ -217,7 +217,7 @@ class SecurityDecisionFailClosedIntegrationTest extends AbstractPostgresIntegrat
     }
   }
 
-  /** IT-003 / IT-004 — token absent ou audience erronée ⇒ 401, aucun droit accordé. */
+  /** Token absent ou audience erronée ⇒ 401, aucun droit accordé. */
   @Test
   void missingOrWrongAudienceTokenIsRejected() throws Exception {
     UUID targetId = seedActiveIdentity("kc-token", "token@aspen.dev").getId();

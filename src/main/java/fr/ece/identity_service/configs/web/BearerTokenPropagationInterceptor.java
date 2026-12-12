@@ -11,7 +11,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 
 /**
  * Propage l'access token JWT de l'utilisateur courant vers un service externe sous {@code
- * Authorization: Bearer <JWT>} (option B, PRD d'intégration §2, §5, SEC-INT-F-002).
+ * Authorization: Bearer <JWT>}.
  *
  * <p>Le token est transmis tel quel, sans être décodé, reconstruit, modifié ni journalisé. Aucun ID
  * token ni refresh token n'est utilisé.

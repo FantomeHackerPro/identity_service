@@ -4,7 +4,7 @@ import java.util.UUID;
 
 /**
  * SPI léger permettant à {@code account} de notifier la révocation globale de sessions vers {@code
- * session} sans couplage ni dépendance cyclique (`DEC-SES-03`).
+ * session} sans couplage ni dépendance cyclique.
  */
 @FunctionalInterface
 public interface SessionLifecycleHook {

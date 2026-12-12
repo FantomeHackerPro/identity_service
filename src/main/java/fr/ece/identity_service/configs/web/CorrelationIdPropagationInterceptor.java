@@ -9,10 +9,7 @@ import org.springframework.http.client.ClientHttpResponse;
 
 /**
  * Propage le correlationId actif (MDC, alimenté par {@link CorrelationIdFilter}) vers un service
- * externe via l'en-tête <code>X-Correlation-Id</code> (PRD d'intégration §12, SEC-INT-F-009).
- *
- * <p>[HYPOTHÈSE OPEN-08] Nom d'en-tête par défaut <code>X-Correlation-Id</code>, à confirmer avec
- * le standard retenu entre services.
+ * externe via l'en-tête <code>X-Correlation-Id</code>.
  */
 public class CorrelationIdPropagationInterceptor implements ClientHttpRequestInterceptor {
 

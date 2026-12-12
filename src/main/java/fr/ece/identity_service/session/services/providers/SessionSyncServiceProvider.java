@@ -45,7 +45,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 /**
  * Orchestrateur d'ingestion des événements Keycloak, de réconciliation périodique (60 min) et de
- * purge de rétention (`P90D`) avec verrous PostgreSQL advisory lock (`DEC-SES-01`, `DEC-SES-02`).
+ * purge de rétention ({@code P90D}) avec verrous PostgreSQL advisory lock.
  */
 @Slf4j
 @Service

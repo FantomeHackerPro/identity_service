@@ -1,4 +1,4 @@
--- Migration I8 : Création des tables user_preferences et user_field_visibility (PRD Nouvelles Fonctionnalités §9.1, DEC-MOD-01, DEC-PRE-01)
+-- Création des tables user_preferences et user_field_visibility (préférences et visibilité des champs)
 
 CREATE TABLE user_preferences (
     id UUID PRIMARY KEY,

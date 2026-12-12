@@ -54,10 +54,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Orchestrateur du cycle de création, consultation et reprise verrouillée des opérations
- * (`DEC-006`, `DEC-OPEN-02`, MVP-09).
- */
+/** Orchestrateur du cycle de création, consultation et reprise verrouillée des opérations. */
 @Slf4j
 @Service
 public class AccountOperationServiceProvider implements AccountOperationService {

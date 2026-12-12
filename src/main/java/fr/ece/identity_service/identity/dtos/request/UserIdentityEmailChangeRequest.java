@@ -4,7 +4,7 @@ import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** Requête d'initiation de changement d'email via workflow Keycloak distinct (`IDM-FR-012`). */
+/** Requête d'initiation de changement d'email via un workflow Keycloak distinct. */
 public record UserIdentityEmailChangeRequest(
     @NotBlank(message = "New email is required")
         @Email(message = "New email format is invalid")

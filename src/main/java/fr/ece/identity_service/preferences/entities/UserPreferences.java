@@ -17,7 +17,7 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Préférences générales d'un utilisateur ({@code user_preferences}, `PRE-001`..`PRE-002`). */
+/** Préférences générales d'un utilisateur (langue préférée et réglages de notification). */
 @Entity
 @Table(name = "user_preferences")
 @Getter

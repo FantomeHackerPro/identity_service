@@ -6,7 +6,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * Implémentation par défaut de {@link ActorIdResolver} : l'{@code actorId} est le claim {@code sub}
- * du JWT Keycloak validé ([HYPOTHÈSE OPEN-01]).
+ * du JWT Keycloak validé.
  */
 @Component
 public class SubClaimActorIdResolver implements ActorIdResolver {

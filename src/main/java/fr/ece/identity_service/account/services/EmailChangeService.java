@@ -3,7 +3,7 @@ package fr.ece.identity_service.account.services;
 import fr.ece.identity_service.identity.dtos.request.UserIdentityEmailChangeRequest;
 import fr.ece.identity_service.identity.dtos.response.UserIdentityResponse;
 
-/** Contrat d'orchestration du changement d'email via Keycloak (`IDM-FR-012`, `DEC-OPEN-05`). */
+/** Contrat d'orchestration du changement d'email via Keycloak. */
 public interface EmailChangeService {
 
   UserIdentityResponse initiateEmailChange(

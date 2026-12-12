@@ -36,10 +36,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code storage} sous {@code /api/v1/profile-files}
- * (`STO-001`..`STO-015`, PRD Nouvelles Fonctionnalités §7.2).
- */
+/** Contrôleur REST fin du module {@code storage} sous {@code /api/v1/profile-files}. */
 @RestController
 @RequestMapping("/api/v1/profile-files")
 @RequiredArgsConstructor

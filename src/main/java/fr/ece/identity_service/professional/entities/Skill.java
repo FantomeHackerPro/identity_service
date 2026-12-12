@@ -14,7 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Référentiel des compétences ({@code skill}, `PRO-002`). */
+/** Référentiel des compétences ({@code skill}). */
 @Entity
 @Table(name = "skill")
 @Getter

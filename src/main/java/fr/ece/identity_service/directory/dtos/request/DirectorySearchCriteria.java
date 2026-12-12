@@ -4,7 +4,7 @@ import fr.ece.identity_service.enums.AvailabilityStatus;
 import java.util.List;
 import java.util.UUID;
 
-/** Critères contrôlés de recherche multi-critères dans l'annuaire (`DIR-001`..`DIR-013`). */
+/** Critères contrôlés de recherche multi-critères dans l'annuaire. */
 public record DirectorySearchCriteria(
     String q,
     String email,

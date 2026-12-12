@@ -1,6 +1,6 @@
 package fr.ece.identity_service.enums;
 
-/** Niveau de maîtrise linguistique CECRL + natif (`PRO-008`, `DEC-PRO-01`). */
+/** Niveau de maîtrise linguistique CECRL, incluant le niveau natif. */
 public enum LanguageProficiency {
   A1,
   A2,

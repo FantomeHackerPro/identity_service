@@ -19,7 +19,7 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Projection locale d'une session Keycloak observée ({@code user_session}, §5.3). */
+/** Projection locale d'une session Keycloak observée ({@code user_session}). */
 @Entity
 @Table(name = "user_session")
 @Getter

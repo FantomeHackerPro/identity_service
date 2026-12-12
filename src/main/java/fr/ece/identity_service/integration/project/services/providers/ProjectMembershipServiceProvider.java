@@ -21,8 +21,8 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Client REST résilient vers Project Management Service avec stratégie fail-closed (`503
- * DEPENDENCY_UNAVAILABLE`, `DIR-009`, §6.5).
+ * Client REST résilient vers Project Management Service avec stratégie fail-closed ({@code 503
+ * DEPENDENCY_UNAVAILABLE}).
  */
 @Slf4j
 @Service
@@ -64,7 +64,7 @@ public class ProjectMembershipServiceProvider implements ProjectMembershipServic
 
   @Override
   public void ensureOrganizationMembership(UUID identityId, UUID organizationId) {
-    // Intentionnellement inactif au MVP pour création d'identité (`DEC-OPEN-04`).
+    // Intentionnellement inactif pour la création d'identité.
   }
 
   @Override

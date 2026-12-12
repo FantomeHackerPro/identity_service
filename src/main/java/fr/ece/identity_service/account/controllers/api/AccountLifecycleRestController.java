@@ -27,10 +27,7 @@ import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin d'administration du cycle de vie des comptes (`IDM-FR-020..024`,
- * `DEC-CONF-07`).
- */
+/** Contrôleur REST fin d'administration du cycle de vie des comptes. */
 @RestController
 @RequestMapping("/api/v1/admin/identities")
 @RequiredArgsConstructor

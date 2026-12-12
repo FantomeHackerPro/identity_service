@@ -8,7 +8,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
-/** Déclaration ou mise à jour de disponibilité professionnelle (`PUT /availability`, `PRO-011`). */
+/** Déclaration ou mise à jour de disponibilité professionnelle. */
 public record UserAvailabilityPutRequest(
     @NotNull AvailabilityStatus status,
     @NotNull LocalDate startDate,

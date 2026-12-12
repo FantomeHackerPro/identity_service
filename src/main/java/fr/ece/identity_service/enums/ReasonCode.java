@@ -1,9 +1,6 @@
 package fr.ece.identity_service.enums;
 
-/**
- * Code de raison stable renvoyé par Security Service (contrat OpenAPI « ASPEN Security Service API
- * » v1, PRD d'intégration §6.3).
- */
+/** Code de raison stable renvoyé par Security Service. */
 public enum ReasonCode {
   ALLOWED,
   MISSING_PERMISSION,

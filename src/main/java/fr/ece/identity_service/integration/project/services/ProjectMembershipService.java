@@ -4,13 +4,12 @@ import fr.ece.identity_service.integration.project.dtos.response.ContextMembersh
 import java.util.UUID;
 
 /**
- * Interface d'intégration avec Project Management Service (`DEC-OPEN-04`, `DIR-009`). Utilisée en
- * stratégie fail-closed (`503`) pour vérifier l'appartenance aux organisations/projets dans
- * Directory.
+ * Interface d'intégration avec Project Management Service. Utilisée en stratégie fail-closed
+ * ({@code 503}) pour vérifier l'appartenance aux organisations/projets dans Directory.
  */
 public interface ProjectMembershipService {
 
-  /** Vérifie ou associe une identité ASPEN à une organisation gérée par PM Service (post-MVP). */
+  /** Vérifie ou associe une identité ASPEN à une organisation gérée par PM Service. */
   void ensureOrganizationMembership(UUID identityId, UUID organizationId);
 
   /**

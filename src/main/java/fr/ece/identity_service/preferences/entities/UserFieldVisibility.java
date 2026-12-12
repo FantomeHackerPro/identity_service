@@ -19,10 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * Règle de visibilité par champ ou section d'un utilisateur ({@code user_field_visibility},
- * `PRE-003`..`PRE-010`).
- */
+/** Règle de visibilité par champ ou section d'un utilisateur ({@code user_field_visibility}). */
 @Entity
 @Table(
     name = "user_field_visibility",

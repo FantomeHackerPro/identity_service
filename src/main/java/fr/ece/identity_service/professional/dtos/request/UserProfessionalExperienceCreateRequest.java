@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
-/** Création d'une expérience professionnelle (`PRO-004`). */
+/** Création d'une expérience professionnelle. */
 public record UserProfessionalExperienceCreateRequest(
     @NotBlank @Size(max = 160) String employer,
     @NotBlank @Size(max = 160) String jobTitle,

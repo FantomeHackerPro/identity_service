@@ -13,7 +13,7 @@ import java.util.Collection;
 import java.util.Map;
 import java.util.UUID;
 
-/** Contrat métier du module {@code preferences} (`PRE-001`..`PRE-014`). */
+/** Contrat métier du module {@code preferences}. */
 public interface PreferencesService {
 
   UserPreferencesResponse getMyPreferences(String keycloakSubject);
@@ -35,10 +35,10 @@ public interface PreferencesService {
   UserPreferencesAdminViewResponse getUserPreferencesForAdmin(
       UUID targetUserId, String actorSubject, String correlationId);
 
-  /** Résout la table complète de visibilité d'un utilisateur (repli `PRIVATE`, `PRE-010`). */
+  /** Résout la table complète de visibilité d'un utilisateur (repli {@code PRIVATE}). */
   Map<VisibilityFieldKey, VisibilityLevel> getEffectiveVisibilityMap(UUID userIdentityId);
 
-  /** Chargement ensembliste des visibilités pour éviter le N+1 en I11 (`directory`, C3). */
+  /** Chargement ensembliste des visibilités pour éviter le N+1 lors des accès groupés. */
   Map<UUID, Map<VisibilityFieldKey, VisibilityLevel>> getEffectiveVisibilityMaps(
       Collection<UUID> userIdentityIds);
 }

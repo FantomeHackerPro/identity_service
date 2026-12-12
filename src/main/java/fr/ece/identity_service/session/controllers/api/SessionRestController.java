@@ -30,10 +30,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code session} sous {@code /api/v1/sessions}
- * (`SES-001`..`SES-020`, PRD Nouvelles Fonctionnalités §5.4).
- */
+/** Contrôleur REST fin du module {@code session} sous {@code /api/v1/sessions}. */
 @RestController
 @RequestMapping("/api/v1/sessions")
 @RequiredArgsConstructor

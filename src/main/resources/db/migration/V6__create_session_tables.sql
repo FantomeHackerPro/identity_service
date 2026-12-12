@@ -1,4 +1,4 @@
--- Migration I7 : Création des tables user_session et session_event (PRD Nouvelles Fonctionnalités §5.3, DEC-MOD-01)
+-- Création des tables user_session et session_event (sessions actives et historique de connexion)
 
 CREATE TABLE user_session (
     id UUID PRIMARY KEY,

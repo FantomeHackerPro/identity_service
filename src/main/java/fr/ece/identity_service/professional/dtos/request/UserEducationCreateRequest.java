@@ -7,7 +7,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
-/** Création d'un diplôme ou d'une formation (`PRO-007`). */
+/** Création d'un diplôme ou d'une formation. */
 public record UserEducationCreateRequest(
     @NotBlank @Size(max = 160) String institution,
     @NotBlank @Size(max = 160) String degree,

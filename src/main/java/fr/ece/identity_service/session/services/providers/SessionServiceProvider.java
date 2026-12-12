@@ -52,9 +52,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Implémentation métier du module {@code session} (`SES-001`..`SES-020`, `DEC-006`,
- * `DEC-SES-01..03`) : Keycloak reste la source de vérité des sessions actives et aucune requête
- * réseau n'est exécutée dans une transaction SQL.
+ * Implémentation métier du module {@code session} : Keycloak reste la source de vérité des sessions
+ * actives et aucune requête réseau n'est exécutée dans une transaction SQL.
  */
 @Slf4j
 @Service

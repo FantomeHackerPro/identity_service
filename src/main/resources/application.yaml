@@ -123,7 +123,7 @@ management:
     tags:
       application: ${spring.application.name}
 
-    # SEC-INT-NF-002 : latence p50/p95/p99 des appels de décision Security Service.
+    # Latence p50/p95/p99 des appels de décision Security Service.
     distribution:
       percentiles:
         aspen.security.authorization.checks: 0.5,0.95,0.99

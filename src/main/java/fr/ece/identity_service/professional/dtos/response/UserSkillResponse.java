@@ -5,7 +5,7 @@ import fr.ece.identity_service.enums.VisibilityLevel;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Compétence déclarée d'un utilisateur (`PRO-001`..`PRO-003`). */
+/** Compétence déclarée d'un utilisateur. */
 public record UserSkillResponse(
     UUID id,
     UUID skillId,

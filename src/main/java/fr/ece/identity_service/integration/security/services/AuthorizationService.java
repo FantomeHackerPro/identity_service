@@ -4,12 +4,11 @@ import org.springframework.security.access.AccessDeniedException;
 
 /**
  * Service applicatif centralisant la règle d'autorisation ALLOW/DENY et la conversion des erreurs
- * techniques (PRD d'intégration §14, SEC-INT-F-006 à F-008).
+ * techniques.
  *
  * <p>Stratégie fail closed : seul un {@code 200} + {@code decision == "ALLOW"} (littéral) autorise.
  * Toute autre issue ({@code DENY}, décision absente/inconnue, JSON invalide, 4xx/5xx, timeout,
- * erreur réseau, réponse vide) refuse l'opération, sans fallback ni cache permissif
- * (SEC-INT-NF-001).
+ * erreur réseau, réponse vide) refuse l'opération, sans fallback ni cache permissif.
  */
 public interface AuthorizationService {
 

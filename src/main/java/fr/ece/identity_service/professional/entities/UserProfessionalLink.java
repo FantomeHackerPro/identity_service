@@ -18,7 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Lien professionnel externe ({@code user_professional_link}, `PRO-009`). */
+/** Lien professionnel externe ({@code user_professional_link}). */
 @Entity
 @Table(name = "user_professional_link")
 @Getter

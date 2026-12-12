@@ -9,12 +9,12 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 
 /**
- * Façade applicative consommée par {@code @PreAuthorize} (PRD d'intégration §14). Elle résout l'
- * {@code actorId} depuis le JWT validé puis délègue la décision à {@link AuthorizationService}, qui
- * centralise la construction de requête, l'interprétation stricte et le mapping d'erreurs.
+ * Façade applicative consommée par {@code @PreAuthorize}. Elle résout l'{@code actorId} depuis le
+ * JWT validé puis délègue la décision à {@link AuthorizationService}, qui centralise la
+ * construction de requête, l'interprétation stricte et le mapping d'erreurs.
  *
- * <p>[HYPOTHÈSE OPEN-01] L'{@code actorId} est résolu via {@link ActorIdResolver} depuis le JWT
- * validé (défaut : claim {@code sub}). Il n'est jamais issu du frontend (SEC-INT-F-004).
+ * <p>L'{@code actorId} est résolu via {@link ActorIdResolver} depuis le JWT validé (défaut : claim
+ * {@code sub}). Il n'est jamais issu du frontend.
  */
 @Service("securityDecisionService")
 public class SecurityDecisionServiceProvider implements SecurityDecisionService {

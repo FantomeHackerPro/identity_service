@@ -32,10 +32,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code preferences} sous {@code /api/v1/preferences}
- * (`PRE-001`..`PRE-014`, PRD Nouvelles Fonctionnalités §9.2).
- */
+/** Contrôleur REST fin du module {@code preferences} sous {@code /api/v1/preferences}. */
 @RestController
 @RequestMapping("/api/v1/preferences")
 @RequiredArgsConstructor

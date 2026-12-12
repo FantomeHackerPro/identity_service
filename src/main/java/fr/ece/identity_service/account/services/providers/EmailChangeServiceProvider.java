@@ -31,8 +31,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Orchestration en 3 étapes du changement d'email (`DEC-OPEN-05`) : déclenche le workflow Keycloak
- * hors transaction SQL et conserve l'email actif en base jusqu'à vérification confirmée.
+ * Orchestration en 3 étapes du changement d'email : déclenche le workflow Keycloak hors transaction
+ * SQL et conserve l'email actif en base jusqu'à vérification confirmée.
  */
 @Slf4j
 @Service

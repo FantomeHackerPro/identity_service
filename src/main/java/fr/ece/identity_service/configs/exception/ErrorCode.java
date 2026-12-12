@@ -4,7 +4,7 @@ import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 
-/** Codes d'erreur applicatifs stables conformément au PRD §28. */
+/** Codes d'erreur applicatifs stables. */
 @Getter
 @RequiredArgsConstructor
 public enum ErrorCode {

@@ -26,14 +26,13 @@ import org.springframework.stereotype.Service;
 /**
  * Implémentation de {@link AuthorizationService} : construit la demande via {@link
  * AuthorizationRequestFactory}, délègue l'appel HTTP à {@link SecurityServiceClient} et applique
- * l'interprétation stricte (seul {@code ALLOW} autorise) et le mapping d'erreurs (PRD d'intégration
- * §11, §14).
+ * l'interprétation stricte (seul {@code ALLOW} autorise) et le mapping d'erreurs.
  *
- * <p>Observabilité (PRD §12, SEC-INT-F-009/010, NF-002, NF-008) : chaque décision produit une ligne
- * de log structurée {@code decisionId}/{@code reasonCode}/{@code decision}/{@code action}/{@code
- * resource}/{@code scope}/{@code correlationId} (avec {@code actorId} pseudonymisé) ; les métriques
- * {@code aspen.security.authorization.checks} (latence + ALLOW/DENY/erreurs) et {@code
- * aspen.security.authorization.timeouts} sont alimentées. Aucun token ni secret n'est journalisé.
+ * <p>Observabilité : chaque décision produit une ligne de log structurée {@code decisionId}/{@code
+ * reasonCode}/{@code decision}/{@code action}/{@code resource}/{@code scope}/{@code correlationId}
+ * (avec {@code actorId} pseudonymisé) ; les métriques {@code aspen.security.authorization.checks}
+ * (latence + ALLOW/DENY/erreurs) et {@code aspen.security.authorization.timeouts} sont alimentées.
+ * Aucun token ni secret n'est journalisé.
  */
 @Slf4j
 @Service
@@ -115,7 +114,7 @@ public class AuthorizationServiceProvider implements AuthorizationService {
 
   /**
    * Pseudonymise l'{@code actorId} (SHA-256 tronqué) avant journalisation : l'identité brute n'a
-   * pas besoin de figurer dans les logs applicatifs (PRD §12, NF-004).
+   * pas besoin de figurer dans les logs applicatifs.
    */
   private static String pseudonymize(String actorId) {
     try {

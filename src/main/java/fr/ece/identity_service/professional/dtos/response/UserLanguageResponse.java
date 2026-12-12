@@ -5,7 +5,7 @@ import fr.ece.identity_service.enums.VisibilityLevel;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Langue maîtrisée d'un utilisateur (`PRO-008`). */
+/** Langue maîtrisée d'un utilisateur. */
 public record UserLanguageResponse(
     UUID id,
     UUID languageId,

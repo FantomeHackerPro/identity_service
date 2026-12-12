@@ -23,9 +23,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Implémentation métier de gestion des coordonnées complémentaires ({@code user_contact}).
- * Conformément à {@code DEC-OPEN-07}, {@code user_identity.phone_number} reste la source unique de
- * vérité pour le téléphone principal.
+ * Implémentation métier de gestion des coordonnées complémentaires ({@code user_contact}). Le champ
+ * {@code user_identity.phone_number} reste la source unique de vérité pour le téléphone principal.
  */
 @Service
 @RequiredArgsConstructor

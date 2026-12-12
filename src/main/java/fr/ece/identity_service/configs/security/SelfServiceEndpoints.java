@@ -4,15 +4,15 @@ import java.util.Set;
 
 /**
  * Matrice explicite des opérations <b>self-service</b> exemptées d'un contrôle de permission
- * central auprès du Security Service (PRD §8, [HYPOTHÈSE OPEN-09]).
+ * central auprès du Security Service.
  *
  * <p>Règle par défaut : toute opération qui n'est pas listée ici passe par Security (fail closed).
  * Les points d'entrée publics (santé, documentation d'API) sont gérés séparément dans {@link
  * SecurityConfig} (`permitAll`).
  *
  * <p>Ces chemins correspondent aux opérations « sur le compte de l'utilisateur lui-même ». Identity
- * reste propriétaire du statut du compte (`DEC-CONF-08` : contrôle du statut assuré côté service)
- * et ne délègue jamais la mise à jour du compte au Security Service (PRD §8).
+ * reste propriétaire du statut du compte (contrôle du statut assuré côté service) et ne délègue
+ * jamais la mise à jour du compte au Security Service.
  */
 public final class SelfServiceEndpoints {
 

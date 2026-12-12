@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Expérience professionnelle d'un utilisateur (`PRO-004`). */
+/** Expérience professionnelle d'un utilisateur. */
 public record UserProfessionalExperienceResponse(
     UUID id,
     String employer,

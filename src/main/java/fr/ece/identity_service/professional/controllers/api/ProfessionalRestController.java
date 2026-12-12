@@ -56,10 +56,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code professional} sous {@code /api/v1/professional}
- * (`PRO-001`..`PRO-017`, PRD Nouvelles Fonctionnalités §8.2).
- */
+/** Contrôleur REST fin du module {@code professional} sous {@code /api/v1/professional}. */
 @RestController
 @RequestMapping("/api/v1/professional")
 @RequiredArgsConstructor

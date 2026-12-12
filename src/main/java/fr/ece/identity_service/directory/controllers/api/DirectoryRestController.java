@@ -29,10 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code directory} sous {@code /api/v1/directory}
- * (`DIR-001`..`DIR-015`, PRD Nouvelles Fonctionnalités §6.3).
- */
+/** Contrôleur REST fin du module {@code directory} sous {@code /api/v1/directory}. */
 @RestController
 @RequestMapping("/api/v1/directory")
 @RequiredArgsConstructor

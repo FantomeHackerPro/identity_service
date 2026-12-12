@@ -7,7 +7,7 @@ import fr.ece.identity_service.directory.dtos.response.DirectoryUserProfileRespo
 import fr.ece.identity_service.directory.dtos.response.DirectoryUserSummaryResponse;
 import java.util.UUID;
 
-/** Contrat métier du module {@code directory} (`DIR-001`..`DIR-015`). */
+/** Contrat métier du module {@code directory}. */
 public interface DirectoryService {
 
   PageResponse<DirectoryUserSummaryResponse> searchUsers(

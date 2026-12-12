@@ -45,9 +45,9 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Matrice self-service Identity (IT-014, PRD §8) : les opérations sur le compte de l'utilisateur
- * lui-même sont <b>explicitement exemptées</b> de tout appel au Security Service, tandis qu'une
- * opération tierce déclenche bien une décision centrale (fail closed).
+ * Matrice self-service Identity : les opérations sur le compte de l'utilisateur lui-même sont
+ * <b>explicitement exemptées</b> de tout appel au Security Service, tandis qu'une opération tierce
+ * déclenche bien une décision centrale (fail closed).
  */
 @SpringBootTest
 @AutoConfigureMockMvc

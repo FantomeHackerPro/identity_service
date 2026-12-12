@@ -14,7 +14,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Référentiel des langues ({@code language}, `PRO-008`). */
+/** Référentiel des langues ({@code language}). */
 @Entity
 @Table(name = "language")
 @Getter

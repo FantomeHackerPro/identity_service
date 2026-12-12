@@ -3,8 +3,8 @@ package fr.ece.identity_service.integration.security.services;
 import org.springframework.security.core.Authentication;
 
 /**
- * Contrat d'intégration avec Security Service (PRD §3, §19, DEC-OPEN-03). Un JWT valide ne suffit
- * pas : toute opération sensible interroge ce service en stratégie fail-closed.
+ * Contrat d'intégration avec Security Service. Un JWT valide ne suffit pas : toute opération
+ * sensible interroge ce service en stratégie fail-closed.
  */
 public interface SecurityDecisionService {
 
@@ -13,7 +13,7 @@ public interface SecurityDecisionService {
    * resourceId} (optionnel).
    *
    * @param actorId identifiant d'acteur déjà résolu depuis un JWT validé (jamais une valeur du
-   *     frontend) — SEC-INT-F-004
+   *     frontend)
    * @throws fr.ece.identity_service.configs.exception.ApiException 503 si Security Service est
    *     indisponible
    */

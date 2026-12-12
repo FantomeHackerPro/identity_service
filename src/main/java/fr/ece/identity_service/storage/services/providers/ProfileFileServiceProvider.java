@@ -60,9 +60,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Implémentation métier du module {@code storage} (`STO-001`..`STO-015`, `DEC-STO-01/02`,
- * `DEC-006`) : aucun binaire en PostgreSQL, aucune requête HTTP Object Storage dans une transaction
- * SQL, assainissement strict des noms de fichiers et non-exposition d'{@code objectKey}.
+ * Implémentation métier du module {@code storage} : aucun binaire en PostgreSQL, aucune requête
+ * HTTP Object Storage dans une transaction SQL, assainissement strict des noms de fichiers et
+ * non-exposition d'{@code objectKey}.
  */
 @Slf4j
 @Service

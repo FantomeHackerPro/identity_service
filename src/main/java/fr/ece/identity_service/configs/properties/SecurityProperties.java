@@ -21,7 +21,7 @@ public record SecurityProperties(boolean swaggerPublic, JwtProperties jwt, CorsP
 
   /**
    * @param audience audience JWT attendue (claim {@code aud}) — obligatoire hors profils {@code
-   *     local}/{@code test} (KCB-003, {@code DEC-KCB-01})
+   *     local}/{@code test}
    * @param jwksConnectTimeout timeout de connexion des appels JWKS
    * @param jwksReadTimeout timeout de lecture des appels JWKS
    */

@@ -8,13 +8,12 @@ import jakarta.validation.constraints.Size;
 import java.util.Map;
 
 /**
- * Requête d'évaluation d'autorisation adressée à Security Service (contrat OpenAPI « ASPEN Security
- * Service API » v1, PRD d'intégration §6.2).
+ * Requête d'évaluation d'autorisation adressée à Security Service.
  *
  * <p>{@code actorId}, {@code action}, {@code resourceType}, {@code resourceId}, {@code scopeType}
  * et {@code scopeId} sont construits côté serveur à partir des données détenues par Identity
- * Service ; ils ne proviennent jamais du frontend (PRD §2, §5). Le champ {@code clientService}
- * n'est jamais ajouté : le service appelant est déduit du JWT côté Security.
+ * Service ; ils ne proviennent jamais du frontend. Le champ {@code clientService} n'est jamais
+ * ajouté : le service appelant est déduit du JWT côté Security.
  */
 public record AuthorizationDecisionRequest(
     @NotBlank @Size(max = 128) String actorId,
@@ -27,7 +26,7 @@ public record AuthorizationDecisionRequest(
 
   /**
    * Règle de cohérence portée par le contrat : {@code scopeId} obligatoire pour ORGANIZATION et
-   * PROJECT, interdit pour PLATFORM (PRD d'intégration §6.2).
+   * PROJECT, interdit pour PLATFORM.
    */
   @JsonIgnore
   @AssertTrue(message = "scopeId is required for ORGANIZATION/PROJECT and forbidden for PLATFORM")

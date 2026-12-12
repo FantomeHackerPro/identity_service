@@ -25,7 +25,7 @@ import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Client REST résilient vers Object Storage avec timeouts explicites, retries bornés sur erreurs
- * transitoires et zéro exposition de clé interne ou d'URL pré-signée dans les logs (`STO-006`).
+ * transitoires et zéro exposition de clé interne ou d'URL pré-signée dans les logs.
  */
 @Slf4j
 @Service

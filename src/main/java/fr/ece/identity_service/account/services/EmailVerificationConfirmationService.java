@@ -4,8 +4,8 @@ import fr.ece.identity_service.identity.dtos.response.UserIdentityResponse;
 import java.util.UUID;
 
 /**
- * Contrat de confirmation contrôlée de vérification email auprès de Keycloak (`DEC-OPEN-01`) pour
- * activer un compte {@code PENDING_VERIFICATION} → {@code ACTIVE}.
+ * Contrat de confirmation contrôlée de vérification email auprès de Keycloak pour activer un compte
+ * {@code PENDING_VERIFICATION} → {@code ACTIVE}.
  */
 public interface EmailVerificationConfirmationService {
 

@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Contrôleur REST fin d'administration et de reprise des opérations interservices ({@code
- * /api/v1/admin/account-operations}, MVP-09).
+ * /api/v1/admin/account-operations}).
  */
 @RestController
 @RequestMapping("/api/v1/admin/account-operations")

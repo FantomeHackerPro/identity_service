@@ -41,10 +41,7 @@ public interface UserIdentityService {
       int size,
       String sortParam);
 
-  /**
-   * Recherche filtrée/paginée destinée à l'annuaire {@code directory} (`DIR-001`, `DIR-010`,
-   * `DIR-013`).
-   */
+  /** Recherche filtrée et paginée destinée à l'annuaire {@code directory}. */
   PageResponse<UserIdentityResponse> searchDirectoryIdentities(
       String nameQuery,
       String normalizedExactEmail,
@@ -88,10 +85,7 @@ public interface UserIdentityService {
   /** Enregistre un nouvel email en attente de vérification sans écraser l'email actif. */
   UserIdentityResponse markPendingEmail(UUID identityId, String normalizedPendingEmail);
 
-  /**
-   * Applique le changement d'email une fois la nouvelle adresse vérifiée dans Keycloak
-   * (`DEC-OPEN-05`).
-   */
+  /** Applique le changement d'email une fois la nouvelle adresse vérifiée dans Keycloak. */
   UserIdentityResponse applyVerifiedEmailChange(UUID identityId, String normalizedNewEmail);
 
   /** Indique si le sujet Keycloak correspond à un compte local non {@code ACTIVE}. */

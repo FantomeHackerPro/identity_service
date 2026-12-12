@@ -5,8 +5,7 @@ import fr.ece.identity_service.integration.security.dtos.request.AuthorizationDe
 import java.util.Map;
 
 /**
- * Fabrique de la requête d'autorisation adressée à Security Service (PRD d'intégration §14,
- * SEC-INT-F-005).
+ * Fabrique de la requête d'autorisation adressée à Security Service.
  *
  * <p>Tous les champs sont construits côté serveur à partir des données détenues par Identity
  * Service : {@code actorId} provient d'un JWT validé (jamais du frontend), et la portée
@@ -18,8 +17,8 @@ public interface AuthorizationRequestFactory {
   /**
    * Construit une demande d'autorisation complète.
    *
-   * @param actorId acteur issu d'un JWT validé (SEC-INT-F-004)
-   * @param action code de permission (OPEN-05)
+   * @param actorId acteur issu d'un JWT validé
+   * @param action code de permission
    * @param resourceType type de ressource contrôlée (optionnel)
    * @param resourceId identifiant de ressource (optionnel)
    * @param scopeType portée ; {@code scopeId} obligatoire pour ORGANIZATION/PROJECT, interdit pour
@@ -40,7 +39,7 @@ public interface AuthorizationRequestFactory {
 
   /**
    * Raccourci pour une décision de portée {@link ScopeType#PLATFORM} sans ressource typée — cas des
-   * points de contrôle Identity actuels (PRD §8).
+   * points de contrôle Identity actuels.
    */
   default AuthorizationDecisionRequest platform(String actorId, String action, String resourceId) {
     return create(actorId, action, null, resourceId, ScopeType.PLATFORM, null, null);

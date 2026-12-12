@@ -22,7 +22,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Langue maîtrisée par un utilisateur ({@code user_language}, `PRO-008`). */
+/** Langue maîtrisée par un utilisateur ({@code user_language}). */
 @Entity
 @Table(
     name = "user_language",

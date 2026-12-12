@@ -40,8 +40,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Implémentation de la machine à états du cycle de vie (`IDM-FR-020..024`, `DEC-CONF-07`) sans
- * appel réseau dans une transaction SQL (`DEC-006`).
+ * Implémentation de la machine à états du cycle de vie, sans appel réseau dans une transaction SQL.
  */
 @Slf4j
 @Service

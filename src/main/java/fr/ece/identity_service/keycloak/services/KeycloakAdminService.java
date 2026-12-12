@@ -28,18 +28,18 @@ public interface KeycloakAdminService {
 
   void revokeSessions(String keycloakUserId);
 
-  /** Liste les sessions actives d'un utilisateur dans Keycloak Admin API (`SES-001`). */
+  /** Liste les sessions actives d'un utilisateur dans Keycloak Admin API. */
   List<KeycloakUserSessionRepresentation> listUserSessions(String keycloakUserId);
 
   /**
-   * Révoque une session individuelle côté Keycloak (`SES-005`, `SES-007`).
+   * Révoque une session individuelle côté Keycloak.
    *
    * @return {@code true} si la session existait et a été révoquée, {@code false} si déjà absente
    *     ({@code 404}).
    */
   boolean revokeSession(String keycloakSessionId);
 
-  /** Interroge les événements utilisateur Keycloak Admin API (`SES-008`, `DEC-SES-01`). */
+  /** Interroge les événements utilisateur Keycloak Admin API. */
   List<KeycloakUserEventRepresentation> listUserEvents(
       LocalDate dateFrom, LocalDate dateTo, int first, int max);
 }

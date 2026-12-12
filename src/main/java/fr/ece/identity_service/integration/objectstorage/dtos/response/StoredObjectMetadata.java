@@ -1,6 +1,6 @@
 package fr.ece.identity_service.integration.objectstorage.dtos.response;
 
-/** Métadonnées réelles constatées dans Object Storage après upload (`STO-004`). */
+/** Métadonnées réelles constatées dans Object Storage après upload. */
 public record StoredObjectMetadata(
     Boolean exists, String detectedContentType, Long sizeBytes, String checksum) {
 

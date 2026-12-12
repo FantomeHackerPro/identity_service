@@ -6,10 +6,7 @@ import fr.ece.identity_service.enums.VisibilityLevel;
 import java.time.Instant;
 import java.util.UUID;
 
-/**
- * Métadonnées publiques d'un fichier de profil (`STO-003`). {@code objectKey} est volontairement
- * exclu (`STO-006`).
- */
+/** Métadonnées publiques d'un fichier de profil. {@code objectKey} est volontairement exclu. */
 public record ProfileFileResponse(
     UUID id,
     UUID userId,

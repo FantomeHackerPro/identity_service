@@ -2,7 +2,7 @@
 
 Microservice Spring Boot de gestion des identités applicatives ASPEN, de leur cycle de vie, des coordonnées, des sessions Keycloak, des préférences/visibilités, du profil professionnel, du stockage de fichiers, de l'annuaire contextuel, de l'audit métier et de l'orchestration avec **Keycloak**, **Security Service**, **PM Service**, **Notification Service** et **Object Storage**.
 
-> **État d'avancement** : socle MVP `I0–I6` + modules `I7 session`, `I8 preferences`, `I9 professional`, `I10 storage`, `I11 directory` **livrés** (`106/106` tests verts, `78` endpoints REST).
+> **État d'avancement** : socle MVP + modules `session`, `preferences`, `professional`, `storage` et `directory` **livrés** (`106/106` tests verts, `78` endpoints REST).
 
 ---
 
@@ -29,7 +29,7 @@ Variables minimales à vérifier dans `.env` :
 - `KEYCLOAK_BASE_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET`
 - `SECURITY_SERVICE_URL`, `PROJECT_SERVICE_URL`, `NOTIFICATION_SERVICE_URL` (`NOTIFICATION_SYNC_ENABLED=false` par défaut hors intégration déployée), `OBJECT_STORAGE_URL` (`OBJECT_STORAGE_ENABLED=false` par défaut)
 
-> **Intégration Keycloak (PRD `PRD_ASPEN_Integration_Keycloak_Backend_v1_0`)** : les JWT des API sont validés localement (signature JWKS, `iss`, `aud`, `exp`) — voir [contrat JWT commun](docs/contrats/jwt-validation-contract.md). `KEYCLOAK_AUDIENCE` est **obligatoire hors profils `local`/`test`** (échec rapide au démarrage sinon). Timeouts JWKS configurables : `KEYCLOAK_JWKS_CONNECT_TIMEOUT` (défaut `PT2S`), `KEYCLOAK_JWKS_READ_TIMEOUT` (défaut `PT5S`). En profil `prod`, les logs console sont structurés JSON (format `logstash`, surchargeable via `LOGGING_STRUCTURED_FORMAT_CONSOLE`) avec le `traceId` de corrélation dans le MDC.
+> **Intégration Keycloak** : les JWT des API sont validés localement (signature JWKS, `iss`, `aud`, `exp`) — voir [contrat JWT commun](docs/contrats/jwt-validation-contract.md). `KEYCLOAK_AUDIENCE` est **obligatoire hors profils `local`/`test`** (échec rapide au démarrage sinon). Timeouts JWKS configurables : `KEYCLOAK_JWKS_CONNECT_TIMEOUT` (défaut `PT2S`), `KEYCLOAK_JWKS_READ_TIMEOUT` (défaut `PT5S`). En profil `prod`, les logs console sont structurés JSON (format `logstash`, surchargeable via `LOGGING_STRUCTURED_FORMAT_CONSOLE`) avec le `traceId` de corrélation dans le MDC.
 
 ### 2. Démarrer PostgreSQL 16 (Docker Compose)
 
@@ -64,7 +64,7 @@ Lancer l'ensemble de la chaîne (formatage Spotless, tests unitaires Mockito, in
 .\mvnw.cmd spotless:apply verify
 ```
 
-Résultat vérifié (`I11`) :
+Résultat vérifié :
 - **106/106 tests verts** (`0` échec, `0` erreur, `0` ignoré)
 - **Couverture JaCoCo** (`173` classes) : `target/site/jacoco/index.html` (`79,9 %` lignes / `54,0 %` branches)
 - **Package exécutable** : `target/identity-service-0.1.0-SNAPSHOT.jar`
@@ -83,11 +83,11 @@ java -Dspring.profiles.active=prod -jar target/identity-service-0.1.0-SNAPSHOT.j
 - **Espace utilisateur (`/me`)** : `GET/PATCH /api/v1/identities/me`, `PATCH /api/v1/identities/me/email`, `POST /api/v1/identities/me/email/confirmation`, `GET/POST/DELETE /api/v1/identities/me/contacts`
 - **Administration & cycle de vie** : `GET /api/v1/identities/{id}`, `GET /api/v1/admin/identities`, `POST /api/v1/admin/identities/{id}/{suspension,reactivation,disable}`, `DELETE /api/v1/admin/identities/{id}` *(SAFE DELETE)*
 - **Opérations interservices** : `GET /api/v1/admin/account-operations`, `POST /api/v1/admin/account-operations/{id}/retry`
-- **Sessions Keycloak (`I7`)** : `GET /api/v1/sessions/me`, `GET /api/v1/sessions/me/current`, `GET /api/v1/sessions/me/history`, `DELETE /api/v1/sessions/me/{sessionId}`, `DELETE /api/v1/sessions/me/others`, `GET/DELETE /api/v1/sessions/users/{userId}*`
-- **Préférences & visibilité (`I8`)** : `GET/PATCH /api/v1/preferences/me`, `GET/PUT /api/v1/preferences/me/visibility`, `PATCH /api/v1/preferences/me/visibility/{fieldKey}`, `GET /api/v1/preferences/users/{userId}`
-- **Profil professionnel (`I9`)** : `GET/PUT/PATCH /api/v1/professional/me`, `GET /api/v1/professional/catalog/{skills,languages}`, `GET/POST/PATCH/DELETE /api/v1/professional/me/{skills,experiences,certifications,educations,languages,links}*`, `GET/PUT /api/v1/professional/me/availability`, `GET /api/v1/professional/me/availability/history`, `POST /api/v1/professional/users/{userId}/certifications/{certificationId}/verification`
-- **Stockage fichiers (`I10`)** : `POST /api/v1/profile-files/uploads`, `POST /api/v1/profile-files/{fileId}/complete`, `GET /api/v1/profile-files/me`, `GET /api/v1/profile-files/{fileId}`, `GET /api/v1/profile-files/{fileId}/download`, `DELETE /api/v1/profile-files/{fileId}`, `POST /api/v1/profile-files/{fileId}/certifications/{certificationId}`, `/api/v1/profile-files/users/{userId}*`
-- **Annuaire & recherche (`I11`)** : `GET /api/v1/directory/users`, `GET /api/v1/directory/users/{userId}`, `GET /api/v1/directory/users/{userId}/professional-profile`
+- **Sessions Keycloak** : `GET /api/v1/sessions/me`, `GET /api/v1/sessions/me/current`, `GET /api/v1/sessions/me/history`, `DELETE /api/v1/sessions/me/{sessionId}`, `DELETE /api/v1/sessions/me/others`, `GET/DELETE /api/v1/sessions/users/{userId}*`
+- **Préférences & visibilité** : `GET/PATCH /api/v1/preferences/me`, `GET/PUT /api/v1/preferences/me/visibility`, `PATCH /api/v1/preferences/me/visibility/{fieldKey}`, `GET /api/v1/preferences/users/{userId}`
+- **Profil professionnel** : `GET/PUT/PATCH /api/v1/professional/me`, `GET /api/v1/professional/catalog/{skills,languages}`, `GET/POST/PATCH/DELETE /api/v1/professional/me/{skills,experiences,certifications,educations,languages,links}*`, `GET/PUT /api/v1/professional/me/availability`, `GET /api/v1/professional/me/availability/history`, `POST /api/v1/professional/users/{userId}/certifications/{certificationId}/verification`
+- **Stockage fichiers** : `POST /api/v1/profile-files/uploads`, `POST /api/v1/profile-files/{fileId}/complete`, `GET /api/v1/profile-files/me`, `GET /api/v1/profile-files/{fileId}`, `GET /api/v1/profile-files/{fileId}/download`, `DELETE /api/v1/profile-files/{fileId}`, `POST /api/v1/profile-files/{fileId}/certifications/{certificationId}`, `/api/v1/profile-files/users/{userId}*`
+- **Annuaire & recherche** : `GET /api/v1/directory/users`, `GET /api/v1/directory/users/{userId}`, `GET /api/v1/directory/users/{userId}/professional-profile`
 
 ---
 
@@ -111,8 +111,8 @@ src/main/java/fr/ece/identity_service/
 
 - [Documentation technique complète & détail des services](docs/DOCUMENTATION_MICROSERVICE.md)
 - [Cahier des charges complet (fonctionnalités, entités, architecture, dépendances)](docs/CAHIER_DES_CHARGES.md)
-- [Guide de test complet sur Swagger UI (scénarios I0–I11 & résultats attendus)](docs/GUIDE_TEST_SWAGGER.md)
+- [Guide de test complet sur Swagger UI (scénarios et résultats attendus)](docs/GUIDE_TEST_SWAGGER.md)
 - [Runbook d'exécution locale & production](docs/RUNBOOK_LOCAL.md)
 - [Contrat d'intégration Security Service](docs/contrats/security-service.md)
-- [Contrat commun de validation JWT (KCB)](docs/contrats/jwt-validation-contract.md)
-- [Index de traçabilité (`I0–I11` & `KCB-001..014`)](docs/INDEX.md) & [Journal des décisions](docs/DECISIONS.md)
+- [Contrat commun de validation JWT](docs/contrats/jwt-validation-contract.md)
+- [Index de traçabilité](docs/INDEX.md) & [Journal des décisions](docs/DECISIONS.md)

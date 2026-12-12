@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
-/** Ajout d'un lien professionnel externe (`PRO-009`). */
+/** Ajout d'un lien professionnel externe. */
 public record UserProfessionalLinkCreateRequest(
     @NotNull ProfessionalLinkType linkType,
     @Size(max = 120) String label,

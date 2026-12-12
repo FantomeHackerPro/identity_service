@@ -13,8 +13,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Filtre applicatif bloquant les comptes locaux non {@code ACTIVE} sur les endpoints protégés (PRD
- * §10, DEC-CONF-08).
+ * Filtre applicatif bloquant les comptes locaux non {@code ACTIVE} sur les endpoints protégés
+ * (hormis l'accès à sa propre ressource).
  */
 @RequiredArgsConstructor
 public class ActiveAccountFilter extends OncePerRequestFilter {

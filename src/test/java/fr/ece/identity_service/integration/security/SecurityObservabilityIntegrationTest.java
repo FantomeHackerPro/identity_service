@@ -42,13 +42,12 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 
 /**
- * Observabilité et hygiène des secrets de l'intégration Security (IT-012, IT-013 ; SEC-INT-F-009,
- * NF-002, NF-004, NF-008).
+ * Observabilité et hygiène des secrets de l'intégration Security.
  *
  * <ul>
- *   <li>IT-012 : le {@code correlationId} entrant est propagé à l'identique vers Security Service.
- *   <li>IT-013 : aucun bearer token ni en-tête {@code Authorization} n'apparaît dans les logs
- *       applicatifs, y compris sur les chemins de refus et d'erreur technique.
+ *   <li>le {@code correlationId} entrant est propagé à l'identique vers Security Service.
+ *   <li>aucun bearer token ni en-tête {@code Authorization} n'apparaît dans les logs applicatifs, y
+ *       compris sur les chemins de refus et d'erreur technique.
  * </ul>
  */
 @SpringBootTest

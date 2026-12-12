@@ -18,7 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Expérience professionnelle ({@code user_professional_experience}, `PRO-004`). */
+/** Expérience professionnelle d'un utilisateur ({@code user_professional_experience}). */
 @Entity
 @Table(name = "user_professional_experience")
 @Getter

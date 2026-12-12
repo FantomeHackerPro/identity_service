@@ -21,8 +21,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * Métadonnées d'un fichier de profil ({@code profile_file}, `STO-001`..`STO-015`). Aucun contenu
- * binaire n'est stocké en PostgreSQL et {@code objectKey} reste strictement interne (`STO-006`).
+ * Métadonnées d'un fichier de profil ({@code profile_file}). Aucun contenu binaire n'est stocké en
+ * PostgreSQL et {@code objectKey} reste strictement interne.
  */
 @Entity
 @Table(name = "profile_file")

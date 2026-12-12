@@ -5,8 +5,8 @@ import jakarta.validation.constraints.Size;
 
 /**
  * Requête de modification partielle ({@code PATCH /api/v1/identities/me}) limitée aux champs
- * personnels autorisés (`IDM-FR-011`) : prénom, nom et téléphone. Tout champ technique (email,
- * statut, keycloakUserId, rôles) est exclu pour prévenir le mass assignment.
+ * personnels autorisés : prénom, nom et téléphone. Tout champ technique (email, statut,
+ * keycloakUserId, rôles) est exclu pour prévenir le mass assignment.
  */
 public record UserIdentityUpdateRequest(
     @Size(max = 100, message = "First name must not exceed 100 characters")

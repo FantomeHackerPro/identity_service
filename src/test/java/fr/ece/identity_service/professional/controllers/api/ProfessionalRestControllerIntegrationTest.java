@@ -530,7 +530,8 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
         .extracting(AuditEntry::getAction)
         .contains("CERTIFICATION_VERIFICATION_UPDATED");
 
-    // Patching core certification fields resets verification back to DECLARED (PRO-017)
+    // La modification des champs principaux d'une certification réinitialise la vérification à
+    // DECLARED
     mockMvc
         .perform(
             patch("/api/v1/professional/me/certifications/" + certId)

@@ -10,7 +10,7 @@ import java.util.UUID;
 
 /**
  * Ajout d'une compétence issue du catalogue ({@code skillId} / {@code skillCode}) ou personnalisée
- * ({@code customSkillName}, `PRO-001`..`PRO-003`).
+ * ({@code customSkillName}).
  */
 public record UserSkillAddRequest(
     UUID skillId,

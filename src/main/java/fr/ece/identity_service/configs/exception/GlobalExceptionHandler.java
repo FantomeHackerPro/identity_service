@@ -21,8 +21,8 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /**
- * Gestionnaire centralisé des exceptions REST produisant le format d'erreur normalisé PRD §28 sans
- * exposer de détails internes.
+ * Gestionnaire centralisé des exceptions REST produisant le format d'erreur normalisé sans exposer
+ * de détails internes.
  */
 @Slf4j
 @RestControllerAdvice

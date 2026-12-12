@@ -23,8 +23,8 @@ import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
 
 /**
- * Test de contrat contre l'OpenAPI réel du Security Service (SEC-INT-F-012 ; `DEC-INT-SEC-05`,
- * OPEN-10), versionné dans {@code docs/contrats/security-service-openapi.json}.
+ * Test de contrat contre l'OpenAPI réel du Security Service, versionné dans {@code
+ * docs/contrats/security-service-openapi.json}.
  *
  * <p>Garantit que les DTO consommés par Identity Service restent conformes au schéma publié :
  * chemin et verbe de l'endpoint de décision, propriétés sérialisées (aucun champ ajouté, renommé ou

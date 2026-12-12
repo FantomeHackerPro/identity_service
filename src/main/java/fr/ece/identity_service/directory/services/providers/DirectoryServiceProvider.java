@@ -48,10 +48,10 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
- * Implémentation du module {@code directory} (`DIR-001`..`DIR-015`, `DEC-DIR-01`) : composition
- * temps réel par interfaces {@code *Service}, filtrage strict des champs {@code PRIVATE},
- * vérification contextuelle PM Service en mode fail-closed et dégradation sûre si {@code
- * preferences} ou {@code professional} est temporairement indisponible (`DIR-015`).
+ * Implémentation du module {@code directory} : composition temps réel par interfaces {@code
+ * *Service}, filtrage strict des champs {@code PRIVATE}, vérification contextuelle PM Service en
+ * mode fail-closed et dégradation sûre si {@code preferences} ou {@code professional} est
+ * temporairement indisponible.
  */
 @Slf4j
 @Service

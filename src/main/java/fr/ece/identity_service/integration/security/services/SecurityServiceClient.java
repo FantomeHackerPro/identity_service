@@ -6,7 +6,7 @@ import fr.ece.identity_service.integration.security.dtos.response.AuthorizationD
 
 /**
  * Client REST bas niveau vers l'endpoint unique de décision d'autorisation de Security Service,
- * {@code POST /api/v1/authorization/decisions} (PRD d'intégration §6.1, §14).
+ * {@code POST /api/v1/authorization/decisions}.
  *
  * <p>Stratégie fail closed : toute indisponibilité, timeout, erreur réseau, réponse vide ou
  * illisible lève une {@link ApiException} {@code 503 DEPENDENCY_UNAVAILABLE} et n'accorde jamais de

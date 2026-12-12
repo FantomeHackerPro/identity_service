@@ -30,8 +30,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Confirmation contrôlée à la demande (`DEC-OPEN-01`) : interroge Keycloak hors transaction SQL et
- * active l'identité ASPEN uniquement si {@code emailVerified == true}.
+ * Confirmation contrôlée à la demande : interroge Keycloak hors transaction SQL et active
+ * l'identité ASPEN uniquement si {@code emailVerified == true}.
  */
 @Slf4j
 @Service

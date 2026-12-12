@@ -4,9 +4,8 @@ import java.util.Arrays;
 import java.util.Optional;
 
 /**
- * Référentiel extensible des champs et sections soumis aux règles de visibilité (`DEC-PRE-01`,
- * `PRE-003`..`PRE-008`, `PRE-010`). Stocké en chaîne en base afin de permettre l'ajout de clés en
- * I9 (`professional`) sans casser les migrations existantes.
+ * Référentiel extensible des champs et sections soumis aux règles de visibilité. Stocké en chaîne
+ * en base afin de permettre l'ajout de clés sans casser les migrations existantes.
  */
 public enum VisibilityFieldKey {
   PROFILE_OVERALL(VisibilityLevel.PRIVATE),

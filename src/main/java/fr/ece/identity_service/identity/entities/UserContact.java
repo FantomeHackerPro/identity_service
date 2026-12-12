@@ -17,7 +17,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Entité JPA représentant une coordonnée complémentaire dans {@code user_contact} (PRD §23). */
+/** Entité JPA représentant une coordonnée complémentaire dans {@code user_contact}. */
 @Entity
 @Table(name = "user_contact")
 @Getter

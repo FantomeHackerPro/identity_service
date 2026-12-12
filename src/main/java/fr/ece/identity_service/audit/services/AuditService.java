@@ -2,7 +2,7 @@ package fr.ece.identity_service.audit.services;
 
 import fr.ece.identity_service.audit.dtos.request.AuditRecordCommand;
 
-/** Contrat d'audit métier du module {@code audit} (PRD §12, MVP-08). */
+/** Contrat d'audit métier du module {@code audit}. */
 public interface AuditService {
 
   /** Enregistre un audit de succès dans la transaction appelante ({@code REQUIRED}). */

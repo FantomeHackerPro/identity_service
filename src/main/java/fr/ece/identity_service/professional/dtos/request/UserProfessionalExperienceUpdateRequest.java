@@ -4,7 +4,7 @@ import fr.ece.identity_service.enums.VisibilityLevel;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
-/** Modification partielle ou archivage d'une expérience professionnelle (`PRO-004`, `PRO-014`). */
+/** Modification partielle ou archivage d'une expérience professionnelle. */
 public record UserProfessionalExperienceUpdateRequest(
     @Size(max = 160) String employer,
     @Size(max = 160) String jobTitle,

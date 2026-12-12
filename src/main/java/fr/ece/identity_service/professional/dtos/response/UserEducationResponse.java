@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Diplôme ou formation d'un utilisateur (`PRO-007`). */
+/** Diplôme ou formation d'un utilisateur. */
 public record UserEducationResponse(
     UUID id,
     String institution,

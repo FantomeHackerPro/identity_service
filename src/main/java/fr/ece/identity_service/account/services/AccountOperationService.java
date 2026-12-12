@@ -43,7 +43,7 @@ public interface AccountOperationService {
   AccountOperationResponse retryOperation(
       UUID operationId, String actorSubject, String correlationId);
 
-  /** Démarre ou reprend le suivi d'une opération externe générique (ex. Object Storage I10). */
+  /** Démarre ou reprend le suivi d'une opération externe générique (ex. stockage d'objets). */
   UUID startExternalOperation(
       UUID userId,
       OperationType operationType,

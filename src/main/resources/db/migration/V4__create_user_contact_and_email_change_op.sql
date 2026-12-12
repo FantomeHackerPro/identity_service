@@ -1,4 +1,4 @@
--- Migration I3 : Table user_contact (PRD §23), pending_email sur user_identity et opération CHANGE_EMAIL
+-- Création de la table user_contact, ajout de pending_email sur user_identity et de l'opération CHANGE_EMAIL
 
 CREATE TABLE user_contact (
     id UUID PRIMARY KEY,

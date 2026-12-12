@@ -13,7 +13,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-/** Contrat métier du module {@code storage} (`STO-001`..`STO-015`). */
+/** Contrat métier du module {@code storage}. */
 public interface ProfileFileService {
 
   ProfileFileUploadInitResponse initiateUpload(
@@ -55,9 +55,9 @@ public interface ProfileFileService {
   void deleteUserFileForAdmin(
       UUID targetUserId, UUID fileId, String actorSubject, String correlationId);
 
-  /** Expire les uploads {@code INITIATED} dépassés (`STO-010`). */
+  /** Expire les uploads {@code INITIATED} dépassés. */
   int expireAbandonedUploads();
 
-  /** Lecture batch des fichiers disponibles pour composition future (`I11 directory`). */
+  /** Lecture batch des fichiers disponibles pour composition future. */
   Map<UUID, List<ProfileFileResponse>> getAvailableFilesBatch(Collection<UUID> userIdentityIds);
 }

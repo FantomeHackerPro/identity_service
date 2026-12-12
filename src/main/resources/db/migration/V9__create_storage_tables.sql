@@ -1,4 +1,4 @@
--- Migration I10 : Création de profile_file et extension des contraintes account_operation pour Object Storage (PRD §7.1, AGENTS §2, DEC-STO-01/02)
+-- Création de profile_file et extension des contraintes account_operation pour le stockage d'objets
 
 CREATE TABLE profile_file (
     id UUID PRIMARY KEY,

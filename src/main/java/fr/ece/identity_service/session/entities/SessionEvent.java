@@ -20,7 +20,7 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Historique append-oriented des événements de session ({@code session_event}, §5.3). */
+/** Historique append-oriented des événements de session ({@code session_event}). */
 @Entity
 @Table(name = "session_event")
 @Getter

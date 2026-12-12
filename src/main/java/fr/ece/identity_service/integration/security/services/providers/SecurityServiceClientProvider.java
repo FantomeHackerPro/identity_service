@@ -22,9 +22,9 @@ import org.springframework.web.client.RestClientResponseException;
  * /api/v1/authorization/decisions} avec timeouts explicites, retries bornés sur erreurs
  * transitoires et stratégie fail closed ({@code 503 DEPENDENCY_UNAVAILABLE}).
  *
- * <p>[HYPOTHÈSE OPEN-07] L'évaluation d'une décision est traitée comme une opération idempotente
- * (lecture) : les retries bornés par {@code aspen.operations.retry.*} s'appliquent uniquement aux
- * erreurs transitoires ({@code 429}, {@code 5xx}, erreur réseau). Aucun cache des décisions.
+ * <p>L'évaluation d'une décision est traitée comme une opération idempotente (lecture) : les
+ * retries bornés par {@code aspen.operations.retry.*} s'appliquent uniquement aux erreurs
+ * transitoires ({@code 429}, {@code 5xx}, erreur réseau). Aucun cache des décisions.
  */
 @Slf4j
 @Service
