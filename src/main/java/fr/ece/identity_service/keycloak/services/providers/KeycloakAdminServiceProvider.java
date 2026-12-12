@@ -275,6 +275,44 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
   }
 
   @Override
+  public void updateUserAttributes(String keycloakUserId, Map<String, List<String>> attributes) {
+    KeycloakUserRepresentation user =
+        findById(keycloakUserId)
+            .orElseThrow(
+                () ->
+                    new KeycloakOperationException(
+                        false,
+                        ErrorCode.IDENTITY_NOT_FOUND,
+                        "KEYCLOAK_NOT_FOUND",
+                        "Keycloak user not found: " + keycloakUserId));
+
+    Map<String, List<String>> merged =
+        user.attributes() != null
+            ? new java.util.LinkedHashMap<>(user.attributes())
+            : new java.util.LinkedHashMap<>();
+    attributes.forEach(
+        (key, values) -> {
+          if (values == null || values.isEmpty()) {
+            merged.remove(key);
+          } else {
+            merged.put(key, List.copyOf(values));
+          }
+        });
+
+    executeWithAdminToken(
+        "update_user_attributes",
+        token ->
+            restClient
+                .put()
+                .uri("/admin/realms/{realm}/users/{id}", keycloakProperties.realm(), keycloakUserId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(Map.of("attributes", merged))
+                .retrieve()
+                .toBodilessEntity());
+  }
+
+  @Override
   public void revokeSessions(String keycloakUserId) {
     executeWithAdminToken(
         "revoke_sessions",

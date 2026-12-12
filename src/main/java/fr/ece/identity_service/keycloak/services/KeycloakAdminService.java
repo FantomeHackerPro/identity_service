@@ -6,6 +6,7 @@ import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserRepresentation
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserSessionRepresentation;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -25,6 +26,12 @@ public interface KeycloakAdminService {
   void initiateEmailChange(String keycloakUserId, String newEmail);
 
   void setUserEnabled(String keycloakUserId, boolean enabled);
+
+  /**
+   * Fusionne des attributs sur l'utilisateur Keycloak sans écraser les autres. Une valeur nulle ou
+   * vide dans {@code attributes} retire la clé correspondante.
+   */
+  void updateUserAttributes(String keycloakUserId, Map<String, List<String>> attributes);
 
   void revokeSessions(String keycloakUserId);
 

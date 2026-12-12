@@ -176,6 +176,9 @@ aspen:
       jwks-read-timeout: ${KEYCLOAK_JWKS_READ_TIMEOUT:PT5S}
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:}
+    internal:
+      # Clients de service autorisés sur /api/v1/internal/** (tokens client_credentials Keycloak).
+      allowed-client-ids: ${IDENTITY_INTERNAL_ALLOWED_CLIENT_IDS:aspen-security-service}
 
   integrations:
 

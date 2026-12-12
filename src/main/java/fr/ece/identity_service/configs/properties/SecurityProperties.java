@@ -10,13 +10,16 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  * @param swaggerPublic autorise l'accès public à OpenAPI/Swagger (local uniquement)
  * @param jwt paramètres de validation des jetons JWT Keycloak
  * @param cors paramètres CORS par liste explicite d'origines
+ * @param internal clients de service autorisés sur les endpoints internes
  */
 @ConfigurationProperties(prefix = "aspen.security")
-public record SecurityProperties(boolean swaggerPublic, JwtProperties jwt, CorsProperties cors) {
+public record SecurityProperties(
+    boolean swaggerPublic, JwtProperties jwt, CorsProperties cors, InternalProperties internal) {
 
   public SecurityProperties {
     jwt = jwt != null ? jwt : new JwtProperties(null, null, null);
     cors = cors != null ? cors : new CorsProperties(List.of());
+    internal = internal != null ? internal : new InternalProperties(List.of());
   }
 
   /**
@@ -38,6 +41,22 @@ public record SecurityProperties(boolean swaggerPublic, JwtProperties jwt, CorsP
   public record CorsProperties(List<String> allowedOrigins) {
     public CorsProperties {
       allowedOrigins = allowedOrigins != null ? List.copyOf(allowedOrigins) : List.of();
+    }
+  }
+
+  /**
+   * @param allowedClientIds identifiants clients Keycloak (claim {@code azp}/{@code client_id})
+   *     autorisés à appeler les endpoints {@code /api/v1/internal/**} — liste vide = tout refusé
+   */
+  public record InternalProperties(List<String> allowedClientIds) {
+    public InternalProperties {
+      allowedClientIds =
+          allowedClientIds != null
+              ? allowedClientIds.stream()
+                  .filter(id -> id != null && !id.isBlank())
+                  .map(String::trim)
+                  .toList()
+              : List.of();
     }
   }
 }

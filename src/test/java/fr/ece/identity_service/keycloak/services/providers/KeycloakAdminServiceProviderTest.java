@@ -309,6 +309,77 @@ class KeycloakAdminServiceProviderTest {
     assertThat(events.getFirst().type()).isEqualTo("LOGIN");
   }
 
+  @Test
+  void shouldMergeUserAttributesAndRemoveEmptyValues() {
+    wireMock.stubFor(
+        WireMock.post(urlEqualTo("/realms/aspen/protocol/openid-connect/token"))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody("{\"access_token\":\"kc-secret-tok\",\"expires_in\":300}")));
+
+    wireMock.stubFor(
+        WireMock.get(urlEqualTo("/admin/realms/aspen/users/kc-u9"))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody(
+                        """
+                        {
+                          "id": "kc-u9",
+                          "username": "u9@example.com",
+                          "attributes": {
+                            "aspenIdentityId": ["11111111-1111-1111-1111-111111111111"],
+                            "permissions": ["old.code"],
+                            "theme": ["dark"]
+                          }
+                        }
+                        """)));
+
+    wireMock.stubFor(
+        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-u9"))
+            .willReturn(aResponse().withStatus(204)));
+
+    provider.updateUserAttributes(
+        "kc-u9",
+        java.util.Map.of(
+            "permissions", java.util.List.of("security.role.read"), "theme", java.util.List.of()));
+
+    wireMock.verify(
+        WireMock.putRequestedFor(urlEqualTo("/admin/realms/aspen/users/kc-u9"))
+            .withRequestBody(
+                matchingJsonPath(
+                    "$.attributes.aspenIdentityId[0]",
+                    equalTo("11111111-1111-1111-1111-111111111111")))
+            .withRequestBody(
+                matchingJsonPath("$.attributes.permissions[0]", equalTo("security.role.read")))
+            .withRequestBody(WireMock.notMatching(".*theme.*")));
+  }
+
+  @Test
+  void shouldFailWhenUpdatingAttributesOfUnknownUser() {
+    wireMock.stubFor(
+        WireMock.post(urlEqualTo("/realms/aspen/protocol/openid-connect/token"))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody("{\"access_token\":\"kc-secret-tok\",\"expires_in\":300}")));
+
+    wireMock.stubFor(
+        WireMock.get(urlEqualTo("/admin/realms/aspen/users/kc-404"))
+            .willReturn(aResponse().withStatus(404)));
+
+    assertThatThrownBy(
+            () ->
+                provider.updateUserAttributes(
+                    "kc-404", java.util.Map.of("permissions", java.util.List.of("x.y"))))
+        .isInstanceOf(KeycloakOperationException.class)
+        .satisfies(
+            ex ->
+                assertThat(((KeycloakOperationException) ex).getSafeCode())
+                    .isEqualTo("KEYCLOAK_NOT_FOUND"));
+  }
+
   private static final class MutableClock extends Clock {
     private Instant now;
 
