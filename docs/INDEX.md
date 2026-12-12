@@ -183,7 +183,7 @@
 
 ### 5.D Registre des points ouverts (PRD §12) — hypothèses `[À VALIDER]`
 
-> Chaque point ouvert reçoit une **hypothèse par défaut explicite**, rendue configurable (propriété `application*.yaml` / variable d'environnement) et marquée `[À VALIDER]`. Aucune valeur n'est figée en dur. Les entrées correspondantes sont consignées dans `docs/DECISIONS.md` (`DEC-KCB-01` à `DEC-KCB-07`).
+> Chaque point ouvert reçoit une **hypothèse par défaut explicite**, rendue configurable (propriété `application*.yaml` / variable d'environnement) et marquée `[À VALIDER]`. Aucune valeur n'est figée en dur. Les entrées correspondantes sont consignées dans `docs/DECISIONS.md` (`DEC-KCB-01` à `DEC-KCB-08`).
 
 | # | Point ouvert (PRD §12) | Hypothèse par défaut proposée `[À VALIDER]` | Propriété / variable de configuration | Référence |
 |---|---|---|---|---|
@@ -194,6 +194,7 @@
 | 5 | **Contrôle du statut ASPEN** sur les endpoints/opérations protégées | Blocage de tout compte `≠ ACTIVE` sur les endpoints protégés via `ActiveAccountFilter` (JWT valide mais compte suspendu/désactivé/supprimé → `403`) ; `/api/v1/identities/me` exempté du filtre mais le statut est contrôlé au niveau service selon `DEC-CONF-08` | Aucun nouveau paramètre ; comportement porté par `ActiveAccountChecker`/`UserIdentityServiceProvider` | `DEC-KCB-05` |
 | 6 | **Durées access/refresh token** et révocation | Côté realm Keycloak (hors code) : access token court (cible `access-token-lifespan` ≤ 5 min), refresh token avec rotation activée ; Identity ne stocke ni n'émet de refresh token ; révocation des sessions via Admin API (`logout`, `sessions/{id}`) lors des transitions de cycle de vie | Paramètres realm Keycloak documentés dans le runbook ; pas de propriété Identity supplémentaire | `DEC-KCB-06` |
 | 7 | **Événements Keycloak** pour le suivi des sessions | Polling périodique de Admin API Events (`GET /admin/realms/{realm}/events`) via `KeycloakAdminService.listUserEvents` — aucun SPI/webhook ni broker (cohérent avec `DEC-SES-01`) ; intervalle et rétention externalisés | `aspen.session.event-polling-interval` ← `SESSION_EVENT_POLLING_INTERVAL` ; `aspen.session.history-retention` ← `SESSION_HISTORY_RETENTION` (existants) | `DEC-KCB-07` |
+| 8 | **Claim `permissions`** dans les access tokens (autorisation endpoints Security) | Identity publie les codes de permission du sujet comme **attribut utilisateur Keycloak `permissions`** (Admin API, rôle `manage-users` existant) ; protocol mapper Keycloak → claim `permissions` ; les rôles realm ne sont jamais autoritatifs (KC-SEC-005) ; absent/vide → fail closed côté Security | À implémenter : `KeycloakAdminService.updateUserAttributes` + republication à chaque changement de rôle/affectation ; mapper côté realm | `DEC-KCB-08` |
 
 ### 5.E Périmètre exclu (PRD §4 — garde-fous)
 

@@ -43,10 +43,12 @@ Tokens émis par un autre issuer (ex. Google `accounts.google.com`) ou pour une 
 | `preferred_username` | Nom d'utilisateur Keycloak | Les trois services |
 | `aud` | Audience de l'API cible (voir §2) | Validation |
 | `iss`, `exp`, `iat`, `jti`, `typ`, `azp` | Standard JWT/OIDC | Validation / audit |
+| `permissions` | Liste de codes de permission métier ASPEN (ex. `security.role.read`) — **émis par Identity via attribut utilisateur Keycloak + protocol mapper** (`DEC-KCB-08` `[À VALIDER]`) ; consommé par Security Service pour les `@PreAuthorize` des endpoints d'administration | Security Service |
 
 **Règles** :
 - L'identifiant ASPEN de référence est `user_identity.id` (UUID), **jamais** `sub` exposé comme identifiant métier.
 - Les rôles (`realm_access.roles`) et scopes (`scope`/`scp`) Keycloak sont des **rôles techniques** : ils ne pilotent aucune permission métier ASPEN (PRD §2, `DEC-003`).
+- Le claim `permissions` n'est autoritatif **que** dans un access token signé par le realm `aspen` et destiné à l'audience `aspen-security-api` ; sa valeur provient de l'attribut utilisateur publié par Identity (source de vérité : catalogue Security Service), jamais d'une saisie client.
 - Aucune donnée sensible ne doit être lue depuis le payload JWT au-delà des claims ci-dessus.
 
 ## 5. Cache JWKS et rotation (`DEC-KCB-04` `[À VALIDER]`)
