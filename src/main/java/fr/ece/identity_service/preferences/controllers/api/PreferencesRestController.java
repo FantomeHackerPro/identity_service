@@ -47,7 +47,8 @@ public class PreferencesRestController {
   private final PreferencesService preferencesService;
 
   @GetMapping("/me")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PREFERENCES_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PREFERENCES_READ_OWN)")
   @Operation(summary = "Consulter ses préférences générales résolues")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Préférences utilisateur"),
@@ -70,7 +71,8 @@ public class PreferencesRestController {
   }
 
   @PatchMapping("/me")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PREFERENCES_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PREFERENCES_WRITE_OWN)")
   @Operation(summary = "Modifier partiellement ses préférences générales (langue, notifications)")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Préférences mises à jour"),
@@ -97,7 +99,8 @@ public class PreferencesRestController {
   }
 
   @GetMapping("/me/visibility")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PREFERENCES_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PREFERENCES_READ_OWN)")
   @Operation(summary = "Consulter ses règles de visibilité (avec défaut restrictif PRIVATE)")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Règles de visibilité résolues"),
@@ -115,7 +118,8 @@ public class PreferencesRestController {
   }
 
   @PutMapping("/me/visibility")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PREFERENCES_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PREFERENCES_WRITE_OWN)")
   @Operation(summary = "Remplacer ses règles de visibilité par champ")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Règles de visibilité remplacées"),
@@ -142,7 +146,8 @@ public class PreferencesRestController {
   }
 
   @PatchMapping("/me/visibility/{fieldKey}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PREFERENCES_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PREFERENCES_WRITE_OWN)")
   @Operation(summary = "Modifier la visibilité d'un champ ou d'une section")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Règle de visibilité mise à jour"),
@@ -172,7 +177,7 @@ public class PreferencesRestController {
 
   @GetMapping("/users/{userId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'PREFERENCES_READ_USER', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PREFERENCES_READ_USER, #userId.toString())")
   @Operation(summary = "Consultation administrative des préférences et de la visibilité d'un tiers")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Préférences et visibilité du compte cible"),

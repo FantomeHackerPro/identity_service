@@ -46,7 +46,8 @@ public class AccountOperationRestController {
   private final EmailChangeService emailChangeService;
 
   @PostMapping
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'USER_CREATE')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_CREATE)")
   @Operation(summary = "Créer une identité ASPEN et initier le compte Keycloak")
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Identité créée en PENDING_VERIFICATION"),
@@ -82,7 +83,7 @@ public class AccountOperationRestController {
 
   @PostMapping("/{id}/email-verification/confirmation")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'USER_ENABLE', #id.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_ENABLE, #id.toString())")
   @Operation(summary = "Confirmer la vérification email Keycloak et activer l'identité ASPEN")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Identité activée (ACTIVE)"),

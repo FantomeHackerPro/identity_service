@@ -135,11 +135,11 @@ class PreferencesRestControllerIntegrationTest extends AbstractPostgresIntegrati
                     .withHeader("Content-Type", "application/json")
                     .withBody(new JWKSet(rsaKey.toPublicJWK()).toString())));
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     logAppender = new ListAppender<>();
@@ -281,13 +281,13 @@ class PreferencesRestControllerIntegrationTest extends AbstractPostgresIntegrati
         .andExpect(jsonPath("$.code").value("PERMISSION_DENIED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("PREFERENCES_READ_USER")))
+                matchingJsonPath("$.action", WireMock.equalTo("PREFERENCES_READ_USER")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(
@@ -297,13 +297,13 @@ class PreferencesRestControllerIntegrationTest extends AbstractPostgresIntegrati
         .andExpect(jsonPath("$.code").value("PERMISSION_DENIED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("PREFERENCES_READ_USER")))
+                matchingJsonPath("$.action", WireMock.equalTo("PREFERENCES_READ_USER")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     mockMvc
         .perform(
@@ -314,9 +314,9 @@ class PreferencesRestControllerIntegrationTest extends AbstractPostgresIntegrati
         .andExpect(jsonPath("$.visibility.overallVisibility").value("PRIVATE"));
 
     securityServer.verify(
-        postRequestedFor(urlEqualTo("/api/v1/authorize"))
+        postRequestedFor(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("PREFERENCES_READ_USER")))
+                matchingJsonPath("$.action", WireMock.equalTo("PREFERENCES_READ_USER")))
             .withRequestBody(
                 matchingJsonPath("$.resourceId", WireMock.equalTo(target.getId().toString()))));
     assertThat(auditEntryRepository.findAll())
@@ -324,7 +324,8 @@ class PreferencesRestControllerIntegrationTest extends AbstractPostgresIntegrati
         .contains("ADMIN_PREFERENCES_READ");
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize")).willReturn(aResponse().withStatus(503)));
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .willReturn(aResponse().withStatus(503)));
 
     mockMvc
         .perform(

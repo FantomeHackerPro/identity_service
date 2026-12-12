@@ -2,6 +2,7 @@ package fr.ece.identity_service.configs;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -34,9 +35,12 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
@@ -53,6 +57,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ExtendWith(OutputCaptureExtension.class)
 @Import(SecurityFoundationTest.TestProbeControllerConfig.class)
 class SecurityFoundationTest extends AbstractPostgresIntegrationTest {
 
@@ -72,12 +77,7 @@ class SecurityFoundationTest extends AbstractPostgresIntegrationTest {
 
     jwksServer = new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
     jwksServer.start();
-    jwksServer.stubFor(
-        WireMock.get(urlEqualTo("/realms/aspen/protocol/openid-connect/certs"))
-            .willReturn(
-                aResponse()
-                    .withHeader("Content-Type", "application/json")
-                    .withBody(new JWKSet(rsaKey.toPublicJWK()).toString())));
+    stubJwks(rsaKey);
   }
 
   @AfterAll
@@ -85,6 +85,15 @@ class SecurityFoundationTest extends AbstractPostgresIntegrationTest {
     if (jwksServer != null) {
       jwksServer.stop();
     }
+  }
+
+  private static void stubJwks(RSAKey key) {
+    jwksServer.stubFor(
+        WireMock.get(urlEqualTo("/realms/aspen/protocol/openid-connect/certs"))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody(new JWKSet(key.toPublicJWK()).toString())));
   }
 
   @DynamicPropertySource
@@ -166,6 +175,93 @@ class SecurityFoundationTest extends AbstractPostgresIntegrationTest {
   }
 
   @Test
+  void jwksKeyRotationAcceptsNewKidAndRejectsRetiredKid() throws Exception {
+    RSAKey rotatedKey = new RSAKeyGenerator(2048).keyID("rotated-kid").generate();
+    try {
+      jwksServer.stubFor(
+          WireMock.get(urlEqualTo("/realms/aspen/protocol/openid-connect/certs"))
+              .willReturn(
+                  aResponse()
+                      .withHeader("Content-Type", "application/json")
+                      .withBody(new JWKSet(rotatedKey.toPublicJWK()).toString())));
+
+      String rotatedToken =
+          signToken(rotatedKey, ISSUER, List.of(AUDIENCE), Instant.now().plusSeconds(300));
+      String retiredToken =
+          signToken(rsaKey, ISSUER, List.of(AUDIENCE), Instant.now().plusSeconds(300));
+
+      mockMvc
+          .perform(
+              get("/api/v1/test-probe/ping")
+                  .header(HttpHeaders.AUTHORIZATION, "Bearer " + rotatedToken))
+          .andExpect(status().isOk());
+
+      mockMvc
+          .perform(
+              get("/api/v1/test-probe/ping")
+                  .header(HttpHeaders.AUTHORIZATION, "Bearer " + retiredToken))
+          .andExpect(status().isUnauthorized())
+          .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+    } finally {
+      stubJwks(rsaKey);
+    }
+  }
+
+  @Test
+  void jwksUnavailableRejectsUnverifiableToken() throws Exception {
+    RSAKey unknownKey = new RSAKeyGenerator(2048).keyID("unknown-kid").generate();
+    try {
+      jwksServer.stubFor(
+          WireMock.get(urlEqualTo("/realms/aspen/protocol/openid-connect/certs"))
+              .willReturn(aResponse().withStatus(500)));
+
+      String token =
+          signToken(unknownKey, ISSUER, List.of(AUDIENCE), Instant.now().plusSeconds(300));
+
+      mockMvc
+          .perform(
+              get("/api/v1/test-probe/ping").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+          .andExpect(status().isUnauthorized())
+          .andExpect(jsonPath("$.status").value(401))
+          .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+    } finally {
+      stubJwks(rsaKey);
+    }
+  }
+
+  @Test
+  void googleIssuerTokenIsRejected() throws Exception {
+    String googleToken =
+        signToken(
+            rsaKey,
+            "https://accounts.google.com",
+            List.of("google-client-id"),
+            Instant.now().plusSeconds(300));
+
+    mockMvc
+        .perform(
+            get("/api/v1/test-probe/ping")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + googleToken))
+        .andExpect(status().isUnauthorized())
+        .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+  }
+
+  @Test
+  void logsDoNotExposeBearerTokenOrSecrets(CapturedOutput output) throws Exception {
+    String token = signToken(rsaKey, ISSUER, List.of(AUDIENCE), Instant.now().plusSeconds(300));
+
+    mockMvc
+        .perform(
+            get("/api/v1/test-probe/ping").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        .andExpect(status().isOk());
+
+    assertThat(output.getAll())
+        .doesNotContain(token)
+        .doesNotContain("Bearer ")
+        .doesNotContain("test-admin-secret");
+  }
+
+  @Test
   void forbiddenOperationReturnsNormalized403Json() throws Exception {
     String token = signToken(rsaKey, ISSUER, List.of(AUDIENCE), Instant.now().plusSeconds(300));
 
@@ -224,16 +320,47 @@ class SecurityFoundationTest extends AbstractPostgresIntegrationTest {
         .andExpect(status().isForbidden());
   }
 
+  @Test
+  void tokenWithoutAudienceOrNotYetValidIsRejected() throws Exception {
+    String noAudience = signToken(rsaKey, ISSUER, List.of(), Instant.now().plusSeconds(300));
+    String notYetValid =
+        signToken(
+            rsaKey,
+            ISSUER,
+            List.of(AUDIENCE),
+            Instant.now().plusSeconds(600),
+            Instant.now().plusSeconds(300));
+
+    for (String badToken : List.of(noAudience, notYetValid)) {
+      mockMvc
+          .perform(
+              get("/api/v1/test-probe/ping")
+                  .header(HttpHeaders.AUTHORIZATION, "Bearer " + badToken))
+          .andExpect(status().isUnauthorized())
+          .andExpect(jsonPath("$.status").value(401))
+          .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+    }
+  }
+
   private String signToken(
       RSAKey signingKey, String issuer, List<String> audience, Instant expiresAt) throws Exception {
-    JWTClaimsSet claims =
+    return signToken(signingKey, issuer, audience, expiresAt, null);
+  }
+
+  private String signToken(
+      RSAKey signingKey, String issuer, List<String> audience, Instant expiresAt, Instant notBefore)
+      throws Exception {
+    JWTClaimsSet.Builder claimsBuilder =
         new JWTClaimsSet.Builder()
             .subject("keycloak-user-1")
             .issuer(issuer)
             .audience(audience)
             .issueTime(Date.from(Instant.now().minusSeconds(10)))
-            .expirationTime(Date.from(expiresAt))
-            .build();
+            .expirationTime(Date.from(expiresAt));
+    if (notBefore != null) {
+      claimsBuilder.notBeforeTime(Date.from(notBefore));
+    }
+    JWTClaimsSet claims = claimsBuilder.build();
     JWSHeader header =
         new JWSHeader.Builder(JWSAlgorithm.RS256)
             .keyID(signingKey.getKeyID())

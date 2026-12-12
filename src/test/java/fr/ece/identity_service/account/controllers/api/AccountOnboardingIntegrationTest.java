@@ -136,11 +136,11 @@ class AccountOnboardingIntegrationTest extends AbstractPostgresIntegrationTest {
                     .withBody("{\"access_token\":\"kc-admin-secret-jwt\",\"expires_in\":300}")));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     rootLogAppender = new ListAppender<>();
@@ -154,12 +154,12 @@ class AccountOnboardingIntegrationTest extends AbstractPostgresIntegrationTest {
     String token = signToken("user-without-perm");
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(WireMock.matchingJsonPath("$.permission", equalTo("USER_CREATE")))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(WireMock.matchingJsonPath("$.action", equalTo("USER_CREATE")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false,\"reason\":\"forbidden\"}")));
+                    .withBody("{\"decision\":\"DENY\",\"reasonCode\":\"MISSING_PERMISSION\"}")));
 
     mockMvc
         .perform(
@@ -172,7 +172,8 @@ class AccountOnboardingIntegrationTest extends AbstractPostgresIntegrationTest {
         .andExpect(jsonPath("$.code").value("PERMISSION_DENIED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize")).willReturn(aResponse().withStatus(503)));
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .willReturn(aResponse().withStatus(503)));
 
     mockMvc
         .perform(

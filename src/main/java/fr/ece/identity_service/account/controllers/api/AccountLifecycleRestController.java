@@ -43,7 +43,7 @@ public class AccountLifecycleRestController {
 
   @PostMapping("/{id}/suspension")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'USER_SUSPEND', #id.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_SUSPEND, #id.toString())")
   @Operation(summary = "Suspendre un compte utilisateur avec motif et révocation de sessions")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Compte suspendu (SUSPENDED)"),
@@ -82,7 +82,7 @@ public class AccountLifecycleRestController {
 
   @PostMapping("/{id}/reactivation")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'USER_ENABLE', #id.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_ENABLE, #id.toString())")
   @Operation(
       summary = "Réactiver un compte suspendu, désactivé ou supprimé (dans la période de grâce)")
   @ApiResponses({
@@ -118,7 +118,7 @@ public class AccountLifecycleRestController {
 
   @PostMapping("/{id}/disable")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'USER_DISABLE', #id.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_DISABLE, #id.toString())")
   @Operation(summary = "Désactiver administrativement un compte utilisateur")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Compte désactivé (DISABLED)"),
@@ -153,7 +153,7 @@ public class AccountLifecycleRestController {
 
   @DeleteMapping("/{id}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'USER_DELETE', #id.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_DELETE, #id.toString())")
   @Operation(summary = "Suppression logique (SAFE DELETE) d'un compte sans effacement en base")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Compte marqué DELETED avec deletedAt"),

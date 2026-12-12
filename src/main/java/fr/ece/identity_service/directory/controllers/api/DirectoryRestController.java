@@ -45,7 +45,8 @@ public class DirectoryRestController {
   private final DirectoryService directoryService;
 
   @GetMapping("/users")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'DIRECTORY_SEARCH')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).DIRECTORY_SEARCH)")
   @Operation(
       summary =
           "Recherche multi-critères paginée dans l'annuaire ASPEN selon contexte et visibilité")
@@ -102,7 +103,7 @@ public class DirectoryRestController {
 
   @GetMapping("/users/{userId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'DIRECTORY_READ', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).DIRECTORY_READ, #userId.toString())")
   @Operation(summary = "Consulter la fiche annuaire d'un utilisateur selon la visibilité autorisée")
   public ResponseEntity<DirectoryUserProfileResponse> getUserProfile(
       @AuthenticationPrincipal Jwt jwt,
@@ -121,7 +122,7 @@ public class DirectoryRestController {
 
   @GetMapping("/users/{userId}/professional-profile")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'DIRECTORY_READ', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).DIRECTORY_READ, #userId.toString())")
   @Operation(summary = "Consulter les informations professionnelles visibles d'un utilisateur")
   public ResponseEntity<DirectoryProfessionalProfileResponse> getUserProfessionalProfile(
       @AuthenticationPrincipal Jwt jwt,

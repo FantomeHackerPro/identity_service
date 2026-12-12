@@ -191,11 +191,11 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
                     .withHeader("Content-Type", "application/json")
                     .withBody(new JWKSet(rsaKey.toPublicJWK()).toString())));
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     logAppender = new ListAppender<>();
@@ -404,13 +404,13 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
 
     // Email lookup denied without DIRECTORY_SEARCH_BY_EMAIL
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("DIRECTORY_SEARCH_BY_EMAIL")))
+                matchingJsonPath("$.action", WireMock.equalTo("DIRECTORY_SEARCH_BY_EMAIL")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(
@@ -422,13 +422,13 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
 
     // Email lookup allowed + audited when DIRECTORY_SEARCH_BY_EMAIL granted
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("DIRECTORY_SEARCH_BY_EMAIL")))
+                matchingJsonPath("$.action", WireMock.equalTo("DIRECTORY_SEARCH_BY_EMAIL")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     mockMvc
         .perform(
@@ -471,13 +471,13 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
         .andExpect(jsonPath("$.code").value("PERMISSION_DENIED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("DIRECTORY_ADMIN_SEARCH")))
+                matchingJsonPath("$.action", WireMock.equalTo("DIRECTORY_ADMIN_SEARCH")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(
@@ -489,13 +489,13 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
         .andExpect(jsonPath("$.code").value("PERMISSION_DENIED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("DIRECTORY_ADMIN_SEARCH")))
+                matchingJsonPath("$.action", WireMock.equalTo("DIRECTORY_ADMIN_SEARCH")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     mockMvc
         .perform(
@@ -523,7 +523,8 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
 
     // Security Service 503 -> fail-closed 503
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize")).willReturn(aResponse().withStatus(503)));
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .willReturn(aResponse().withStatus(503)));
 
     mockMvc
         .perform(

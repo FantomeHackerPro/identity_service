@@ -145,11 +145,11 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
                     .withHeader("Content-Type", "application/json")
                     .withBody("{\"access_token\":\"kc-admin-secret-jwt\",\"expires_in\":300}")));
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     logAppender = new ListAppender<>();
@@ -301,12 +301,12 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
 
     // Permission denied -> 403 without leaking session existence
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(matchingJsonPath("$.permission", equalTo("SESSION_READ_USER")))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", equalTo("SESSION_READ_USER")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(
@@ -317,7 +317,8 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
 
     // Security Service down -> 503 fail closed
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize")).willReturn(aResponse().withStatus(503)));
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .willReturn(aResponse().withStatus(503)));
 
     mockMvc
         .perform(
@@ -327,11 +328,11 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
 
     // Restore Security Service allow; Keycloak fails on targeted admin revocation -> 503 + UNKNOWN
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
     keycloakServer.stubFor(
         WireMock.delete(urlEqualTo("/admin/realms/aspen/sessions/kc-sid-target-1"))
             .willReturn(aResponse().withStatus(503)));

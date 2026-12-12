@@ -9,29 +9,26 @@ import org.springframework.security.core.Authentication;
 public interface SecurityDecisionService {
 
   /**
-   * Interroge Security Service pour savoir si {@code subject} détient {@code permission} sur {@code
+   * Interroge Security Service pour savoir si {@code actorId} détient {@code permission} sur {@code
    * resourceId} (optionnel).
    *
+   * @param actorId identifiant d'acteur déjà résolu depuis un JWT validé (jamais une valeur du
+   *     frontend) — SEC-INT-F-004
    * @throws fr.ece.identity_service.configs.exception.ApiException 503 si Security Service est
    *     indisponible
    */
-  boolean isAuthorized(String subject, String permission, String resourceId);
+  boolean isAuthorized(String actorId, String permission, String resourceId);
 
   /** Méthode utilitaire SpEL pour {@code @PreAuthorize} sans identifiant de ressource cible. */
   default boolean hasPermission(Authentication authentication, String permission) {
     return hasPermission(authentication, permission, null);
   }
 
-  /** Méthode utilitaire SpEL pour {@code @PreAuthorize} avec identifiant de ressource cible. */
-  default boolean hasPermission(
-      Authentication authentication, String permission, String resourceId) {
-    if (authentication == null || !authentication.isAuthenticated()) {
-      return false;
-    }
-    String subject = authentication.getName();
-    if (subject == null || subject.isBlank()) {
-      return false;
-    }
-    return isAuthorized(subject, permission, resourceId);
-  }
+  /**
+   * Méthode utilitaire SpEL pour {@code @PreAuthorize} avec identifiant de ressource cible.
+   *
+   * <p>L'{@code actorId} est résolu via {@link ActorIdResolver} depuis le JWT validé ; toute
+   * irrésolution entraîne un refus (fail closed).
+   */
+  boolean hasPermission(Authentication authentication, String permission, String resourceId);
 }

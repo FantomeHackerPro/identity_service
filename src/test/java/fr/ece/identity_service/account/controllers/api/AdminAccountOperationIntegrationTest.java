@@ -142,11 +142,11 @@ class AdminAccountOperationIntegrationTest extends AbstractPostgresIntegrationTe
                     .withBody("{\"access_token\":\"kc-admin-token\",\"expires_in\":300}")));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
   }
 
   @AfterEach
@@ -202,12 +202,12 @@ class AdminAccountOperationIntegrationTest extends AbstractPostgresIntegrationTe
 
     // 3. Permission denied -> 403
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(matchingJsonPath("$.permission", equalTo("ACCOUNT_OPERATION_READ")))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", equalTo("ACCOUNT_OPERATION_READ")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(

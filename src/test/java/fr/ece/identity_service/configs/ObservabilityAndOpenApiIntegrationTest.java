@@ -186,11 +186,11 @@ class ObservabilityAndOpenApiIntegrationTest extends AbstractPostgresIntegration
         .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
     keycloakServer.stubFor(
         WireMock.get(WireMock.urlPathEqualTo("/admin/realms/aspen/users"))
             .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("[]")));

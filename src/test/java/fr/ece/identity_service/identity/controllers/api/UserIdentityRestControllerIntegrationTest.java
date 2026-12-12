@@ -139,11 +139,11 @@ class UserIdentityRestControllerIntegrationTest extends AbstractPostgresIntegrat
             .willReturn(aResponse().withStatus(204)));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true,\"reason\":\"authorized\"}")));
+                    .withBody("{\"decision\":\"ALLOW\",\"reasonCode\":\"ALLOWED\"}")));
   }
 
   @Test

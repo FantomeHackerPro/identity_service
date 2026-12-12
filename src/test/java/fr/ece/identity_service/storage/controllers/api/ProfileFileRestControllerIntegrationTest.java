@@ -186,11 +186,11 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
                     .withHeader("Content-Type", "application/json")
                     .withBody(new JWKSet(rsaKey.toPublicJWK()).toString())));
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     logAppender = new ListAppender<>();
@@ -449,8 +449,8 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
 
     // Security Service 503 -> fail closed
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(matchingJsonPath("$.permission", WireMock.equalTo("STORAGE_READ_OWN")))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", WireMock.equalTo("STORAGE_READ_OWN")))
             .willReturn(aResponse().withStatus(503)));
 
     mockMvc
@@ -461,9 +461,8 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
         .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"));
 
     securityServer.verify(
-        postRequestedFor(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("STORAGE_READ_OWN"))));
+        postRequestedFor(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", WireMock.equalTo("STORAGE_READ_OWN"))));
   }
 
   private UserIdentity saveUser(String kcSub, String email, AccountStatus status, Instant now) {

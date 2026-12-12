@@ -29,6 +29,8 @@ Variables minimales à vérifier dans `.env` :
 - `KEYCLOAK_BASE_URL`, `KEYCLOAK_REALM`, `KEYCLOAK_ADMIN_CLIENT_ID`, `KEYCLOAK_ADMIN_CLIENT_SECRET`
 - `SECURITY_SERVICE_URL`, `PROJECT_SERVICE_URL`, `NOTIFICATION_SERVICE_URL` (`NOTIFICATION_SYNC_ENABLED=false` par défaut hors intégration déployée), `OBJECT_STORAGE_URL` (`OBJECT_STORAGE_ENABLED=false` par défaut)
 
+> **Intégration Keycloak (PRD `PRD_ASPEN_Integration_Keycloak_Backend_v1_0`)** : les JWT des API sont validés localement (signature JWKS, `iss`, `aud`, `exp`) — voir [contrat JWT commun](docs/contrats/jwt-validation-contract.md). `KEYCLOAK_AUDIENCE` est **obligatoire hors profils `local`/`test`** (échec rapide au démarrage sinon). Timeouts JWKS configurables : `KEYCLOAK_JWKS_CONNECT_TIMEOUT` (défaut `PT2S`), `KEYCLOAK_JWKS_READ_TIMEOUT` (défaut `PT5S`). En profil `prod`, les logs console sont structurés JSON (format `logstash`, surchargeable via `LOGGING_STRUCTURED_FORMAT_CONSOLE`) avec le `traceId` de corrélation dans le MDC.
+
 ### 2. Démarrer PostgreSQL 16 (Docker Compose)
 
 ```powershell
@@ -112,4 +114,5 @@ src/main/java/fr/ece/identity_service/
 - [Guide de test complet sur Swagger UI (scénarios I0–I11 & résultats attendus)](docs/GUIDE_TEST_SWAGGER.md)
 - [Runbook d'exécution locale & production](docs/RUNBOOK_LOCAL.md)
 - [Contrat d'intégration Security Service](docs/contrats/security-service.md)
-- [Index de traçabilité (`I0–I11`)](docs/INDEX.md) & [Journal des décisions](docs/DECISIONS.md)
+- [Contrat commun de validation JWT (KCB)](docs/contrats/jwt-validation-contract.md)
+- [Index de traçabilité (`I0–I11` & `KCB-001..014`)](docs/INDEX.md) & [Journal des décisions](docs/DECISIONS.md)

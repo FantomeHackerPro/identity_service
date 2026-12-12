@@ -21,6 +21,7 @@ import fr.ece.identity_service.identity.dtos.response.UserIdentityResponse;
 import fr.ece.identity_service.identity.services.UserIdentityService;
 import fr.ece.identity_service.integration.project.dtos.response.ContextMembershipVerifyResponse;
 import fr.ece.identity_service.integration.project.services.ProjectMembershipService;
+import fr.ece.identity_service.integration.security.PermissionCode;
 import fr.ece.identity_service.integration.security.services.SecurityDecisionService;
 import fr.ece.identity_service.preferences.services.PreferencesService;
 import fr.ece.identity_service.professional.dtos.response.CertificationResponse;
@@ -75,7 +76,7 @@ public class DirectoryServiceProvider implements DirectoryService {
     boolean emailSearchRequested = criteria.email() != null && !criteria.email().isBlank();
     if (emailSearchRequested
         && !securityDecisionService.isAuthorized(
-            requesterSubject, "DIRECTORY_SEARCH_BY_EMAIL", null)) {
+            requesterSubject, PermissionCode.DIRECTORY_SEARCH_BY_EMAIL, null)) {
       throw new ApiException(
           ErrorCode.PERMISSION_DENIED,
           "Permission DIRECTORY_SEARCH_BY_EMAIL is required to search by email");
@@ -84,7 +85,8 @@ public class DirectoryServiceProvider implements DirectoryService {
     boolean isAdminSearch = false;
     Set<AccountStatus> allowedStatuses = Set.of(AccountStatus.ACTIVE);
     if (criteria.includeInactive()) {
-      if (!securityDecisionService.isAuthorized(requesterSubject, "DIRECTORY_ADMIN_SEARCH", null)) {
+      if (!securityDecisionService.isAuthorized(
+          requesterSubject, PermissionCode.DIRECTORY_ADMIN_SEARCH, null)) {
         throw new ApiException(
             ErrorCode.PERMISSION_DENIED,
             "Permission DIRECTORY_ADMIN_SEARCH is required to include inactive accounts");
@@ -317,7 +319,7 @@ public class DirectoryServiceProvider implements DirectoryService {
 
     if (!isOwner && targetIdentity.status() != AccountStatus.ACTIVE) {
       if (!securityDecisionService.isAuthorized(
-          requesterSubject, "DIRECTORY_ADMIN_SEARCH", targetUserId.toString())) {
+          requesterSubject, PermissionCode.DIRECTORY_ADMIN_SEARCH, targetUserId.toString())) {
         throw new ApiException(
             ErrorCode.PERMISSION_DENIED, "Target account is not active in directory");
       }

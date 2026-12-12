@@ -1,29 +1,51 @@
-# Contrat d'intégration — Security Service (`DEC-OPEN-03` & `DEC-CONF-09`)
+# Contrat d'intégration — Security Service (`DEC-OPEN-03`, `DEC-CONF-09`, `DEC-INT-SEC-01`)
 
-> Statut : **ACTÉ** (contrat côté client Identity Service, découplé via `SecurityDecisionService` et vérifié par WireMock).
+> Statut : **ACTÉ** — contrat **aligné sur le PRD d'intégration v1.0 §6** (arbitrage `DEC-INT-SEC-01` **Option A**, 2026-12-12).
+> Découplé via `SecurityServiceClient`/`SecurityDecisionService` et vérifié par WireMock.
 
 ## Endpoint d'évaluation
 
-`POST {SECURITY_SERVICE_URL}/api/v1/authorize`
+`POST {SECURITY_SERVICE_URL}/api/v1/authorization/decisions`
 
 ### Requête (`AuthorizationDecisionRequest`)
 ```json
 {
-  "subject": "keycloak-sub-123",
-  "permission": "USER_CREATE",
-  "resourceId": "optional-target-id-or-null"
+  "actorId": "keycloak-sub-123",
+  "action": "USER_CREATE",
+  "resourceType": "optional-resource-type-or-null",
+  "resourceId": "optional-target-id-or-null",
+  "scopeType": "PLATFORM",
+  "scopeId": null,
+  "context": null
 }
 ```
+- `actorId` : claim `sub` du JWT validé (jamais une valeur frontend) — [HYPOTHÈSE OPEN-01].
+- `scopeType ∈ {PLATFORM, ORGANIZATION, PROJECT}` ; `scopeId` obligatoire pour ORGANIZATION/PROJECT, interdit pour PLATFORM.
+- Longueurs max : `actorId` 128, `action` 128, `resourceType` 64, `resourceId` 128, `scopeId` 128.
+- Aucun champ `clientService` : le service appelant est déduit côté Security du JWT.
 
 ### Réponse (`AuthorizationDecisionResponse`)
 ```json
 {
-  "allowed": true,
-  "reason": "Optional human-readable reason"
+  "decision": "ALLOW",
+  "decisionId": "d-123",
+  "reasonCode": "ALLOWED",
+  "policyVersion": "v1",
+  "evaluatedAt": "2026-12-12T08:00:00Z",
+  "correlationId": "corr-123"
 }
 ```
+- Seul `200` + `decision == "ALLOW"` (littéral) autorise la poursuite de l'opération.
+- `reasonCode ∈ {ALLOWED, MISSING_PERMISSION, UNKNOWN_ACTION, INCOHERENT_SCOPE, ACCOUNT_INACTIVE, ACCOUNT_STATUS_UNAVAILABLE}`.
+
+> Correspondance avec l'ancien contrat (avant `DEC-INT-SEC-01`) : `subject` → `actorId`, `permission` → `action`, `allowed`/`reason` → `decision`/`reasonCode`.
+
+## Propagation
+- Le JWT utilisateur entrant est transmis tel quel dans `Authorization: Bearer <JWT>` (access token uniquement).
+- `X-Correlation-Id` est propagé de la requête entrante vers Security ([HYPOTHÈSE OPEN-08]).
 
 ## Permissions utilisées par Identity Service
+> Source de vérité côté code : `fr.ece.identity_service.integration.security.PermissionCode` (constantes référencées en SpEL par les `@PreAuthorize`). Ce document et cette classe restent alignés (`DEC-INT-SEC-02`). Codes **à confirmer** avec le catalogue réel (OPEN-05).
 - `USER_CREATE` : création d'identité (`POST /api/v1/identities`)
 - `USER_READ` : lecture d'identité tierce (`GET /api/v1/identities/{id}`)
 - `USER_LIST` : liste/recherche admin (`GET /api/v1/admin/identities`)
@@ -33,6 +55,18 @@
 - `USER_DELETE` : suppression logique (si activée en I4)
 - `ACCOUNT_OPERATION_READ` : consultation opérations (`GET /api/v1/admin/account-operations`)
 - `ACCOUNT_OPERATION_RETRY` : relance opération (`POST /api/v1/admin/account-operations/{id}/retry`)
+
+### Matrice self-service Identity (PRD §8, `DEC-INT-SEC-09`, OPEN-09)
+> Les opérations **sur le compte de l'utilisateur lui-même** sont **explicitement exemptées** de tout appel au Security Service (registre `configs/security/SelfServiceEndpoints`). La règle par défaut reste : hors exemptions listées ici, toute opération passe par Security (fail closed). Identity reste propriétaire du statut du compte (`DEC-CONF-08`), jamais délégué à Security.
+
+| Opération self-service exemptée | Endpoint(s) |
+|---|---|
+| Consulter son profil | `GET /api/v1/identities/me` |
+| Modifier son profil | `PATCH /api/v1/identities/me` |
+| Gérer ses coordonnées | `GET/POST /api/v1/identities/me/contacts`, `DELETE /api/v1/identities/me/contacts/{contactId}` |
+| Changer son email | `PATCH /api/v1/identities/me/email`, `POST /api/v1/identities/me/email/confirmation` |
+
+> **PRD §8.1 — point de contrôle non branché** : « consulter l'audit d'identité » (action proposée `identity.audit.read`, portée `PLATFORM`) n'a **pas d'endpoint exposé** dans Identity ; aucun code de permission n'est créé tant que l'API de consultation d'audit n'existe pas (périmètre d'intégration, pas de nouvelle fonctionnalité métier).
 
 ## Permissions du module Session — I7 (`DEC-CROSS-01` — ACTÉ pour lot Session)
 > Contrôle `SecurityDecisionService` en stratégie fail-closed (`503`) y compris sur `*_OWN`.
@@ -68,6 +102,6 @@
 - **Directory (I11)** : `DIRECTORY_SEARCH`, `DIRECTORY_READ`, `DIRECTORY_SEARCH_BY_EMAIL`, `DIRECTORY_ADMIN_SEARCH`
 
 ## Règles de résilience (fail closed)
-- **Refus (`allowed: false`)** → `403 PERMISSION_DENIED`.
-- **Timeout / erreur réseau / 5xx / 429 / réponse vide / erreur 4xx technique** → retries bornés sur erreurs transitoires puis **`503 DEPENDENCY_UNAVAILABLE`** (jamais d'autorisation par défaut).
+- **Refus (`decision: "DENY"` ou toute valeur non littéralement `ALLOW`)** → `403 PERMISSION_DENIED`.
+- **Timeout / erreur réseau / 5xx / 429 / réponse vide / JSON invalide / schéma inattendu / erreur 4xx technique** → retries bornés sur erreurs transitoires puis **`503 DEPENDENCY_UNAVAILABLE`** (jamais d'autorisation par défaut).
 - Aucun jeton `Authorization` ni secret n'est journalisé lors des appels.
