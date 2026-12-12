@@ -43,7 +43,7 @@ Tokens émis par un autre issuer (ex. Google `accounts.google.com`) ou pour une 
 | `preferred_username` | Nom d'utilisateur Keycloak | Les trois services |
 | `aud` | Audience de l'API cible (voir §2) | Validation |
 | `iss`, `exp`, `iat`, `jti`, `typ`, `azp` | Standard JWT/OIDC | Validation / audit |
-| `permissions` | Liste de codes de permission métier ASPEN (ex. `security.role.read`) — **émis par Identity via attribut utilisateur Keycloak + protocol mapper** (`DEC-KCB-08` `[À VALIDER]`) ; consommé par Security Service pour les `@PreAuthorize` des endpoints d'administration | Security Service |
+| `permissions` | Liste de codes de permission métier ASPEN (ex. `security.role.read`) — **émis par Identity via attribut utilisateur Keycloak + protocol mapper** (`DEC-KCB-08` ACTÉ) ; consommé par Security Service pour les `@PreAuthorize` des endpoints d'administration | Security Service |
 
 **Règles** :
 - L'identifiant ASPEN de référence est `user_identity.id` (UUID), **jamais** `sub` exposé comme identifiant métier.
