@@ -13,18 +13,18 @@ public final class PermissionCode {
   private PermissionCode() {}
 
   // --- Module Identity ---
-  public static final String USER_CREATE = "USER_CREATE";
-  public static final String USER_READ = "USER_READ";
-  public static final String USER_LIST = "USER_LIST";
-  public static final String USER_SUSPEND = "USER_SUSPEND";
-  public static final String USER_ENABLE = "USER_ENABLE";
-  public static final String USER_DISABLE = "USER_DISABLE";
-  public static final String USER_DELETE = "USER_DELETE";
-  public static final String ACCOUNT_OPERATION_READ = "ACCOUNT_OPERATION_READ";
-  public static final String ACCOUNT_OPERATION_RETRY = "ACCOUNT_OPERATION_RETRY";
-  public static final String RECONCILIATION_READ = "RECONCILIATION_READ";
-  public static final String RECONCILIATION_RUN = "RECONCILIATION_RUN";
-  public static final String RECONCILIATION_RESOLVE = "RECONCILIATION_RESOLVE";
+  public static final String USER_CREATE = "identity.create";
+  public static final String USER_READ = "identity.read";
+  public static final String USER_LIST = "identity.list";
+  public static final String USER_SUSPEND = "identity.suspend";
+  public static final String USER_ENABLE = "identity.enable";
+  public static final String USER_DISABLE = "identity.disable";
+  public static final String USER_DELETE = "identity.delete";
+  public static final String ACCOUNT_OPERATION_READ = "identity.operation.read";
+  public static final String ACCOUNT_OPERATION_RETRY = "identity.operation.retry";
+  public static final String RECONCILIATION_READ = "identity.reconciliation.read";
+  public static final String RECONCILIATION_RUN = "identity.reconciliation.run";
+  public static final String RECONCILIATION_RESOLVE = "identity.reconciliation.resolve";
 
   // --- Module Session ---
   public static final String SESSION_READ_OWN = "SESSION_READ_OWN";

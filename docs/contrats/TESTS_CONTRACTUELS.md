@@ -28,7 +28,7 @@ et sa traçabilité. Tout nouveau contrat DOIT être enregistré ici
 | Security Service | `security-service.md` + `security-service-openapi.json` | `SecurityContractOpenApiTest` (7 — DTO↔schéma OpenAPI), `SecurityDecisionFailClosedIntegrationTest`, `SelfServiceMatrixIntegrationTest`, `SecurityObservabilityIntegrationTest` |
 | Keycloak Admin | `keycloak/realm-referentiel.md`, `synchronisation/catalogue-evenements-keycloak.md`, `synchronisation/event-listener-spi.md`, `synchronisation/inbox-evenements.md`, `synchronisation/polling-checkpoints.md`, `synchronisation/reconciliation-identity-keycloak.md` | `KeycloakAdminServiceProviderTest` (WireMock), `SessionSyncServiceProviderTest`, `ReconciliationServiceProviderTest` |
 | Account operations outbox | `synchronisation/account-operation-outbox.md` | `AccountOperationServiceProviderTest`, `SessionSyncServiceProviderTest` |
-| Project Management | — (PRD intégration) | `ProjectMembershipServiceProviderTest` |
+| Project Management | `project-management-service.md` | `ProjectMembershipServiceProviderTest` |
 | Notification | — | `NotificationPreferenceServiceProviderTest` |
 | Object Storage | — | `ObjectStorageServiceProviderTest` |
 

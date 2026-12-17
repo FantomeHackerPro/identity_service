@@ -92,6 +92,14 @@ public final class EndpointExemptions {
               "Réception d'événements Keycloak poussés par l'Event Listener SPI ;"
                   + " appel service-à-service sans acteur utilisateur à évaluer.",
               INTERNAL_CONTROLS),
+          new ExemptionEntry(
+              HttpMethod.GET,
+              "/api/v1/internal/subjects/{subject}/status",
+              EndpointSecurityClassification.INTERNAL_SERVICE,
+              "Lecture du statut applicatif d'un sujet par le Security Service"
+                  + " (vérification de compte pour les décisions sensibles) ;"
+                  + " appel service-à-service sans acteur utilisateur à évaluer.",
+              INTERNAL_CONTROLS),
 
           // --- sondes de disponibilité publiques ---
           new ExemptionEntry(

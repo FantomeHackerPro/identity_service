@@ -61,6 +61,14 @@ public interface UserIdentityService {
   Optional<UserIdentityAccountView> findAccountViewByKeycloakSubject(String keycloakUserId);
 
   /**
+   * Recherche optionnelle d'une vue interne par sujet Keycloak ({@code sub}) <em>ou</em> par
+   * identifiant métier {@code user_identity.id}, sans restriction de statut. Le sujet Keycloak est
+   * essayé en premier ; la forme UUID est ensuite tentée comme identifiant métier (les appels
+   * service-à-service peuvent porter l'un ou l'autre selon le mode d'intégration de l'appelant).
+   */
+  Optional<UserIdentityAccountView> findAccountViewBySubjectOrId(String subject);
+
+  /**
    * Recherche optionnelle d'une vue interne par email normalisé, sans restriction de statut
    * (support de la réinvitation d'un compte existant sans doublon, {@code ASP-ID-INC-07-015}).
    */

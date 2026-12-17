@@ -205,7 +205,7 @@ class AdminLifecycleAndQueryIntegrationTest extends AbstractPostgresIntegrationT
     // Permission denied -> 403
     securityServer.stubFor(
         WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
-            .withRequestBody(matchingJsonPath("$.action", equalTo("USER_READ")))
+            .withRequestBody(matchingJsonPath("$.action", equalTo("identity.read")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")

@@ -44,20 +44,20 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenReturn(response(Decision.ALLOW, ReasonCode.ALLOWED));
 
-    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isTrue();
-    assertThat(timerCount("USER_CREATE", "allowed")).isEqualTo(1L);
+    assertThat(provider.isPermitted("actor-1", "identity.create", null)).isTrue();
+    assertThat(timerCount("identity.create", "allowed")).isEqualTo(1L);
   }
 
   @Test
   void shouldDenyOnDenyUnknownOrMissingDecision() {
     when(securityServiceClient.decide(any()))
         .thenReturn(response(Decision.DENY, ReasonCode.MISSING_PERMISSION));
-    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isFalse();
-    assertThat(timerCount("USER_CREATE", "denied")).isEqualTo(1L);
+    assertThat(provider.isPermitted("actor-1", "identity.create", null)).isFalse();
+    assertThat(timerCount("identity.create", "denied")).isEqualTo(1L);
 
     when(securityServiceClient.decide(any()))
         .thenReturn(new AuthorizationDecisionResponse(null, null, null, null, null, null));
-    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isFalse();
+    assertThat(provider.isPermitted("actor-1", "identity.create", null)).isFalse();
   }
 
   @Test
@@ -66,8 +66,8 @@ class AuthorizationServiceProviderTest {
         .thenReturn(response(Decision.ALLOW, ReasonCode.ALLOWED))
         .thenReturn(response(Decision.DENY, ReasonCode.MISSING_PERMISSION));
 
-    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isTrue();
-    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isFalse();
+    assertThat(provider.isPermitted("actor-1", "identity.create", null)).isTrue();
+    assertThat(provider.isPermitted("actor-1", "identity.create", null)).isFalse();
 
     Mockito.verify(securityServiceClient, Mockito.times(2)).decide(any());
   }
@@ -77,14 +77,14 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenReturn(response(Decision.ALLOW, ReasonCode.ALLOWED));
 
-    provider.isPermitted("actor-1", "USER_READ", "target-9");
+    provider.isPermitted("actor-1", "identity.read", "target-9");
 
     ArgumentCaptor<AuthorizationDecisionRequest> captor =
         ArgumentCaptor.forClass(AuthorizationDecisionRequest.class);
     Mockito.verify(securityServiceClient).decide(captor.capture());
     AuthorizationDecisionRequest request = captor.getValue();
     assertThat(request.actorId()).isEqualTo("actor-1");
-    assertThat(request.action()).isEqualTo("USER_READ");
+    assertThat(request.action()).isEqualTo("identity.read");
     assertThat(request.resourceId()).isEqualTo("target-9");
     assertThat(request.scopeType()).isEqualTo(ScopeType.PLATFORM);
     assertThat(request.scopeId()).isNull();
@@ -97,7 +97,7 @@ class AuthorizationServiceProviderTest {
     Map<String, String> context =
         Map.of("authTime", "2026-01-01T00:00:00Z", "correlationId", "trace-ctx");
 
-    provider.isPermitted("actor-1", "USER_READ", "target-9", context);
+    provider.isPermitted("actor-1", "identity.read", "target-9", context);
 
     ArgumentCaptor<AuthorizationDecisionRequest> captor =
         ArgumentCaptor.forClass(AuthorizationDecisionRequest.class);
@@ -110,7 +110,7 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenReturn(response(Decision.ALLOW, ReasonCode.ALLOWED));
 
-    provider.isPermitted("actor-1", "USER_READ", null, null);
+    provider.isPermitted("actor-1", "identity.read", null, null);
 
     ArgumentCaptor<AuthorizationDecisionRequest> captor =
         ArgumentCaptor.forClass(AuthorizationDecisionRequest.class);
@@ -123,13 +123,13 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenThrow(new ApiException(ErrorCode.DEPENDENCY_UNAVAILABLE, "Security service down"));
 
-    assertThatThrownBy(() -> provider.isPermitted("actor-1", "USER_CREATE", null))
+    assertThatThrownBy(() -> provider.isPermitted("actor-1", "identity.create", null))
         .isInstanceOf(ApiException.class)
         .satisfies(
             ex ->
                 assertThat(((ApiException) ex).getErrorCode())
                     .isEqualTo(ErrorCode.DEPENDENCY_UNAVAILABLE));
-    assertThat(timerCount("USER_CREATE", "error")).isEqualTo(1L);
+    assertThat(timerCount("identity.create", "error")).isEqualTo(1L);
   }
 
   @Test
@@ -142,11 +142,11 @@ class AuthorizationServiceProviderTest {
                 new ResourceAccessException(
                     "read timed out", new HttpTimeoutException("timed out"))));
 
-    assertThatThrownBy(() -> provider.isPermitted("actor-1", "USER_CREATE", null))
+    assertThatThrownBy(() -> provider.isPermitted("actor-1", "identity.create", null))
         .isInstanceOf(ApiException.class);
     assertThat(meterRegistry.counter("aspen.security.authorization.timeouts").count())
         .isEqualTo(1.0d);
-    assertThat(timerCount("USER_CREATE", "error")).isEqualTo(1L);
+    assertThat(timerCount("identity.create", "error")).isEqualTo(1L);
   }
 
   @Test
@@ -154,7 +154,7 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenThrow(new ApiException(ErrorCode.DEPENDENCY_UNAVAILABLE, "Security service down"));
 
-    assertThatThrownBy(() -> provider.isPermitted("actor-1", "USER_CREATE", null))
+    assertThatThrownBy(() -> provider.isPermitted("actor-1", "identity.create", null))
         .isInstanceOf(ApiException.class);
     assertThat(meterRegistry.counter("aspen.security.authorization.timeouts").count())
         .isEqualTo(0.0d);
@@ -162,7 +162,7 @@ class AuthorizationServiceProviderTest {
 
   @Test
   void shouldRejectBlankActorOrActionWithoutCallingClient() {
-    assertThat(provider.isPermitted("  ", "USER_CREATE", null)).isFalse();
+    assertThat(provider.isPermitted("  ", "identity.create", null)).isFalse();
     assertThat(provider.isPermitted("actor-1", null, null)).isFalse();
     Mockito.verifyNoInteractions(securityServiceClient);
   }
@@ -172,7 +172,7 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenReturn(response(Decision.DENY, ReasonCode.MISSING_PERMISSION));
 
-    assertThatThrownBy(() -> provider.requirePermission("actor-1", "USER_CREATE", null))
+    assertThatThrownBy(() -> provider.requirePermission("actor-1", "identity.create", null))
         .isInstanceOf(AccessDeniedException.class);
   }
 
@@ -181,7 +181,7 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenReturn(response(Decision.ALLOW, ReasonCode.ALLOWED));
 
-    assertThatCode(() -> provider.requirePermission("actor-1", "USER_CREATE", null))
+    assertThatCode(() -> provider.requirePermission("actor-1", "identity.create", null))
         .doesNotThrowAnyException();
   }
 
@@ -190,7 +190,7 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenThrow(new ApiException(ErrorCode.DEPENDENCY_UNAVAILABLE, "Security service timeout"));
 
-    assertThatThrownBy(() -> provider.requirePermission("actor-1", "USER_CREATE", null))
+    assertThatThrownBy(() -> provider.requirePermission("actor-1", "identity.create", null))
         .isInstanceOf(ApiException.class)
         .satisfies(
             ex ->
@@ -203,14 +203,14 @@ class AuthorizationServiceProviderTest {
     when(securityServiceClient.decide(any()))
         .thenAnswer(
             invocation -> {
-              assertThat(provider.isPermitted("actor-2", "USER_READ", null)).isFalse();
+              assertThat(provider.isPermitted("actor-2", "identity.read", null)).isFalse();
               return response(Decision.ALLOW, ReasonCode.ALLOWED);
             });
 
-    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isTrue();
+    assertThat(provider.isPermitted("actor-1", "identity.create", null)).isTrue();
     Mockito.verify(securityServiceClient, Mockito.times(1)).decide(any());
 
-    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isTrue();
+    assertThat(provider.isPermitted("actor-1", "identity.create", null)).isTrue();
     Mockito.verify(securityServiceClient, Mockito.times(2)).decide(any());
   }
 

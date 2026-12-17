@@ -42,7 +42,7 @@ class EndpointClassificationGateTest {
   @Test
   void allDiscoveredRestEndpointsMustBeExplicitlyClassifiedAndProtected() throws Exception {
     List<DiscoveredEndpoint> discovered = discoverAllRestEndpoints();
-    assertThat(discovered).hasSize(91);
+    assertThat(discovered).hasSize(92);
 
     Set<String> catalogKeys = new HashSet<>();
     for (EndpointEntry entry : EndpointSecurityCatalog.REST_ENDPOINTS) {
@@ -53,7 +53,7 @@ class EndpointClassificationGateTest {
     }
 
     Set<String> discoveredKeys = new HashSet<>();
-    Set<String> validPermissionFields = collectPermissionCodeConstants();
+    Map<String, String> permissionConstantNamesByValue = collectPermissionConstantNamesByValue();
 
     for (DiscoveredEndpoint endpoint : discovered) {
       String key = endpoint.method().name() + " " + endpoint.path();
@@ -77,12 +77,14 @@ class EndpointClassificationGateTest {
           assertThat(preAuthorize)
               .as("PROTECTED_PERMISSION endpoint must declare @PreAuthorize: %s", key)
               .isNotNull();
-          assertThat(validPermissionFields)
+          assertThat(permissionConstantNamesByValue.keySet())
               .as("PermissionCode must define %s for %s", entry.requiredPolicyOrPermission(), key)
               .contains(entry.requiredPolicyOrPermission());
           assertThat(preAuthorize.value())
               .as("@PreAuthorize on %s must reference %s", key, entry.requiredPolicyOrPermission())
-              .contains("PermissionCode)." + entry.requiredPolicyOrPermission());
+              .contains(
+                  "PermissionCode)."
+                      + permissionConstantNamesByValue.get(entry.requiredPolicyOrPermission()));
           assertThat(preAuthorize.value())
               .as(
                   "PROTECTED_PERMISSION endpoint must be evaluated centrally via"
@@ -254,13 +256,17 @@ class EndpointClassificationGateTest {
     return endpoints;
   }
 
-  private static Set<String> collectPermissionCodeConstants() {
-    Set<String> names = new HashSet<>();
+  private static Map<String, String> collectPermissionConstantNamesByValue() {
+    Map<String, String> namesByValue = new HashMap<>();
     for (Field field : PermissionCode.class.getDeclaredFields()) {
       if (field.getType() == String.class) {
-        names.add(field.getName());
+        try {
+          namesByValue.put((String) field.get(null), field.getName());
+        } catch (IllegalAccessException ex) {
+          throw new IllegalStateException("Unable to read PermissionCode constant", ex);
+        }
       }
     }
-    return names;
+    return namesByValue;
   }
 }

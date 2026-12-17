@@ -29,39 +29,42 @@ public final class EndpointSecurityCatalog {
           protectedEntry(
               HttpMethod.POST,
               "/api/v1/admin/identities/{id}/suspension",
-              "USER_SUSPEND",
+              "identity.suspend",
               "account"),
           protectedEntry(
               HttpMethod.POST,
               "/api/v1/admin/identities/{id}/reactivation",
-              "USER_ENABLE",
+              "identity.enable",
               "account"),
           protectedEntry(
-              HttpMethod.POST, "/api/v1/admin/identities/{id}/disable", "USER_DISABLE", "account"),
+              HttpMethod.POST,
+              "/api/v1/admin/identities/{id}/disable",
+              "identity.disable",
+              "account"),
           protectedEntry(
-              HttpMethod.DELETE, "/api/v1/admin/identities/{id}", "USER_DELETE", "account"),
-          protectedEntry(HttpMethod.POST, "/api/v1/identities", "USER_CREATE", "account"),
+              HttpMethod.DELETE, "/api/v1/admin/identities/{id}", "identity.delete", "account"),
+          protectedEntry(HttpMethod.POST, "/api/v1/identities", "identity.create", "account"),
           protectedEntry(
               HttpMethod.POST,
               "/api/v1/identities/{id}/email-verification/confirmation",
-              "USER_ENABLE",
+              "identity.enable",
               "account"),
           protectedEntry(
               HttpMethod.POST,
               "/api/v1/identities/{id}/activation/resend",
-              "USER_ENABLE",
+              "identity.enable",
               "account"),
           selfServiceEntry(HttpMethod.PATCH, "/api/v1/identities/me/email", "account"),
           selfServiceEntry(HttpMethod.POST, "/api/v1/identities/me/email/confirmation", "account"),
           protectedEntry(
               HttpMethod.GET,
               "/api/v1/admin/account-operations",
-              "ACCOUNT_OPERATION_READ",
+              "identity.operation.read",
               "account"),
           protectedEntry(
               HttpMethod.POST,
               "/api/v1/admin/account-operations/{id}/retry",
-              "ACCOUNT_OPERATION_RETRY",
+              "identity.operation.retry",
               "account"),
           new EndpointEntry(
               HttpMethod.POST,
@@ -75,6 +78,12 @@ public final class EndpointSecurityCatalog {
               EndpointSecurityClassification.INTERNAL_SERVICE,
               "CLIENT_ALLOWLIST(aspen.security.internal.allowed-client-ids)",
               "session"),
+          new EndpointEntry(
+              HttpMethod.GET,
+              "/api/v1/internal/subjects/{subject}/status",
+              EndpointSecurityClassification.INTERNAL_SERVICE,
+              "CLIENT_ALLOWLIST(aspen.security.internal.allowed-client-ids)",
+              "account"),
           protectedEntry(
               HttpMethod.GET, "/api/v1/admin/inbox-events", "INBOX_EVENT_READ", "session"),
           protectedEntry(
@@ -89,32 +98,32 @@ public final class EndpointSecurityCatalog {
           protectedEntry(
               HttpMethod.POST,
               "/api/v1/admin/reconciliation/runs",
-              "RECONCILIATION_RUN",
+              "identity.reconciliation.run",
               "identity"),
           protectedEntry(
               HttpMethod.GET,
               "/api/v1/admin/reconciliation/runs",
-              "RECONCILIATION_READ",
+              "identity.reconciliation.read",
               "identity"),
           protectedEntry(
               HttpMethod.GET,
               "/api/v1/admin/reconciliation/runs/{id}",
-              "RECONCILIATION_READ",
+              "identity.reconciliation.read",
               "identity"),
           protectedEntry(
               HttpMethod.GET,
               "/api/v1/admin/reconciliation/divergences",
-              "RECONCILIATION_READ",
+              "identity.reconciliation.read",
               "identity"),
           protectedEntry(
               HttpMethod.GET,
               "/api/v1/admin/reconciliation/divergences/{id}",
-              "RECONCILIATION_READ",
+              "identity.reconciliation.read",
               "identity"),
           protectedEntry(
               HttpMethod.POST,
               "/api/v1/admin/reconciliation/divergences/{id}/resolve",
-              "RECONCILIATION_RESOLVE",
+              "identity.reconciliation.resolve",
               "identity"),
 
           // --- directory ---
@@ -135,8 +144,8 @@ public final class EndpointSecurityCatalog {
               HttpMethod.DELETE, "/api/v1/identities/me/contacts/{contactId}", "identity"),
           selfServiceEntry(HttpMethod.GET, "/api/v1/identities/me", "identity"),
           selfServiceEntry(HttpMethod.PATCH, "/api/v1/identities/me", "identity"),
-          protectedEntry(HttpMethod.GET, "/api/v1/identities/{id}", "USER_READ", "identity"),
-          protectedEntry(HttpMethod.GET, "/api/v1/admin/identities", "USER_LIST", "identity"),
+          protectedEntry(HttpMethod.GET, "/api/v1/identities/{id}", "identity.read", "identity"),
+          protectedEntry(HttpMethod.GET, "/api/v1/admin/identities", "identity.list", "identity"),
 
           // --- preferences ---
           protectedEntry(

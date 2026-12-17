@@ -151,7 +151,7 @@ class InternalPermissionsControllerIntegrationTest extends AbstractPostgresInteg
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + signToken("aspen-security-service"))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(
-                    "{\"subject\":\"%s\",\"permissions\":[\"security.role.read\",\"security.role.read\",\"USER_READ\"]}"
+                    "{\"subject\":\"%s\",\"permissions\":[\"security.role.read\",\"security.role.read\",\"identity.read\"]}"
                         .formatted(KC_USER_ID)))
         .andExpect(status().isNoContent());
 
@@ -162,7 +162,7 @@ class InternalPermissionsControllerIntegrationTest extends AbstractPostgresInteg
             .withRequestBody(
                 matchingJsonPath("$.attributes.permissions[0]", equalTo("security.role.read")))
             .withRequestBody(
-                matchingJsonPath("$.attributes.permissions[1]", equalTo("USER_READ"))));
+                matchingJsonPath("$.attributes.permissions[1]", equalTo("identity.read"))));
 
     keycloakServer.verify(0, postRequestedFor(urlEqualTo("/api/v1/authorization/decisions")));
   }

@@ -281,7 +281,7 @@ class AdminReconciliationIntegrationTest extends AbstractPostgresIntegrationTest
 
     securityServer.stubFor(
         WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
-            .withRequestBody(matchingJsonPath("$.action", equalTo("RECONCILIATION_READ")))
+            .withRequestBody(matchingJsonPath("$.action", equalTo("identity.reconciliation.read")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
@@ -296,7 +296,8 @@ class AdminReconciliationIntegrationTest extends AbstractPostgresIntegrationTest
 
     securityServer.stubFor(
         WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
-            .withRequestBody(matchingJsonPath("$.action", equalTo("RECONCILIATION_RESOLVE")))
+            .withRequestBody(
+                matchingJsonPath("$.action", equalTo("identity.reconciliation.resolve")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
@@ -312,7 +313,8 @@ class AdminReconciliationIntegrationTest extends AbstractPostgresIntegrationTest
 
     securityServer.verify(
         postRequestedFor(urlEqualTo("/api/v1/authorization/decisions"))
-            .withRequestBody(matchingJsonPath("$.action", equalTo("RECONCILIATION_RESOLVE"))));
+            .withRequestBody(
+                matchingJsonPath("$.action", equalTo("identity.reconciliation.resolve"))));
     assertThat(identity.getId()).isNotNull();
   }
 

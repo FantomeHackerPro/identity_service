@@ -17,10 +17,10 @@ class AuthorizationRequestFactoryProviderTest {
 
   @Test
   void shouldBuildPlatformRequestFromServerSideValues() {
-    AuthorizationDecisionRequest request = factory.platform("actor-1", "USER_READ", "target-9");
+    AuthorizationDecisionRequest request = factory.platform("actor-1", "identity.read", "target-9");
 
     assertThat(request.actorId()).isEqualTo("actor-1");
-    assertThat(request.action()).isEqualTo("USER_READ");
+    assertThat(request.action()).isEqualTo("identity.read");
     assertThat(request.resourceType()).isNull();
     assertThat(request.resourceId()).isEqualTo("target-9");
     assertThat(request.scopeType()).isEqualTo(ScopeType.PLATFORM);
@@ -49,7 +49,7 @@ class AuthorizationRequestFactoryProviderTest {
   @Test
   void shouldRejectBlankActorOrAction() {
     assertThatThrownBy(
-            () -> factory.create("  ", "USER_READ", null, null, ScopeType.PLATFORM, null, null))
+            () -> factory.create("  ", "identity.read", null, null, ScopeType.PLATFORM, null, null))
         .isInstanceOf(ApiException.class)
         .satisfies(
             ex ->
@@ -70,7 +70,7 @@ class AuthorizationRequestFactoryProviderTest {
             () ->
                 factory.create(
                     "actor-1",
-                    "USER_READ",
+                    "identity.read",
                     null,
                     null,
                     ScopeType.PLATFORM,

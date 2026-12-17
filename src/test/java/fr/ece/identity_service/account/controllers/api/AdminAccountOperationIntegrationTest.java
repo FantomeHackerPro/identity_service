@@ -205,7 +205,7 @@ class AdminAccountOperationIntegrationTest extends AbstractPostgresIntegrationTe
     // 3. Permission denied -> 403
     securityServer.stubFor(
         WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
-            .withRequestBody(matchingJsonPath("$.action", equalTo("ACCOUNT_OPERATION_READ")))
+            .withRequestBody(matchingJsonPath("$.action", equalTo("identity.operation.read")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")

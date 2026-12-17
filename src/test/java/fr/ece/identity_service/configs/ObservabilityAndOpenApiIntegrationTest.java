@@ -274,7 +274,7 @@ class ObservabilityAndOpenApiIntegrationTest extends AbstractPostgresIntegration
                 .timer(
                     "aspen.security.authorization.checks",
                     "permission",
-                    "USER_CREATE",
+                    "identity.create",
                     "outcome",
                     "allowed")
                 .count())

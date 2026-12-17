@@ -43,18 +43,18 @@ validation `POC-AD-ADV`.
 |---|---|---|---|---|---|
 | `account.email.change` | PATCH | `/api/v1/identities/me/email` | CRITICAL | self-service | account |
 | `account.email.change.confirm` | POST | `/api/v1/identities/me/email/confirmation` | CRITICAL | self-service | account |
-| `account.identity.delete` | DELETE | `/api/v1/admin/identities/{id}` | CRITICAL | `USER_DELETE` | account |
-| `account.identity.suspend` | POST | `/api/v1/admin/identities/{id}/suspension` | HIGH | `USER_SUSPEND` | account |
-| `account.identity.reactivate` | POST | `/api/v1/admin/identities/{id}/reactivation` | HIGH | `USER_ENABLE` | account |
-| `account.identity.disable` | POST | `/api/v1/admin/identities/{id}/disable` | HIGH | `USER_DISABLE` | account |
+| `account.identity.delete` | DELETE | `/api/v1/admin/identities/{id}` | CRITICAL | `identity.delete` | account |
+| `account.identity.suspend` | POST | `/api/v1/admin/identities/{id}/suspension` | HIGH | `identity.suspend` | account |
+| `account.identity.reactivate` | POST | `/api/v1/admin/identities/{id}/reactivation` | HIGH | `identity.enable` | account |
+| `account.identity.disable` | POST | `/api/v1/admin/identities/{id}/disable` | HIGH | `identity.disable` | account |
 | `account.sessions.revokeAllUser` | DELETE | `/api/v1/sessions/users/{userId}` | HIGH | `SESSION_REVOKE_ALL_USER` | session |
-| `identity.reconciliation.resolve` | POST | `/api/v1/admin/reconciliation/divergences/{id}/resolve` | HIGH | `RECONCILIATION_RESOLVE` | identity |
-| `account.identity.create` | POST | `/api/v1/identities` | MEDIUM | `USER_CREATE` | account |
-| `account.identity.emailVerificationConfirm` | POST | `/api/v1/identities/{id}/email-verification/confirmation` | MEDIUM | `USER_ENABLE` | account |
-| `account.identity.activationResend` | POST | `/api/v1/identities/{id}/activation/resend` | MEDIUM | `USER_ENABLE` | account |
-| `account.operation.retry` | POST | `/api/v1/admin/account-operations/{id}/retry` | MEDIUM | `ACCOUNT_OPERATION_RETRY` | account |
+| `identity.reconciliation.resolve` | POST | `/api/v1/admin/reconciliation/divergences/{id}/resolve` | HIGH | `identity.reconciliation.resolve` | identity |
+| `account.identity.create` | POST | `/api/v1/identities` | MEDIUM | `identity.create` | account |
+| `account.identity.emailVerificationConfirm` | POST | `/api/v1/identities/{id}/email-verification/confirmation` | MEDIUM | `identity.enable` | account |
+| `account.identity.activationResend` | POST | `/api/v1/identities/{id}/activation/resend` | MEDIUM | `identity.enable` | account |
+| `account.operation.retry` | POST | `/api/v1/admin/account-operations/{id}/retry` | MEDIUM | `identity.operation.retry` | account |
 | `session.inboxEvent.retry` | POST | `/api/v1/admin/inbox-events/{id}/retry` | MEDIUM | `INBOX_EVENT_RETRY` | session |
-| `identity.reconciliation.run` | POST | `/api/v1/admin/reconciliation/runs` | MEDIUM | `RECONCILIATION_RUN` | identity |
+| `identity.reconciliation.run` | POST | `/api/v1/admin/reconciliation/runs` | MEDIUM | `identity.reconciliation.run` | identity |
 | `account.sessions.revokeUserSession` | DELETE | `/api/v1/sessions/users/{userId}/{sessionId}` | MEDIUM | `SESSION_REVOKE_USER` | session |
 
 ## 4. Exclusions assumées

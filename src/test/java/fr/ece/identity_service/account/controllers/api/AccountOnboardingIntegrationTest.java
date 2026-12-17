@@ -155,7 +155,7 @@ class AccountOnboardingIntegrationTest extends AbstractPostgresIntegrationTest {
 
     securityServer.stubFor(
         WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
-            .withRequestBody(WireMock.matchingJsonPath("$.action", equalTo("USER_CREATE")))
+            .withRequestBody(WireMock.matchingJsonPath("$.action", equalTo("identity.create")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")

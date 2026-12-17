@@ -40,12 +40,12 @@ class SecurityDecisionServiceProviderTest {
   void shouldDelegateToAuthorizationServiceWithActorIdResolvedFromValidatedJwtSubject() {
     Map<String, String> context = Map.of("correlationId", "trace-1");
     when(decisionContextFactory.buildContext(Mockito.any())).thenReturn(context);
-    when(authorizationService.isPermitted("keycloak-sub-42", "USER_READ", "target-9", context))
+    when(authorizationService.isPermitted("keycloak-sub-42", "identity.read", "target-9", context))
         .thenReturn(true);
     Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject("keycloak-sub-42").build();
     JwtAuthenticationToken authentication = new JwtAuthenticationToken(jwt, List.of());
 
-    assertThat(provider.hasPermission(authentication, "USER_READ", "target-9")).isTrue();
+    assertThat(provider.hasPermission(authentication, "identity.read", "target-9")).isTrue();
   }
 
   @Test
@@ -56,14 +56,14 @@ class SecurityDecisionServiceProviderTest {
             "tokenAgeSeconds", "42",
             "correlationId", "trace-abc");
     when(decisionContextFactory.buildContext(Mockito.any())).thenReturn(context);
-    when(authorizationService.isPermitted("keycloak-sub-7", "USER_CREATE", null, context))
+    when(authorizationService.isPermitted("keycloak-sub-7", "identity.create", null, context))
         .thenReturn(true);
     Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject("keycloak-sub-7").build();
     JwtAuthenticationToken authentication = new JwtAuthenticationToken(jwt, List.of());
 
-    assertThat(provider.hasPermission(authentication, "USER_CREATE", null)).isTrue();
+    assertThat(provider.hasPermission(authentication, "identity.create", null)).isTrue();
     Mockito.verify(authorizationService)
-        .isPermitted("keycloak-sub-7", "USER_CREATE", null, context);
+        .isPermitted("keycloak-sub-7", "identity.create", null, context);
   }
 
   @Test
@@ -76,8 +76,8 @@ class SecurityDecisionServiceProviderTest {
     JwtAuthenticationToken authentication =
         new JwtAuthenticationToken(jwtWithoutSubject, List.of());
 
-    assertThat(provider.hasPermission(authentication, "USER_READ", null)).isFalse();
-    assertThat(provider.hasPermission(null, "USER_READ", null)).isFalse();
+    assertThat(provider.hasPermission(authentication, "identity.read", null)).isFalse();
+    assertThat(provider.hasPermission(null, "identity.read", null)).isFalse();
     Mockito.verifyNoInteractions(authorizationService);
     Mockito.verifyNoInteractions(decisionContextFactory);
   }
@@ -86,15 +86,15 @@ class SecurityDecisionServiceProviderTest {
   void shouldNotEvaluatePermissionWhenAuthenticationIsNotAuthenticated() {
     Authentication notAuthenticated = Mockito.mock(Authentication.class);
 
-    assertThat(provider.hasPermission(notAuthenticated, "USER_READ", null)).isFalse();
+    assertThat(provider.hasPermission(notAuthenticated, "identity.read", null)).isFalse();
     Mockito.verifyNoInteractions(authorizationService);
     Mockito.verifyNoInteractions(decisionContextFactory);
   }
 
   @Test
   void shouldDelegateIsAuthorizedToAuthorizationService() {
-    when(authorizationService.isPermitted("actor-1", "USER_CREATE", null)).thenReturn(true);
+    when(authorizationService.isPermitted("actor-1", "identity.create", null)).thenReturn(true);
 
-    assertThat(provider.isAuthorized("actor-1", "USER_CREATE", null)).isTrue();
+    assertThat(provider.isAuthorized("actor-1", "identity.create", null)).isTrue();
   }
 }

@@ -11,7 +11,7 @@
 ```json
 {
   "actorId": "keycloak-sub-123",
-  "action": "USER_CREATE",
+  "action": "identity.create",
   "resourceType": "optional-resource-type-or-null",
   "resourceId": "optional-target-id-or-null",
   "scopeType": "PLATFORM",
@@ -63,15 +63,15 @@
 
 ## Permissions utilisées par Identity Service
 > Source de vérité côté code : `fr.ece.identity_service.integration.security.PermissionCode` (constantes référencées en SpEL par les `@PreAuthorize`). Ce document et cette classe restent alignés (`DEC-INT-SEC-02`). Codes **à confirmer** avec le catalogue réel (OPEN-05).
-- `USER_CREATE` : création d'identité (`POST /api/v1/identities`)
-- `USER_READ` : lecture d'identité tierce (`GET /api/v1/identities/{id}`)
-- `USER_LIST` : liste/recherche admin (`GET /api/v1/admin/identities`)
-- `USER_SUSPEND` : suspension (`POST /api/v1/admin/identities/{id}/suspension`)
-- `USER_ENABLE` : réactivation / confirmation d'activation (`POST /api/v1/identities/{id}/email-verification/confirmation`, `POST /api/v1/admin/identities/{id}/reactivation`)
-- `USER_DISABLE` : désactivation (`POST /api/v1/admin/identities/{id}/disable`)
-- `USER_DELETE` : suppression logique (si activée en I4)
-- `ACCOUNT_OPERATION_READ` : consultation opérations (`GET /api/v1/admin/account-operations`)
-- `ACCOUNT_OPERATION_RETRY` : relance opération (`POST /api/v1/admin/account-operations/{id}/retry`)
+- `identity.create` : création d'identité (`POST /api/v1/identities`)
+- `identity.read` : lecture d'identité tierce (`GET /api/v1/identities/{id}`)
+- `identity.list` : liste/recherche admin (`GET /api/v1/admin/identities`)
+- `identity.suspend` : suspension (`POST /api/v1/admin/identities/{id}/suspension`)
+- `identity.enable` : réactivation / confirmation d'activation (`POST /api/v1/identities/{id}/email-verification/confirmation`, `POST /api/v1/admin/identities/{id}/reactivation`)
+- `identity.disable` : désactivation (`POST /api/v1/admin/identities/{id}/disable`)
+- `identity.delete` : suppression logique (si activée en I4)
+- `identity.operation.read` : consultation opérations (`GET /api/v1/admin/account-operations`)
+- `identity.operation.retry` : relance opération (`POST /api/v1/admin/account-operations/{id}/retry`)
 
 ### Matrice self-service Identity (PRD §8, `DEC-INT-SEC-09`, OPEN-09)
 > Les opérations **sur le compte de l'utilisateur lui-même** sont **explicitement exemptées** de tout appel au Security Service (registre `configs/security/SelfServiceEndpoints`). La règle par défaut reste : hors exemptions listées ici, toute opération passe par Security (fail closed). Identity reste propriétaire du statut du compte (`DEC-CONF-08`), jamais délégué à Security.

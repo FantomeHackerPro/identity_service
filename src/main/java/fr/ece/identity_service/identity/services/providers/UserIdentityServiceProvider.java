@@ -352,6 +352,26 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
 
   @Override
   @Transactional(readOnly = true)
+  public Optional<UserIdentityAccountView> findAccountViewBySubjectOrId(String subject) {
+    if (subject == null || subject.isBlank()) {
+      return Optional.empty();
+    }
+    String value = subject.strip();
+    Optional<UserIdentityAccountView> bySubject = findAccountViewByKeycloakSubject(value);
+    if (bySubject.isPresent()) {
+      return bySubject;
+    }
+    try {
+      return userIdentityRepository
+          .findById(UUID.fromString(value))
+          .map(userIdentityMapper::toAccountView);
+    } catch (IllegalArgumentException exception) {
+      return Optional.empty();
+    }
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public Optional<UserIdentityAccountView> findAccountViewByNormalizedEmail(
       String normalizedEmail) {
     if (normalizedEmail == null || normalizedEmail.isBlank()) {

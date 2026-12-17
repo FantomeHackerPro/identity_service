@@ -78,7 +78,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.DELETE,
               "/api/v1/admin/identities/{id}",
               SensitiveOperationCriticality.CRITICAL,
-              "USER_DELETE",
+              "identity.delete",
               "account",
               "Suppression administrative d'un compte (opération irréversible encadrée)"),
 
@@ -88,7 +88,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/admin/identities/{id}/suspension",
               SensitiveOperationCriticality.HIGH,
-              "USER_SUSPEND",
+              "identity.suspend",
               "account",
               "Suspension administrative d'un compte"),
           sensitive(
@@ -96,7 +96,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/admin/identities/{id}/reactivation",
               SensitiveOperationCriticality.HIGH,
-              "USER_ENABLE",
+              "identity.enable",
               "account",
               "Réactivation administrative d'un compte"),
           sensitive(
@@ -104,7 +104,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/admin/identities/{id}/disable",
               SensitiveOperationCriticality.HIGH,
-              "USER_DISABLE",
+              "identity.disable",
               "account",
               "Désactivation administrative d'un compte"),
           sensitive(
@@ -120,7 +120,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/admin/reconciliation/divergences/{id}/resolve",
               SensitiveOperationCriticality.HIGH,
-              "RECONCILIATION_RESOLVE",
+              "identity.reconciliation.resolve",
               "identity",
               "Résolution d'une divergence Identity↔Keycloak (correction d'attributs d'identité)"),
 
@@ -130,7 +130,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/identities",
               SensitiveOperationCriticality.MEDIUM,
-              "USER_CREATE",
+              "identity.create",
               "account",
               "Création/provisionnement d'une identité"),
           sensitive(
@@ -138,7 +138,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/identities/{id}/email-verification/confirmation",
               SensitiveOperationCriticality.MEDIUM,
-              "USER_ENABLE",
+              "identity.enable",
               "account",
               "Confirmation de vérification d'email (activation du compte)"),
           sensitive(
@@ -146,7 +146,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/identities/{id}/activation/resend",
               SensitiveOperationCriticality.MEDIUM,
-              "USER_ENABLE",
+              "identity.enable",
               "account",
               "Renvoi du lien d'activation"),
           sensitive(
@@ -154,7 +154,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/admin/account-operations/{id}/retry",
               SensitiveOperationCriticality.MEDIUM,
-              "ACCOUNT_OPERATION_RETRY",
+              "identity.operation.retry",
               "account",
               "Reprise contrôlée d'une opération asynchrone (rejeu d'effet distant)"),
           sensitive(
@@ -170,7 +170,7 @@ public final class SensitiveOperationsCatalog {
               HttpMethod.POST,
               "/api/v1/admin/reconciliation/runs",
               SensitiveOperationCriticality.MEDIUM,
-              "RECONCILIATION_RUN",
+              "identity.reconciliation.run",
               "identity",
               "Lancement d'un run de réconciliation (corrections AUTO_FIX bornées)"),
           sensitive(
