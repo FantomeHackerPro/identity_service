@@ -123,7 +123,7 @@
 
 > Indexation produite à l'**étape 0** de `docs/PROMPT_INTEGRATION_KEYCLOACK.md`.
 > **Sources réelles** : `docs/PRD_ASPEN_Integration_Keycloak_Backend_v1_0 (1).md` (le prompt cite `PRD_Keycloak_Backend_v1.0.md`) et `docs/Best practices developpment.md` (le prompt cite `Bonnes_pratiques_backend.md`).
-> **Périmètre de ce dépôt** : seul Identity Service est présent dans ce workspace. Security Service et Project Management Service sont tracés comme **contrat documenté** (`docs/contrats/security-service.md`, `integration/security/`, `integration/project/`) ; leur implémentation relève de leurs propres dépôts.
+> **Périmètre de ce dépôt** : seul Identity Service est présent dans ce workspace. Security Service et Project Management Service sont tracés comme **contrat documenté** (`docs/contrats/security-service.md`, `docs/contrats/project-management-service.md`, `integration/security/`, `integration/project/`) ; leur implémentation relève de leurs propres dépôts.
 
 ### 5.A Index des exigences KCB-001 → KCB-014
 
