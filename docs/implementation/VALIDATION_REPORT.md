@@ -1008,3 +1008,19 @@
 | **Compilation / tests** | **PASS** | `mvnw verify` BUILD SUCCESS, **430/430** tests (`FrontendCompatibilityGateTest` 6), Spotless, JaCoCo seuils verts |
 
 **Traçabilité** : `ASP-ID-INC-18-051..056` → `IMPLEMENTED` ; `CA-18-051..054/056` → `VALIDATED`, `CA-18-055` → `PARTIALLY_IMPLEMENTED` (attente INC-04). `WP-ID-063` `DONE`.
+
+## 57. `WP-ID-034` — Formaliser les opérations sensibles (`LOT-ID-13`, `INC-13-001/002`, `2026-12-17`)
+
+| Contrôle | Statut réel | Résultat observé |
+|---|---|---|
+| **`INC-13-001` catalogue versionné** | **PASS** | `SensitiveOperationsCatalog` + `SensitiveOperationCriticality` + contrat `operations-sensibles-v1.0.md` (15 opérations, `CONTRACT_VERSION` porteuse) |
+| **`INC-13-002` classification par criticité** | **PASS** | `CRITICAL` (email change + confirm, delete compte — `PT2M`), `HIGH` (suspend/reactivate/disable, revoke-all sessions, resolve divergence — `PT5M`), `MEDIUM` (create, confirmations, retries, run réconciliation, revoke session — `PT30M`) ; mapping `RG-ID-INC-13-008..010` vérifié par gate |
+| **`RG-ID-INC-13-001` toute opération sensible classifiée** | **PASS** | `SensitiveOperationsGateTest.everyAdminWriteEndpointMustBeClassifiedSensitive` : les 8 écritures `/api/v1/admin/` sont toutes cataloguées ; ancres CRITICAL email/delete |
+| **`RG-ID-INC-13-002` pas de politique permissive implicite** | **PASS (périmètre admin)** | Écritures admin non classées ⇒ échec gate ; surface self-service couverte par ancres ; enforcement challenge complet différé `WP-ID-035..037` (`POC-AD-ADV`) |
+| **`RG-ID-INC-13-006` jeton valide ≠ preuve suffisante** | **PASS (formel)** | `maxAuthFreshness` porté par la criticité ; consommation `auth_time`/`acr`/`amr` en attente POC Keycloak réel |
+| **`CA-ID-INC-13-001` classification correcte** | **VALIDATED** | Gate : chaque opération sensible correspond à un endpoint réel, permission et module identiques à `EndpointSecurityCatalog` |
+| **`CA-ID-INC-13-002` opération non classifiée refusée** | **PARTIAL** | Refus effectif sur la surface `/api/v1/admin/` ; challenge-général non implémenté (WP-ID-035..037) |
+| **`CA-ID-INC-13-003` opération standard autorisée** | **VALIDATED** | `mvnw verify` vert — aucune permission standard modifiée |
+| **Compilation / tests** | **PASS** | `SensitiveOperationsGateTest` 5/5 ; `mvnw verify` BUILD SUCCESS |
+
+**Traçabilité** : `ASP-ID-INC-13-001/002` → `IMPLEMENTED` ; `RG-ID-INC-13-001/002` → `IMPLEMENTED` ; `CA-ID-INC-13-001/003` → `VALIDATED`, `CA-ID-INC-13-002` → `PARTIALLY_IMPLEMENTED`. `WP-ID-034` `DONE` (périmètre formalisation `INC-13-001/002` ; `INC-13-003..009` restent `NOT_IMPLEMENTED`, soumis à `POC-AD-ADV-01..12`). `DEC-IMPL-43` **ACTÉ**.

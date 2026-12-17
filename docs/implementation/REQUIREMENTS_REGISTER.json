@@ -2571,9 +2571,9 @@
     "domain": "account/configs",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-13 / account/configs); static inspection pending individual test mapping"
+    "evidence": "WP-ID-034 : SensitiveOperationsCatalog + SensitiveOperationCriticality (MEDIUM PT30M/HIGH PT5M/CRITICAL PT2M) + operations-sensibles-v1.0.md + SensitiveOperationsGateTest (5) ; DEC-IMPL-43 — catalogue versionne de 15 operations sensibles"
   },
   {
     "id": "ASP-ID-INC-13-002",
@@ -2587,9 +2587,9 @@
     "domain": "account/configs",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-13 / account/configs); static inspection pending individual test mapping"
+    "evidence": "WP-ID-034 : SensitiveOperationsCatalog + SensitiveOperationCriticality (MEDIUM PT30M/HIGH PT5M/CRITICAL PT2M) + operations-sensibles-v1.0.md + SensitiveOperationsGateTest (5) ; DEC-IMPL-43 — classification par criticite porteuse de la fraicheur max (RG-13-008..010), gate admin-write exhaustif"
   },
   {
     "id": "ASP-ID-INC-13-003",

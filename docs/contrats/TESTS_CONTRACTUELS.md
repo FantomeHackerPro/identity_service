@@ -9,7 +9,8 @@ et sa traçabilité. Tout nouveau contrat DOIT être enregistré ici
 
 | Contrat | Doc | Test producteur | Quality gate |
 |---|---|---|---|
-| REST `/api/v1` (90 routes) | `API_CONTRACTS.md`, `API_CONVENTIONS.md` | `ObservabilityAndOpenApiIntegrationTest.shouldExposeEveryCataloguedRouteInOpenApi` (routes ⊆ `/api-docs`) | `EndpointClassificationGateTest`, `ContractConsolidationGateTest`, `ApiConventionsGateTest` |
+| REST `/api/v1` (91 routes) | `API_CONTRACTS.md`, `API_CONVENTIONS.md` | `ObservabilityAndOpenApiIntegrationTest.shouldExposeEveryCataloguedRouteInOpenApi` (routes ⊆ `/api-docs`) | `EndpointClassificationGateTest`, `ContractConsolidationGateTest`, `ApiConventionsGateTest` |
+| Opérations sensibles (criticité/fraîcheur) | `operations-sensibles-v1.0.md` | `SensitiveOperationsGateTest` (endpoints réels, criticité↔fraîcheur, contrat complet) | `SensitiveOperationsGateTest` |
 | Erreurs (historique + RFC 9457) | `contrats/errors/catalogue-codes-erreur.md` | `GlobalExceptionHandlerTest` (5), `RestSecurityErrorResponsesTest` (4) | `ErrorContractGateTest` |
 | Interfaces internes `/api/v1/internal/**` | `contrats/interfaces-internes.md` | `InternalPermissionsRestControllerTest`, `InternalSessionEventRestControllerTest` | `InternalInterfacesGateTest` |
 | DTO & conventions | `API_CONVENTIONS.md` | `ApiConventionsGateTest` (4) | idem |

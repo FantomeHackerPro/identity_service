@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-12-17",
   "currentPhase": "INC-03_DONE",
-  "nextRecommendedWorkPackage": "WP-ID-034",
+  "nextRecommendedWorkPackage": "WP-ID-039",
   "awaitingPlanApproval": false,
   "baseline": {
     "javaVersion": "25",
@@ -231,7 +231,8 @@
       "id": "WP-ID-034",
       "title": "Formaliser les opérations sensibles",
       "priority": "P1",
-      "status": "NOT_STARTED"
+      "status": "DONE",
+      "evidence": "SensitiveOperationsCatalog (15 ops, MEDIUM/HIGH/CRITICAL + fraicheur PT30M/PT5M/PT2M) + operations-sensibles-v1.0.md + SensitiveOperationsGateTest 5/5 ; INC-13-001/002 IMPLEMENTED, RG-13-001/002 IMPLEMENTED, CA-13-001/003 VALIDATED, CA-13-002 PARTIAL ; DEC-IMPL-43"
     },
     {
       "id": "WP-ID-035",

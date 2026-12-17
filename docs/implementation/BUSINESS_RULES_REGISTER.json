@@ -1490,7 +1490,8 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-034 : SensitiveOperationsCatalog + SensitiveOperationCriticality (MEDIUM PT30M/HIGH PT5M/CRITICAL PT2M) + operations-sensibles-v1.0.md + SensitiveOperationsGateTest (5) ; DEC-IMPL-43 — toute ecriture /api/v1/admin/ exige une entree sensible (gate)"
   },
   {
     "id": "RG-ID-INC-13-002",
@@ -1500,7 +1501,8 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-034 : SensitiveOperationsCatalog + SensitiveOperationCriticality (MEDIUM PT30M/HIGH PT5M/CRITICAL PT2M) + operations-sensibles-v1.0.md + SensitiveOperationsGateTest (5) ; DEC-IMPL-43 — les ecritures admin non classees sont refusees par SensitiveOperationsGateTest ; surface self-service couverte par ancres CRITICAL"
   },
   {
     "id": "RG-ID-INC-13-003",

@@ -627,3 +627,11 @@
 - **Code** : `CorrelationIdPropagationInterceptor` ajouté au `RestClient` Keycloak Admin (propagation `X-Correlation-Id` uniforme) ; commentaire catalogue 90→91.
 - **`FrontendCompatibilityGateTest`** (6 tests) : routes consommées ⊆ `EndpointSecurityCatalog`, docs plateforme enregistrées dans `TESTS_CONTRACTUELS.md`, endpoints async catalogués, règles OpenAPI/outbound, intercepteurs sur les 6 clients sortants.
 - **Preuves** : `FrontendCompatibilityGateTest` 6/6 ; `vitest run src/services/identity/client.test.ts` **10/10** (frontend) ; `mvnw verify` BUILD SUCCESS.
+
+## WP-ID-034 — Formaliser les opérations sensibles (LOT-ID-13, INC-13-001/002)
+- **`SensitiveOperationCriticality`** : `MEDIUM`/`HIGH`/`CRITICAL` portant la fraîcheur max `auth_time` (`PT30M`/`PT5M`/`PT2M`, `RG-ID-INC-13-008..010`).
+- **`SensitiveOperationsCatalog`** (`operations-sensibles-v1.0`) : 15 opérations sensibles classifiées — CRITICAL (changement email + confirmation, suppression admin), HIGH (suspend/réactivate/disable, revoke-all sessions, resolve divergence), MEDIUM (create, confirmations activation, retries, run réconciliation, revoke session). Classification proposée `DEC-IMPL-43`, exclusions documentées.
+- **`docs/contrats/operations-sensibles-v1.0.md`** : principe `RG-13-001/002/006`, table criticité↔fraîcheur, catalogue, exclusions, règles futures (preuves liées à l'opération, réévaluation, audit sans secrets, anti-contournement WP-ID-047).
+- **`SensitiveOperationsGateTest`** (5 tests) : endpoint réel + permission/module alignés, clés uniques, criticité↔fraîcheur, doc complète + enregistrée `TESTS_CONTRACTUELS.md`, **toute écriture `/api/v1/admin/` classée sensible**, ancres CRITICAL.
+- **Portée** : formalisation uniquement — émission/consommation des challenges différée à `WP-ID-035..037` (`POC-AD-ADV-01..12` Keycloak réel).
+- **Preuves** : `SensitiveOperationsGateTest` 5/5 ; `mvnw verify` BUILD SUCCESS.

@@ -1472,7 +1472,8 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "WP-ID-034 : SensitiveOperationsCatalog + SensitiveOperationCriticality (MEDIUM PT30M/HIGH PT5M/CRITICAL PT2M) + operations-sensibles-v1.0.md + SensitiveOperationsGateTest (5) ; DEC-IMPL-43 — mapping endpoint->criticite verifie par gate"
   },
   {
     "id": "CA-ID-INC-13-002",
@@ -1482,7 +1483,8 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "evidence": "WP-ID-034 : SensitiveOperationsCatalog + SensitiveOperationCriticality (MEDIUM PT30M/HIGH PT5M/CRITICAL PT2M) + operations-sensibles-v1.0.md + SensitiveOperationsGateTest (5) ; DEC-IMPL-43 — refus effectif des operations sensibles non classees effectif sur la surface /api/v1/admin/ (gate) ; enforcement challenge general differe a WP-ID-035..037 (POC-AD-ADV)"
   },
   {
     "id": "CA-ID-INC-13-003",
@@ -1492,7 +1494,8 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "mvnw verify 430/430+5 — operations non sensibles inchangerees (permissions standard, pas de fraicheur renforcee)"
   },
   {
     "id": "CA-ID-INC-13-004",
