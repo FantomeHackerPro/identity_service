@@ -81,6 +81,7 @@ class DirectoryServiceProviderTest {
                 "Alice",
                 "Martin",
                 "+33600000000",
+                null,
                 AccountStatus.ACTIVE,
                 AccountType.STANDARD,
                 fixedNow,

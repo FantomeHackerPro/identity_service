@@ -45,7 +45,7 @@ $env:SPRING_PROFILES_ACTIVE="local"
 ```
 
 > Aucun profil Spring n'est activé implicitement (`RG-ID-INC-01-001`) : `SPRING_PROFILES_ACTIVE` doit être défini explicitement (`local`, `test`, `prod`).
-> Les migrations Flyway (`V1` → `V22`, 24 tables + seed des catalogues `skill` et `language`) s'appliquent automatiquement au démarrage sur `identity_db`.
+> Les migrations Flyway (`V1` → `V23`, 24 tables + seed des catalogues `skill` et `language`) s'appliquent automatiquement au démarrage sur `identity_db`.
 
 ### 4. Vérifier les endpoints locaux
 

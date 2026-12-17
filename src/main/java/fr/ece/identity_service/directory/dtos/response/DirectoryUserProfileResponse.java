@@ -10,6 +10,7 @@ public record DirectoryUserProfileResponse(
     UUID userId,
     String firstName,
     String lastName,
+    String displayName,
     AccountStatus status,
     String email,
     String phoneNumber,

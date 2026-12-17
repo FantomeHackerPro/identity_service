@@ -380,7 +380,7 @@ class UserIdentityServiceProviderTest {
 
     UserIdentityResponse patched =
         serviceProvider.updateProfileByKeycloakSubject(
-            "kc-active", new UserIdentityUpdateRequest("  Alicia ", null, ""));
+            "kc-active", new UserIdentityUpdateRequest("  Alicia ", null, "", null));
 
     assertThat(patched.firstName()).isEqualTo("Alicia");
     assertThat(patched.lastName()).isEqualTo("Doe");
@@ -426,7 +426,7 @@ class UserIdentityServiceProviderTest {
 
     UserIdentityResponse patched =
         serviceProvider.updateProfileByKeycloakSubject(
-            "kc-active", new UserIdentityUpdateRequest("Alicia", null, null));
+            "kc-active", new UserIdentityUpdateRequest("Alicia", null, null, null));
 
     assertThat(patched.firstName()).isEqualTo("Alicia");
     assertThat(patched.keycloakSyncStatus()).isEqualTo(KeycloakSyncStatus.FAILED);
@@ -458,10 +458,42 @@ class UserIdentityServiceProviderTest {
 
     UserIdentityResponse patched =
         serviceProvider.updateProfileByKeycloakSubject(
-            "kc-active", new UserIdentityUpdateRequest(null, null, "+33 6 11 22 33 44"));
+            "kc-active", new UserIdentityUpdateRequest(null, null, "+33 6 11 22 33 44", null));
 
     assertThat(patched.phoneNumber()).isEqualTo("+33611223344");
     assertThat(patched.keycloakSyncStatus()).isEqualTo(KeycloakSyncStatus.SYNCED);
+    verify(keycloakAdminService, never()).updateUserProfile(any(), any(), any());
+  }
+
+  @Test
+  void shouldUpdateDisplayNameLocallyWithoutReplicatingToKeycloak() {
+    UUID identityId = UUID.randomUUID();
+    UserIdentity activeIdentity =
+        UserIdentity.builder()
+            .id(identityId)
+            .keycloakUserId("kc-active")
+            .email("alice@example.com")
+            .emailVerified(true)
+            .firstName("Alice")
+            .lastName("Doe")
+            .status(AccountStatus.ACTIVE)
+            .accountType(AccountType.STANDARD)
+            .createdAt(FIXED_NOW)
+            .updatedAt(FIXED_NOW)
+            .build();
+
+    when(userIdentityRepository.findByKeycloakUserId("kc-active"))
+        .thenReturn(Optional.of(activeIdentity));
+    when(userIdentityRepository.saveAndFlush(any(UserIdentity.class)))
+        .thenAnswer(inv -> inv.getArgument(0));
+
+    UserIdentityResponse patched =
+        serviceProvider.updateProfileByKeycloakSubject(
+            "kc-active", new UserIdentityUpdateRequest(null, null, null, "  Alice  the  Great "));
+
+    assertThat(patched.displayName()).isEqualTo("Alice the Great");
+    assertThat(patched.firstName()).isEqualTo("Alice");
+    // ID-S01 : champ purement local, jamais répliqué vers Keycloak (R05).
     verify(keycloakAdminService, never()).updateUserProfile(any(), any(), any());
   }
 

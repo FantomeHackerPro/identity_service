@@ -229,6 +229,7 @@ class AccountLifecycleServiceProviderTest {
         "User",
         "Test",
         null,
+        null,
         status,
         AccountType.STANDARD,
         FIXED_NOW,

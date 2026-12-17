@@ -584,6 +584,7 @@ class EmailChangeServiceProviderTest {
         "Alice",
         "Doe",
         null,
+        null,
         AccountStatus.ACTIVE,
         AccountType.STANDARD,
         FIXED_NOW,

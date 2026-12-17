@@ -145,6 +145,7 @@ class AccountOperationServiceProviderTest {
             "Alice",
             "Doe",
             null,
+            null,
             AccountStatus.PENDING_VERIFICATION,
             AccountType.STANDARD,
             FIXED_NOW,

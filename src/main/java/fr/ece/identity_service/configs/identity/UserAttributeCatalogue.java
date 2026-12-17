@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Référentiel machine du catalogue versionné des attributs utilisateur ({@code WP-ID-013/014},
  * {@code ASP-ID-INC-08-001..007`, {@code LOT-ID-08}). Source documentaire :
- * {@code docs/contrats/attributs/catalogue-attributs-utilisateur.md} ({@code attributs-utilisateur-v1.3}).
+ * {@code docs/contrats/attributs/catalogue-attributs-utilisateur.md} ({@code attributs-utilisateur-v1.4}).
  *
  * <p>Chaque attribut persisté de {@code user_identity} et {@code user_contact} y figure avec sa
  * source d'autorité unique, sa politique de réplication sélective vers Keycloak et ses droits
@@ -15,7 +15,7 @@ public final class UserAttributeCatalogue {
 
   private UserAttributeCatalogue() {}
 
-  public static final String CATALOGUE_VERSION = "attributs-utilisateur-v1.3";
+  public static final String CATALOGUE_VERSION = "attributs-utilisateur-v1.4";
   public static final String CATALOGUE_DOCUMENT =
       "docs/contrats/attributs/catalogue-attributs-utilisateur.md";
 
@@ -107,7 +107,7 @@ public final class UserAttributeCatalogue {
 
   /** Champs du DTO de modification self-service autorisés par attribut ({@code 08-006}). */
   public static final List<String> SELF_SERVICE_WRITABLE_ATTRIBUTES =
-      List.of("firstName", "lastName", "phoneNumber", "pendingEmail");
+      List.of("firstName", "lastName", "phoneNumber", "displayName", "pendingEmail");
 
   /**
    * Entrées du catalogue {@code user_identity} (autorité PostgreSQL Identity sauf mention
@@ -200,6 +200,15 @@ public final class UserAttributeCatalogue {
               "phoneNumber",
               "user_identity",
               "phone_number",
+              AttributeAuthority.IDENTITY_DB,
+              ReplicationPolicy.NOT_REPLICATED,
+              AttributeReadAccess.SELF_OR_PERMISSION,
+              AttributeWriteAccess.SELF_SERVICE,
+              AttributeSensitivity.PERSONAL),
+          entry(
+              "displayName",
+              "user_identity",
+              "display_name",
               AttributeAuthority.IDENTITY_DB,
               ReplicationPolicy.NOT_REPLICATED,
               AttributeReadAccess.SELF_OR_PERMISSION,

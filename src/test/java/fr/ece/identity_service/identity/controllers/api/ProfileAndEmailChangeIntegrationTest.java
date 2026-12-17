@@ -150,6 +150,7 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
                     """
                     {
                       "firstName": " Alice-Updated ",
+                      "displayName": "  Alice  the  Brave ",
                       "email": "hijack@example.com",
                       "status": "SUSPENDED",
                       "keycloakUserId": "hijack-kc",
@@ -158,6 +159,7 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
                     """))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.firstName").value("Alice-Updated"))
+        .andExpect(jsonPath("$.displayName").value("Alice the Brave"))
         .andExpect(jsonPath("$.keycloakSyncStatus").value("SYNCED"))
         .andExpect(jsonPath("$.keycloakProfileSyncedAt").exists())
         .andExpect(jsonPath("$.lastName").value("OldLast"))
@@ -165,6 +167,12 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
         .andExpect(jsonPath("$.email").value("me@example.com"))
         .andExpect(jsonPath("$.status").value("ACTIVE"))
         .andExpect(jsonPath("$.accountType").value("STANDARD"));
+
+    // ID-S01 : displayName est purement local — jamais répliqué vers Keycloak.
+    keycloakServer.verify(
+        1,
+        putRequestedFor(urlEqualTo("/admin/realms/aspen/users/kc-me-1"))
+            .withRequestBody(WireMock.notMatching(".*displayName.*")));
 
     // Clear phoneNumber with empty string, reject blank firstName
     mockMvc
@@ -175,6 +183,16 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
                 .content("{\"phoneNumber\":\"\"}"))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.phoneNumber").doesNotExist());
+
+    // Clear displayName with empty string
+    mockMvc
+        .perform(
+            patch("/api/v1/identities/me")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"displayName\":\"\"}"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.displayName").doesNotExist());
 
     mockMvc
         .perform(

@@ -19,6 +19,7 @@ public interface UserIdentityMapper {
   @Mapping(target = "emailVerified", ignore = true)
   @Mapping(target = "status", ignore = true)
   @Mapping(target = "accountType", ignore = true)
+  @Mapping(target = "displayName", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
   @Mapping(target = "deletedAt", ignore = true)

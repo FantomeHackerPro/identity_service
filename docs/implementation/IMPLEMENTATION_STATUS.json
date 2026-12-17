@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-17",
+  "generatedAt": "2026-12-18",
   "currentPhase": "INC-03_DONE",
   "nextRecommendedWorkPackage": "WP-ID-041",
   "awaitingPlanApproval": false,
@@ -8,11 +8,11 @@
     "mavenVersion": "3.10.1",
     "springBootVersion": "4.2.0",
     "compileStatus": "PASS",
-    "spotlessCheck": "PASS (353/353 files)",
-    "fullVerifyStatus": "PASS (mvnw verify, BUILD SUCCESS, ~09:30 min, executed 2026-12-17)",
-    "testSuite": "PASS (439/439 tests, 0 failures, 0 errors, 0 skipped - unit + Gate + WireMock + Testcontainers PostgreSQL)",
-    "testcontainersIntegrationTests": "PASS (postgres:16-alpine via Ryuk; V1..V22 migrations applied; ddl-auto=validate OK)",
-    "jacocoCoverage": "MEASURED (instruction 84.09%, branch 60.88%, line 84.01%)"
+    "spotlessCheck": "PASS (405/405 files)",
+    "fullVerifyStatus": "PASS (mvnw verify, BUILD SUCCESS, ~07:35 min, executed 2026-12-17)",
+    "testSuite": "PASS (443/443 tests, 0 failures, 0 errors, 0 skipped - unit + Gate + WireMock + Testcontainers PostgreSQL)",
+    "testcontainersIntegrationTests": "PASS (postgres:16-alpine via Ryuk; V1..V23 migrations applied; ddl-auto=validate OK)",
+    "jacocoCoverage": "MEASURED (instruction 84.34%, branch 60.60%, line 84.48%)"
   },
   "volumes": {
     "requirements": 488,

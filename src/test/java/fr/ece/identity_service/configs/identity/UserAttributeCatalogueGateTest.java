@@ -153,6 +153,7 @@ class UserAttributeCatalogueGateTest {
             "firstName",
             "lastName",
             "phoneNumber",
+            "displayName",
             "status",
             "accountType",
             "createdAt",

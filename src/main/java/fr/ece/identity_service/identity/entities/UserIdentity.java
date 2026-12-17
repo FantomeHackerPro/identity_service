@@ -62,6 +62,9 @@ public class UserIdentity {
   @Column(name = "phone_number", length = 30)
   private String phoneNumber;
 
+  @Column(name = "display_name", length = 150)
+  private String displayName;
+
   @Enumerated(EnumType.STRING)
   @Column(name = "status", length = 30, nullable = false)
   private AccountStatus status;

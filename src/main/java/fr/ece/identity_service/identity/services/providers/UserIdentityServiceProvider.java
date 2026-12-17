@@ -153,6 +153,14 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
         changed = true;
       }
     }
+    if (request.displayName() != null) {
+      String normalized = ContactNormalizer.normalizePersonName(request.displayName());
+      String target = normalized.isEmpty() ? null : normalized;
+      if (!Objects.equals(target, identity.getDisplayName())) {
+        identity.setDisplayName(target);
+        changed = true;
+      }
+    }
 
     if (namesChanged && identity.getKeycloakUserId() != null) {
       identity.setKeycloakSyncStatus(KeycloakSyncStatus.PENDING);
