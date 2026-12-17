@@ -5,6 +5,7 @@ import static org.mockito.Mockito.when;
 
 import fr.ece.identity_service.integration.security.services.AuthorizationService;
 import fr.ece.identity_service.integration.security.services.DecisionContextFactory;
+import fr.ece.identity_service.session.services.SessionLivenessService;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -19,15 +20,20 @@ class SecurityDecisionServiceProviderTest {
 
   private AuthorizationService authorizationService;
   private DecisionContextFactory decisionContextFactory;
+  private SessionLivenessService sessionLivenessService;
   private SecurityDecisionServiceProvider provider;
 
   @BeforeEach
   void setUp() {
     authorizationService = Mockito.mock(AuthorizationService.class);
     decisionContextFactory = Mockito.mock(DecisionContextFactory.class);
+    sessionLivenessService = Mockito.mock(SessionLivenessService.class);
     provider =
         new SecurityDecisionServiceProvider(
-            authorizationService, new SubClaimActorIdResolver(), decisionContextFactory);
+            authorizationService,
+            new SubClaimActorIdResolver(),
+            decisionContextFactory,
+            sessionLivenessService);
   }
 
   @Test

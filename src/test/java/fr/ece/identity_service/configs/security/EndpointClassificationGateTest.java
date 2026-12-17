@@ -42,7 +42,7 @@ class EndpointClassificationGateTest {
   @Test
   void allDiscoveredRestEndpointsMustBeExplicitlyClassifiedAndProtected() throws Exception {
     List<DiscoveredEndpoint> discovered = discoverAllRestEndpoints();
-    assertThat(discovered).hasSize(90);
+    assertThat(discovered).hasSize(91);
 
     Set<String> catalogKeys = new HashSet<>();
     for (EndpointEntry entry : EndpointSecurityCatalog.REST_ENDPOINTS) {

@@ -964,3 +964,27 @@
 | **Compilation / tests** | **PASS** | `mvnw verify` → **BUILD SUCCESS**, **408/408** tests (`SessionSyncServiceProviderTest` 24→25, `EventSchemaGateTest` 4), Spotless, JaCoCo seuils verts |
 
 **Traçabilité** : `ASP-ID-INC-18-049/050` → `IMPLEMENTED` ; `CA-18-041..050` → `VALIDATED`. `WP-ID-062` `DONE`.
+
+## 54. `WP-ID-064` — tests contractuels automatisés (`INC-18-057..060`, `2026-12-16`)
+
+| Contrôle | Statut réel | Résultat observé |
+|---|---|---|
+| **`18-057` conformité producteur** | **PASS** | `TESTS_CONTRACTUELS.md` §1 — routes REST (90/90 `/api-docs`), erreurs (9 tests), internes, DTO, événementiels ; `ContractTestsGateTest` vérifie chaque doc référencée |
+| **`18-058` compatibilité consommateur** | **PASS** | §2-3 — WireMock `SecurityContractOpenApiTest` 7/7, providers Keycloak/PM/Notification/ObjectStorage ; JWT/audit/attributs/realm transverses |
+| **`18-059` quality gates bloquants** | **PASS** | Tous les tests contractuels exécutés dans `mvnw verify` CI (aucun `@Disabled`) ; gate impose exhaustivité du registre — tout nouveau contrat non enregistré fait échouer la suite |
+| **`18-060` traçabilité bidirectionnelle** | **PASS** | §5 + `TRACEABILITY_MATRIX.csv` lignes `CONTRACT-*` x8 ; doc↔exigences↔tests vérifiés par `ContractTestsGateTest` 4/4 |
+| **Compilation / tests** | **PASS** | `mvnw verify` BUILD SUCCESS, 412/412 tests, Spotless, JaCoCo seuils verts |
+
+**Traçabilité** : `ASP-ID-INC-18-057..060` → `IMPLEMENTED` ; `CA-18-057..060` → `VALIDATED`. `WP-ID-064` `DONE`. Reste `INC-18-051..056` (OpenAPI, versioning, Frontend TS) → `WP-ID-063` et écarts `CA-18-051..056` `NOT_ASSESSED`.
+
+## 55. Correctifs L5 — vivacité de session `sid` & révocations admin Keycloak (`GAP-SESS-01/02`, `DEC-IMPL-41`, `2026-12-17`)
+
+| Contrôle | Statut réel | Résultat observé |
+|---|---|---|
+| **Fenêtre JWT résiduelle bornée** | **PASS** | `SessionLivenessServiceProvider` : `sid` rapproché de `user_session` avant chaque décision `PROTECTED_PERMISSION` ; session non `ACTIVE` → `401` ; absente → grâce `liveness-grace` `PT90S` depuis `iat` puis refus ; `SessionLivenessServiceProviderTest` 8/8 |
+| **Sonde inter-services** | **PASS** | `GET /api/v1/sessions/me/liveness` self-service → `{active}` ; catalogue/exemptions/self-service à jour, `EndpointClassificationGateTest` 91 routes ; observé en exécution réelle (`identity-run*.log`) |
+| **Révocations admin Keycloak** | **PASS** | `listAdminEvents` (`/admin-events`) + ingestion polling : `logout` global, `DELETE` utilisateur, `DELETE` session → `REVOKED` idempotent + `session_event` `ADMIN_ACTION` ; `SessionSyncServiceProviderTest` 29/29 (4 nouveaux) |
+| **Pas d'appel réseau dans la vérif** | **PASS** | `assertSessionActive` = lecture repository uniquement ; `isAuthorized` interne sans JWT et self-service exemptés inchangés |
+| **Compilation / tests** | **PASS** | `mvnw verify` BUILD SUCCESS, **424/424** tests, Spotless, JaCoCo seuils verts ; test flaky `shouldPaginateEventWindowAndPersistCompleteCheckpoint` corrigé (dates sur `FIXED_NOW`) |
+
+**Traçabilité** : `DEC-IMPL-41` **ACTÉ** ; écarts `GAP-SESS-01/02` résorbés. Effet de bord assumé : `hasPermission` lève `401` (et non `false`) sur JWT sans `sid` actif — cohérent avec le refus fail-closed.

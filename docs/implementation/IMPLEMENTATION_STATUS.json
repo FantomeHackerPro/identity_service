@@ -416,7 +416,8 @@
       "id": "WP-ID-064",
       "title": "Automatiser les tests contractuels",
       "priority": "P0",
-      "status": "NOT_STARTED"
+      "status": "DONE",
+      "evidence": "docs/contrats/TESTS_CONTRACTUELS.md + ContractTestsGateTest 4/4 + TRACEABILITY_MATRIX CONTRACT-* ; 412/412 tests"
     },
     {
       "id": "WP-ID-065",

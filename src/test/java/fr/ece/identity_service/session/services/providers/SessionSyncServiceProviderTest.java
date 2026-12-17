@@ -21,6 +21,7 @@ import fr.ece.identity_service.enums.AccountType;
 import fr.ece.identity_service.enums.InboxEventStatus;
 import fr.ece.identity_service.identity.dtos.response.UserIdentityAccountView;
 import fr.ece.identity_service.identity.services.UserIdentityService;
+import fr.ece.identity_service.keycloak.dtos.response.KeycloakAdminEventRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserEventRepresentation;
 import fr.ece.identity_service.keycloak.services.KeycloakAdminService;
 import fr.ece.identity_service.session.entities.InboxEvent;
@@ -121,7 +122,8 @@ class SessionSyncServiceProviderTest {
                 100,
                 Duration.ofMinutes(1),
                 Duration.ofHours(1),
-                20),
+                20,
+                Duration.ofSeconds(90)),
             txTemplate,
             mock(JdbcTemplate.class),
             Clock.fixed(FIXED_NOW, ZoneOffset.UTC),
@@ -349,6 +351,7 @@ class SessionSyncServiceProviderTest {
         .thenReturn(ignoredEvents(200, "evt-p0-"));
     when(keycloakAdminService.listUserEvents(any(), any(), eq(200), eq(200)))
         .thenReturn(ignoredEvents(5, "evt-p1-"));
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(0), eq(200))).thenReturn(List.of());
     when(sessionPollCheckpointRepository.findByCheckpointKey("KEYCLOAK_EVENTS"))
         .thenReturn(Optional.empty());
 
@@ -358,6 +361,7 @@ class SessionSyncServiceProviderTest {
     InOrder order = inOrder(keycloakAdminService);
     order.verify(keycloakAdminService).listUserEvents(any(), any(), eq(0), eq(200));
     order.verify(keycloakAdminService).listUserEvents(any(), any(), eq(200), eq(200));
+    order.verify(keycloakAdminService).listAdminEvents(any(), any(), eq(0), eq(200));
     order.verifyNoMoreInteractions();
 
     ArgumentCaptor<SessionPollCheckpoint> captor =
@@ -365,8 +369,9 @@ class SessionSyncServiceProviderTest {
     verify(sessionPollCheckpointRepository).save(captor.capture());
     SessionPollCheckpoint checkpoint = captor.getValue();
     assertThat(checkpoint.getCheckpointKey()).isEqualTo("KEYCLOAK_EVENTS");
-    assertThat(checkpoint.getWindowFrom()).isEqualTo(LocalDate.now(ZoneOffset.UTC).minusDays(1));
-    assertThat(checkpoint.getWindowTo()).isEqualTo(LocalDate.now(ZoneOffset.UTC));
+    LocalDate fixedToday = LocalDate.ofInstant(FIXED_NOW, ZoneOffset.UTC);
+    assertThat(checkpoint.getWindowFrom()).isEqualTo(fixedToday.minusDays(1));
+    assertThat(checkpoint.getWindowTo()).isEqualTo(fixedToday);
     assertThat(checkpoint.getEventsSeen()).isEqualTo(205);
     assertThat(checkpoint.isScanComplete()).isTrue();
     assertThat(checkpoint.getMaxEventTime()).isEqualTo(FIXED_NOW);
@@ -397,7 +402,8 @@ class SessionSyncServiceProviderTest {
                 100,
                 Duration.ofMinutes(1),
                 Duration.ofHours(1),
-                20),
+                20,
+                Duration.ofSeconds(90)),
             txTemplate,
             mock(JdbcTemplate.class),
             Clock.fixed(FIXED_NOW, ZoneOffset.UTC),
@@ -1086,6 +1092,101 @@ class SessionSyncServiceProviderTest {
                     null,
                     null))
         .toList();
+  }
+
+  @Test
+  void shouldRevokeAllSessionsOnAdminLogoutEvent() {
+    UUID identityId = UUID.randomUUID();
+    when(keycloakAdminService.listUserEvents(any(), any(), eq(0), eq(200))).thenReturn(List.of());
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(0), eq(200)))
+        .thenReturn(
+            List.of(
+                new KeycloakAdminEventRepresentation(
+                    "adm-1",
+                    FIXED_NOW.toEpochMilli(),
+                    "ACTION",
+                    "USER",
+                    "users/kc-sub-1/logout",
+                    null)));
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(200), eq(200)))
+        .thenReturn(List.of());
+    when(userIdentityService.findAccountViewByKeycloakSubject("kc-sub-1"))
+        .thenReturn(Optional.of(accountView(identityId)));
+    when(sessionServiceProvider.revokeSessionsFromAdminEvent(
+            eq(identityId), eq(null), any(), eq(null)))
+        .thenReturn(2);
+
+    provider.ingestEventWindow();
+
+    verify(sessionServiceProvider)
+        .revokeSessionsFromAdminEvent(eq(identityId), eq(null), eq(FIXED_NOW), eq(null));
+  }
+
+  @Test
+  void shouldRevokeSingleSessionOnAdminSessionDelete() {
+    UUID identityId = UUID.randomUUID();
+    when(keycloakAdminService.listUserEvents(any(), any(), eq(0), eq(200))).thenReturn(List.of());
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(0), eq(200)))
+        .thenReturn(
+            List.of(
+                new KeycloakAdminEventRepresentation(
+                    "adm-2",
+                    FIXED_NOW.toEpochMilli(),
+                    "DELETE",
+                    "USER",
+                    "users/kc-sub-1/sessions/kc-sess-9",
+                    null)));
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(200), eq(200)))
+        .thenReturn(List.of());
+    when(userIdentityService.findAccountViewByKeycloakSubject("kc-sub-1"))
+        .thenReturn(Optional.of(accountView(identityId)));
+
+    provider.ingestEventWindow();
+
+    verify(sessionServiceProvider)
+        .revokeSessionsFromAdminEvent(eq(identityId), eq("kc-sess-9"), eq(FIXED_NOW), eq(null));
+  }
+
+  @Test
+  void shouldIgnoreNonRevocationAdminEvents() {
+    when(keycloakAdminService.listUserEvents(any(), any(), eq(0), eq(200))).thenReturn(List.of());
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(0), eq(200)))
+        .thenReturn(
+            List.of(
+                new KeycloakAdminEventRepresentation(
+                    "adm-3", FIXED_NOW.toEpochMilli(), "UPDATE", "USER", "users/kc-sub-1", null)));
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(200), eq(200)))
+        .thenReturn(List.of());
+
+    provider.ingestEventWindow();
+
+    verify(sessionServiceProvider, never())
+        .revokeSessionsFromAdminEvent(any(), any(), any(), any());
+    verify(userIdentityService, never()).findAccountViewByKeycloakSubject(any());
+  }
+
+  @Test
+  void shouldIgnoreAdminRevocationForUnknownIdentity() {
+    when(keycloakAdminService.listUserEvents(any(), any(), eq(0), eq(200))).thenReturn(List.of());
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(0), eq(200)))
+        .thenReturn(
+            List.of(
+                new KeycloakAdminEventRepresentation(
+                    "adm-4",
+                    FIXED_NOW.toEpochMilli(),
+                    "ACTION",
+                    "USER",
+                    "users/unknown-kc/logout",
+                    null)));
+    when(keycloakAdminService.listAdminEvents(any(), any(), eq(200), eq(200)))
+        .thenReturn(List.of());
+    when(userIdentityService.findAccountViewByKeycloakSubject("unknown-kc"))
+        .thenReturn(Optional.empty());
+
+    provider.ingestEventWindow();
+
+    verify(sessionServiceProvider, never())
+        .revokeSessionsFromAdminEvent(any(), any(), any(), any());
   }
 
   private static KeycloakUserEventRepresentation pushedLoginEvent300() {

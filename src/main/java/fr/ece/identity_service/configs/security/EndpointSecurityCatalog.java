@@ -326,6 +326,9 @@ public final class EndpointSecurityCatalog {
               "professional"),
 
           // --- session ---
+          // Sonde de vivacité self-service (appelée par les autres services ASPEN avec le JWT
+          // utilisateur) : pas de décision Security — ne révèle que l'état de SA propre session.
+          selfServiceEntry(HttpMethod.GET, "/api/v1/sessions/me/liveness", "session"),
           protectedEntry(HttpMethod.GET, "/api/v1/sessions/me", "SESSION_READ_OWN", "session"),
           protectedEntry(
               HttpMethod.GET, "/api/v1/sessions/me/current", "SESSION_READ_OWN", "session"),

@@ -4,9 +4,11 @@ import fr.ece.identity_service.configs.exception.ApiErrorResponse;
 import fr.ece.identity_service.configs.web.CorrelationIdFilter;
 import fr.ece.identity_service.configs.web.PageResponse;
 import fr.ece.identity_service.session.dtos.response.SessionEventResponse;
+import fr.ece.identity_service.session.dtos.response.SessionLivenessResponse;
 import fr.ece.identity_service.session.dtos.response.SessionRevocationResponse;
 import fr.ece.identity_service.session.dtos.response.UserSessionResponse;
 import fr.ece.identity_service.session.entities.SessionEventType;
+import fr.ece.identity_service.session.services.SessionLivenessService;
 import fr.ece.identity_service.session.services.SessionService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.media.Content;
@@ -40,6 +42,22 @@ import org.springframework.web.bind.annotation.RestController;
 public class SessionRestController {
 
   private final SessionService sessionService;
+  private final SessionLivenessService sessionLivenessService;
+
+  @GetMapping("/me/liveness")
+  @Operation(summary = "Sonder la vivacité de sa session courante (sonde inter-services)")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "État de vivacité de la session courante"),
+    @ApiResponse(
+        responseCode = "401",
+        description = "JWT absent ou invalide",
+        content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+  })
+  public ResponseEntity<SessionLivenessResponse> getMySessionLiveness(
+      @AuthenticationPrincipal Jwt jwt) {
+    return ResponseEntity.ok(
+        new SessionLivenessResponse(sessionLivenessService.isSessionActive(jwt)));
+  }
 
   @GetMapping("/me")
   @PreAuthorize(

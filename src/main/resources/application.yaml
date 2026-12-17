@@ -281,6 +281,9 @@ aspen:
     inbox-backoff-base: ${SESSION_INBOX_BACKOFF_BASE:PT1M}
     inbox-backoff-max: ${SESSION_INBOX_BACKOFF_MAX:PT1H}
     inbox-max-attempts: ${SESSION_INBOX_MAX_ATTEMPTS:20}
+    # Grâce bornée du session-check sid sur les endpoints PROTECTED_PERMISSION : une session
+    # pas encore projetée (polling ~1 min) est tolérée ce délai après iat du JWT.
+    liveness-grace: ${SESSION_LIVENESS_GRACE:PT90S}
 
   reconciliation:
     # Moteur de réconciliation Identity ↔ Keycloak (ASP-ID-INC-11-001/002, LOT-ID-11).

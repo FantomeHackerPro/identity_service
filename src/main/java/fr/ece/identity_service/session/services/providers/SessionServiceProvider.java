@@ -706,6 +706,71 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
   }
 
   /**
+   * Révoque les sessions projetées à la suite d'un <b>admin event</b> Keycloak (logout global
+   * utilisateur, suppression utilisateur ou suppression de session) — GAP-SESS-02 : ces opérations
+   * n'émettent aucun événement utilisateur {@code LOGOUT} et étaient invisibles pour la projection.
+   *
+   * @param kcSessionId {@code null} = toutes les sessions ouvertes de l'utilisateur (logout global
+   *     ou suppression du compte) ; sinon la session Keycloak visée.
+   * @return le nombre de sessions réellement passées à {@link SessionStatus#REVOKED}.
+   */
+  int revokeSessionsFromAdminEvent(
+      UUID userIdentityId, String kcSessionId, Instant occurredAt, String correlationId) {
+    Instant effectiveOccurredAt = occurredAt != null ? occurredAt : Instant.now(clock);
+    return transactionTemplate.execute(
+        status -> {
+          Instant now = Instant.now(clock);
+          List<UserSession> targets;
+          if (kcSessionId != null && !kcSessionId.isBlank()) {
+            targets =
+                userSessionRepository
+                    .findByKeycloakSessionId(kcSessionId.strip())
+                    .filter(
+                        session ->
+                            session.getUserIdentityId().equals(userIdentityId)
+                                && (session.getStatus() == SessionStatus.ACTIVE
+                                    || session.getStatus() == SessionStatus.UNKNOWN))
+                    .map(List::of)
+                    .orElse(List.of());
+          } else {
+            targets =
+                userSessionRepository.findByUserIdentityIdAndStatusIn(
+                    userIdentityId, List.of(SessionStatus.ACTIVE, SessionStatus.UNKNOWN));
+          }
+          int revoked = 0;
+          for (UserSession session : targets) {
+            if (isStaleEvent(session, effectiveOccurredAt)) {
+              continue;
+            }
+            session.setStatus(SessionStatus.REVOKED);
+            session.setEndedAt(effectiveOccurredAt);
+            session.setLastEventAt(effectiveOccurredAt);
+            session.setUpdatedAt(now);
+            userSessionRepository.save(session);
+            sessionEventRepository.save(
+                SessionEvent.builder()
+                    .sessionId(session.getId())
+                    .userIdentityId(userIdentityId)
+                    .eventType(SessionEventType.SESSION_REVOKED)
+                    .result(SessionEventResult.SUCCESS)
+                    .occurredAt(effectiveOccurredAt)
+                    .source(SessionEventSource.ADMIN_ACTION)
+                    .correlationId(correlationId)
+                    .metadata(Map.of("reason", "KEYCLOAK_ADMIN_EVENT"))
+                    .build());
+            revoked++;
+          }
+          return revoked;
+        });
+  }
+
+  private static boolean isStaleEvent(UserSession session, Instant occurredAt) {
+    return session.getLastEventAt() != null
+        && occurredAt != null
+        && occurredAt.isBefore(session.getLastEventAt());
+  }
+
+  /**
    * Métrique de propagation/révocation {@code ASP-ID-INC-12-016} : compteur {@code
    * aspen.session.revocations} tagué {@code scope} ({@code OWN_SINGLE}, {@code OWN_OTHERS}, {@code
    * ADMIN_SINGLE}, {@code ADMIN_ALL}) et {@code outcome} ({@code success}/{@code failure}).

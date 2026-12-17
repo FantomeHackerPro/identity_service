@@ -3545,7 +3545,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "mvnw verify : ContractTestsGateTest 4/4 + tests conformite producteur verts (api-docs 90/90, exceptions 9, internes, evenements)"
   },
   {
     "id": "CA-ID-INC-18-058",
@@ -3555,7 +3556,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "mvnw verify : SecurityContractOpenApiTest 7/7 + providers WireMock (KC/PM/Notif/ObjectStorage) verts"
   },
   {
     "id": "CA-ID-INC-18-059",
@@ -3565,7 +3567,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "ContractTestsGateTest impose l exhaustivite du registre docs/contrats/TESTS_CONTRACTUELS.md — bloque tout contrat non enregistre"
   },
   {
     "id": "CA-ID-INC-18-060",
@@ -3575,7 +3578,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "TRACEABILITY_MATRIX.csv lignes CONTRACT-* x8 + registre bidirectionnel TESTS_CONTRACTUELS.md verifie par gate"
   },
   {
     "id": "CA-ID-INC-19-001",

@@ -5,6 +5,7 @@ import fr.ece.identity_service.configs.exception.ErrorCode;
 import fr.ece.identity_service.configs.properties.AspenIntegrationsProperties;
 import fr.ece.identity_service.configs.web.RestClientSupport;
 import fr.ece.identity_service.keycloak.dtos.request.KeycloakCreateUserRequest;
+import fr.ece.identity_service.keycloak.dtos.response.KeycloakAdminEventRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserEventRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserSessionRepresentation;
@@ -469,6 +470,38 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                     .retrieve()
                     .body(KeycloakUserEventRepresentation[].class));
+    return events == null ? List.of() : Arrays.asList(events);
+  }
+
+  @Override
+  public List<KeycloakAdminEventRepresentation> listAdminEvents(
+      LocalDate dateFrom, LocalDate dateTo, int first, int max) {
+    int safeFirst = Math.max(0, first);
+    int safeMax = max <= 0 ? 100 : Math.min(max, 500);
+    KeycloakAdminEventRepresentation[] events =
+        executeWithAdminToken(
+            "list_admin_events",
+            token ->
+                restClient
+                    .get()
+                    .uri(
+                        uriBuilder -> {
+                          var builder =
+                              uriBuilder
+                                  .path("/admin/realms/{realm}/admin-events")
+                                  .queryParam("first", safeFirst)
+                                  .queryParam("max", safeMax);
+                          if (dateFrom != null) {
+                            builder.queryParam("dateFrom", dateFrom.toString());
+                          }
+                          if (dateTo != null) {
+                            builder.queryParam("dateTo", dateTo.toString());
+                          }
+                          return builder.build(keycloakProperties.realm());
+                        })
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .retrieve()
+                    .body(KeycloakAdminEventRepresentation[].class));
     return events == null ? List.of() : Arrays.asList(events);
   }
 

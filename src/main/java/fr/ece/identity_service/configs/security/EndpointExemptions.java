@@ -76,6 +76,7 @@ public final class EndpointExemptions {
           selfService(HttpMethod.DELETE, "/api/v1/identities/me/contacts/{contactId}"),
           selfService(HttpMethod.PATCH, "/api/v1/identities/me/email"),
           selfService(HttpMethod.POST, "/api/v1/identities/me/email/confirmation"),
+          selfService(HttpMethod.GET, "/api/v1/sessions/me/liveness"),
 
           // --- interne service-à-service ---
           new ExemptionEntry(

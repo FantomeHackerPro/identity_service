@@ -5835,9 +5835,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-064 : docs/contrats/TESTS_CONTRACTUELS.md §1 — tests conformite producteur (api-docs 90/90, exceptions, internes, evenements); ContractTestsGateTest"
   },
   {
     "id": "ASP-ID-INC-18-058",
@@ -5851,9 +5851,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-064 : docs/contrats/TESTS_CONTRACTUELS.md §2-3 — tests compatibilite consommateur WireMock (Security/Keycloak/PM/Notif/ObjectStorage) + JWT/audit"
   },
   {
     "id": "ASP-ID-INC-18-059",
@@ -5867,9 +5867,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-064 : §4 — tests contractuels executes dans mvnw verify bloquant en CI; ContractTestsGateTest verifie exhaustivite registre"
   },
   {
     "id": "ASP-ID-INC-18-060",
@@ -5883,9 +5883,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-064 : §5 + TRACEABILITY_MATRIX.csv lignes CONTRACT-* (8) — bidirectionnalite doc<->exigences<->tests"
   },
   {
     "id": "ASP-ID-INC-19-001",

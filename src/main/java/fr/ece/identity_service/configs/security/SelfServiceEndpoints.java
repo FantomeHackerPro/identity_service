@@ -26,7 +26,8 @@ public final class SelfServiceEndpoints {
           "/api/v1/identities/me/contacts",
           "/api/v1/identities/me/contacts/{contactId}",
           "/api/v1/identities/me/email",
-          "/api/v1/identities/me/email/confirmation");
+          "/api/v1/identities/me/email/confirmation",
+          "/api/v1/sessions/me/liveness");
 
   /** Indique si un motif de chemin correspond à une opération self-service exemptée. */
   public static boolean isExempted(String pathPattern) {

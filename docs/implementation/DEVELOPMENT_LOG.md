@@ -602,3 +602,19 @@
 - **Contrat `inbox-events-v1.4`** : changelog + champ documenté ; entrée `v1.3` manquante comblée.
 - **`EventSchemaGateTest`** (4 tests) : version machine↔doc, contractVersion + rejet dans le provider, documents référencés versionnés, sections registre.
 - **Preuves** : `mvnw verify` BUILD SUCCESS, **408/408** tests, Spotless, JaCoCo vert.
+
+
+## WP-ID-064 — Tests contractuels (INC-18-057..060)
+- `docs/contrats/TESTS_CONTRACTUELS.md` : registre bidirectionnel contrat→test producteur/consommateur/gate/traçabilité (15 docs `docs/contrats/` + contrats transverses).
+- `ContractTestsGateTest` (4 tests) : exhaustivité registre↔docs, tests WireMock consommateurs, test `/api-docs` producteur, lignes `CONTRACT-*` matrice.
+- `TRACEABILITY_MATRIX.csv` : +8 lignes `CONTRACT-API-V1/ERRORS/INTERNAL/EVENTS/SECURITY-CLIENT/KEYCLOAK/JWT/AUDIT`.
+- **Preuves** : `mvnw verify` BUILD SUCCESS, **412/412** tests, Spotless, JaCoCo vert.
+
+## 2026-12-17 — Correctifs L5 : vivacité de session `sid` & révocations admin Keycloak (`GAP-SESS-01/02`, `DEC-IMPL-41`)
+
+- **`SessionLivenessService`/`SessionLivenessServiceProvider`** (`session/`) : rapproche le claim `sid` du JWT de la projection `user_session` — session connue non `ACTIVE` ⇒ `401 AUTHENTICATION_REQUIRED` ; session absente (propagation polling ~1 min) tolérée pendant `aspen.session.liveness-grace` (`PT90S`, env `SESSION_LIVENESS_GRACE`) à compter de `iat`, puis refus fail-closed. Aucun appel réseau.
+- **`SecurityDecisionServiceProvider.hasPermission`** : `assertSessionActive(jwt)` avant l'appel Security — borne la fenêtre JWT résiduelle (~300 s `exp`) sur tous les endpoints `PROTECTED_PERMISSION` ; `isAuthorized` interne (sans JWT) et self-service exemptés non concernés.
+- **`GET /api/v1/sessions/me/liveness`** : sonde self-service (`SessionLivenessResponse{active}`) pour les autres services ASPEN ; classée `selfService` dans `EndpointSecurityCatalog`/`EndpointExemptions`/`SelfServiceEndpoints` (91 routes).
+- **`GAP-SESS-02`** : `KeycloakAdminService.listAdminEvents` (`/admin-events`) + `KeycloakAdminEventRepresentation` ; `SessionSyncServiceProvider.ingestAdminRevocationEvents` traduit `users/{id}/logout`, `DELETE users/{id}` et `DELETE users/{id}/sessions/{sid}` en `REVOKED` via `SessionServiceProvider.revokeSessionsFromAdminEvent` (transaction courte, `SESSION_REVOKED`/`ADMIN_ACTION`, garde anti-événement périmé).
+- **Tests** : `SessionLivenessServiceProviderTest` (8), `SessionSyncServiceProviderTest` 25→29 (admin logout/session-delete/ignore/inconnu), `SecurityDecisionServiceProviderTest` recâblé, `EndpointClassificationGateTest` 90→91 routes ; correction test flaky `shouldPaginateEventWindowAndPersistCompleteCheckpoint` (dates dérivées de `FIXED_NOW`, plus de `LocalDate.now()`).
+- **Preuves** : `mvnw verify` BUILD SUCCESS, **424/424** tests, Spotless, JaCoCo vert ; exécution réelle observée (`identity-run*.log` : `401 Session is not active or not yet synchronized`).

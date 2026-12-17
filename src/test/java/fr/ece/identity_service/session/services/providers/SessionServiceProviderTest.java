@@ -100,7 +100,8 @@ class SessionServiceProviderTest {
                 100,
                 Duration.ofMinutes(1),
                 Duration.ofHours(1),
-                20),
+                20,
+                Duration.ofSeconds(90)),
             Clock.fixed(NOW, ZoneOffset.UTC),
             meterRegistry = new SimpleMeterRegistry());
   }

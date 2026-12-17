@@ -4,6 +4,7 @@ import fr.ece.identity_service.integration.security.services.ActorIdResolver;
 import fr.ece.identity_service.integration.security.services.AuthorizationService;
 import fr.ece.identity_service.integration.security.services.DecisionContextFactory;
 import fr.ece.identity_service.integration.security.services.SecurityDecisionService;
+import fr.ece.identity_service.session.services.SessionLivenessService;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.Authentication;
@@ -26,15 +27,18 @@ public class SecurityDecisionServiceProvider implements SecurityDecisionService 
   private final AuthorizationService authorizationService;
   private final ActorIdResolver actorIdResolver;
   private final DecisionContextFactory decisionContextFactory;
+  private final SessionLivenessService sessionLivenessService;
 
   @Autowired
   public SecurityDecisionServiceProvider(
       AuthorizationService authorizationService,
       ActorIdResolver actorIdResolver,
-      DecisionContextFactory decisionContextFactory) {
+      DecisionContextFactory decisionContextFactory,
+      SessionLivenessService sessionLivenessService) {
     this.authorizationService = authorizationService;
     this.actorIdResolver = actorIdResolver;
     this.decisionContextFactory = decisionContextFactory;
+    this.sessionLivenessService = sessionLivenessService;
   }
 
   @Override
@@ -44,6 +48,7 @@ public class SecurityDecisionServiceProvider implements SecurityDecisionService 
       return false;
     }
     Jwt jwt = authentication.getPrincipal() instanceof Jwt principal ? principal : null;
+    sessionLivenessService.assertSessionActive(jwt);
     String actorId = actorIdResolver.resolve(jwt);
     if (actorId == null || actorId.isBlank()) {
       return false;

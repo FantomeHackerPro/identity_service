@@ -21,7 +21,8 @@ public record AspenSessionProperties(
     Integer inboxWorkerBatch,
     Duration inboxBackoffBase,
     Duration inboxBackoffMax,
-    Integer inboxMaxAttempts) {
+    Integer inboxMaxAttempts,
+    Duration livenessGrace) {
 
   /** Profondeur max du chevauchement de fenêtre de polling (jours). */
   public static final int MAX_POLLING_LOOKBACK_DAYS = 7;
@@ -86,5 +87,9 @@ public record AspenSessionProperties(
         inboxMaxAttempts != null && inboxMaxAttempts >= 1 && inboxMaxAttempts <= MAX_INBOX_ATTEMPTS
             ? inboxMaxAttempts
             : 20;
+    livenessGrace =
+        livenessGrace != null && !livenessGrace.isNegative()
+            ? livenessGrace
+            : Duration.ofSeconds(90);
   }
 }

@@ -1,6 +1,7 @@
 package fr.ece.identity_service.keycloak.services;
 
 import fr.ece.identity_service.keycloak.dtos.request.KeycloakCreateUserRequest;
+import fr.ece.identity_service.keycloak.dtos.response.KeycloakAdminEventRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserEventRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserSessionRepresentation;
@@ -76,5 +77,13 @@ public interface KeycloakAdminService {
 
   /** Interroge les événements utilisateur Keycloak Admin API. */
   List<KeycloakUserEventRepresentation> listUserEvents(
+      LocalDate dateFrom, LocalDate dateTo, int first, int max);
+
+  /**
+   * Interroge les événements d'administration Keycloak Admin API ({@code /admin-events}) :
+   * opérations privilégiées (logout global, suppression utilisateur/session) invisibles aux
+   * événements utilisateur.
+   */
+  List<KeycloakAdminEventRepresentation> listAdminEvents(
       LocalDate dateFrom, LocalDate dateTo, int first, int max);
 }

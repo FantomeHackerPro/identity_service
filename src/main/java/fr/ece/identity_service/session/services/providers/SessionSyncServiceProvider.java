@@ -10,6 +10,7 @@ import fr.ece.identity_service.enums.AuditActorType;
 import fr.ece.identity_service.enums.InboxEventStatus;
 import fr.ece.identity_service.identity.dtos.response.UserIdentityAccountView;
 import fr.ece.identity_service.identity.services.UserIdentityService;
+import fr.ece.identity_service.keycloak.dtos.response.KeycloakAdminEventRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserEventRepresentation;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakUserSessionRepresentation;
 import fr.ece.identity_service.keycloak.services.KeycloakAdminService;
@@ -255,8 +256,84 @@ public class SessionSyncServiceProvider implements SessionSyncService {
       log.warn("Keycloak event polling failed code={}", ex.getSafeCode());
     }
 
+    // GAP-SESS-02 : les révocations initiées côté admin Keycloak (logout global, suppression
+    // utilisateur/session) n'émettent aucun événement utilisateur — elles sont tracées dans les
+    // admin events et appliquées ici à la projection user_session.
+    ingestAdminRevocationEvents(windowFrom, today);
+
     persistPollCheckpoint(windowFrom, today, maxEventTime, seen, scanComplete);
     return ingested;
+  }
+
+  /**
+   * Applique à la projection les admin events à effet de révocation de session (même fenêtre
+   * chevauchante que les événements utilisateur ; l'application est idempotente car seules les
+   * sessions ACTIVE/UNKNOWN sont transitionnées).
+   */
+  private int ingestAdminRevocationEvents(LocalDate windowFrom, LocalDate windowTo) {
+    int applied = 0;
+    try {
+      for (int page = 0; page < sessionProperties.pollingMaxPages(); page++) {
+        List<KeycloakAdminEventRepresentation> events =
+            keycloakAdminService.listAdminEvents(
+                windowFrom, windowTo, page * EVENT_PAGE_SIZE, EVENT_PAGE_SIZE);
+        if (events == null || events.isEmpty()) {
+          break;
+        }
+        for (KeycloakAdminEventRepresentation event : events) {
+          applied += applyAdminRevocation(event);
+        }
+        if (events.size() < EVENT_PAGE_SIZE) {
+          break;
+        }
+      }
+    } catch (KeycloakOperationException ex) {
+      log.warn("Keycloak admin event polling failed code={}", ex.getSafeCode());
+    }
+    return applied;
+  }
+
+  /**
+   * Traduit un admin event en révocation de projection : {@code users/{id}/logout} (ACTION) et
+   * suppressions ({@code DELETE}) sur utilisateur ou session. Toute autre opération est ignorée.
+   */
+  private int applyAdminRevocation(KeycloakAdminEventRepresentation event) {
+    String path = event.resourcePath();
+    if (path == null || !path.startsWith("users/")) {
+      return 0;
+    }
+    String operation = event.operationType();
+    boolean logoutAll = "ACTION".equals(operation) && path.endsWith("/logout");
+    boolean userDeleted =
+        "DELETE".equals(operation) && path.chars().filter(c -> c == '/').count() == 1;
+    String kcSessionId = null;
+    if (!logoutAll && !userDeleted) {
+      // DELETE users/{id}/sessions/{sessionId} : session individuelle.
+      if (!"DELETE".equals(operation)) {
+        return 0;
+      }
+      int sessionsIdx = path.indexOf("/sessions/");
+      if (sessionsIdx < 0 || sessionsIdx + "/sessions/".length() >= path.length()) {
+        return 0;
+      }
+      String candidate = path.substring(sessionsIdx + "/sessions/".length());
+      if (candidate.contains("/")) {
+        return 0;
+      }
+      kcSessionId = candidate;
+    }
+    String kcUserId = path.substring("users/".length()).split("/")[0];
+    if (kcUserId.isBlank()) {
+      return 0;
+    }
+    final String targetSessionId = kcSessionId;
+    return userIdentityService
+        .findAccountViewByKeycloakSubject(kcUserId)
+        .map(
+            identity ->
+                sessionServiceProvider.revokeSessionsFromAdminEvent(
+                    identity.id(), targetSessionId, event.occurredAt(), null))
+        .orElse(0);
   }
 
   /**
