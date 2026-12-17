@@ -26,6 +26,7 @@ import fr.ece.identity_service.session.mapper.SessionEventMapper;
 import fr.ece.identity_service.session.mapper.UserSessionMapper;
 import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -58,6 +59,7 @@ class SessionServiceProviderTest {
   @Mock private AuditService auditService;
 
   private SessionServiceProvider provider;
+  private SimpleMeterRegistry meterRegistry;
 
   @BeforeEach
   void setUp() {
@@ -87,8 +89,20 @@ class SessionServiceProviderTest {
             auditService,
             txTemplate,
             new AspenSessionProperties(
-                Duration.ofDays(90), Duration.ofMinutes(60), Duration.ofMinutes(1), false, true),
-            Clock.fixed(NOW, ZoneOffset.UTC));
+                Duration.ofDays(90),
+                Duration.ofMinutes(60),
+                Duration.ofMinutes(1),
+                false,
+                true,
+                1,
+                10,
+                Duration.ofSeconds(30),
+                100,
+                Duration.ofMinutes(1),
+                Duration.ofHours(1),
+                20),
+            Clock.fixed(NOW, ZoneOffset.UTC),
+            meterRegistry = new SimpleMeterRegistry());
   }
 
   @Test
@@ -99,6 +113,7 @@ class SessionServiceProviderTest {
             identityId,
             "kc-user-1",
             "alice@aspen.dev",
+            "alice",
             null,
             true,
             "Alice",
@@ -145,6 +160,7 @@ class SessionServiceProviderTest {
             identityId,
             "kc-user-2",
             "bob@aspen.dev",
+            "bob",
             null,
             true,
             "Bob",
@@ -189,6 +205,59 @@ class SessionServiceProviderTest {
     verify(keycloakAdminService, never()).revokeSession("sid-current");
     verify(keycloakAdminService).revokeSession("sid-other-1");
     verify(auditService).recordSuccess(any());
+    assertThat(
+            meterRegistry
+                .get("aspen.session.revocations")
+                .tags("scope", "OWN_OTHERS", "outcome", "success")
+                .counter()
+                .count())
+        .isEqualTo(1.0);
+  }
+
+  @Test
+  void shouldCountRevocationFailureMetricWhenKeycloakUnavailable() {
+    UUID identityId = UUID.randomUUID();
+    UserIdentityAccountView user =
+        new UserIdentityAccountView(
+            identityId,
+            "kc-user-3",
+            "carol@aspen.dev",
+            "carol",
+            null,
+            true,
+            "Carol",
+            "Dev",
+            null,
+            AccountStatus.ACTIVE,
+            AccountType.STANDARD,
+            NOW,
+            NOW,
+            null);
+    UserSession session =
+        UserSession.builder()
+            .id(UUID.randomUUID())
+            .userIdentityId(identityId)
+            .keycloakSessionId("sid-x")
+            .status(SessionStatus.ACTIVE)
+            .build();
+
+    when(userIdentityService.getActiveAccountViewByKeycloakSubject("kc-user-3")).thenReturn(user);
+    when(userSessionRepository.findByIdAndUserIdentityId(session.getId(), identityId))
+        .thenReturn(Optional.of(session));
+    when(keycloakAdminService.revokeSession("sid-x"))
+        .thenThrow(
+            new KeycloakOperationException(
+                true, ErrorCode.DEPENDENCY_UNAVAILABLE, "KEYCLOAK_UNAVAILABLE", "down"));
+
+    assertThatThrownBy(() -> provider.revokeMySession("kc-user-3", session.getId(), "corr-2"))
+        .isInstanceOf(KeycloakOperationException.class);
+    assertThat(
+            meterRegistry
+                .get("aspen.session.revocations")
+                .tags("scope", "OWN_SINGLE", "outcome", "failure")
+                .counter()
+                .count())
+        .isEqualTo(1.0);
   }
 
   @Test

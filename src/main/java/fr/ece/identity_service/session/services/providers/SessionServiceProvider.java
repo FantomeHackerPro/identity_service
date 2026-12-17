@@ -27,6 +27,7 @@ import fr.ece.identity_service.session.mapper.UserSessionMapper;
 import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.session.services.SessionService;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.criteria.Predicate;
 import java.net.InetAddress;
 import java.net.UnknownHostException;
@@ -52,9 +53,8 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Implémentation métier du module {@code session} (`SES-001`..`SES-020`, `DEC-006`,
- * `DEC-SES-01..03`) : Keycloak reste la source de vérité des sessions actives et aucune requête
- * réseau n'est exécutée dans une transaction SQL.
+ * Implémentation métier du module {@code session} : Keycloak reste la source de vérité des sessions
+ * actives et aucune requête réseau n'est exécutée dans une transaction SQL.
  */
 @Slf4j
 @Service
@@ -74,6 +74,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
   private final TransactionTemplate transactionTemplate;
   private final AspenSessionProperties sessionProperties;
   private final Clock clock;
+  private final MeterRegistry meterRegistry;
 
   @Override
   public PageResponse<UserSessionResponse> listMySessions(
@@ -118,6 +119,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
             .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Session not found"));
 
     if (session.getStatus() == SessionStatus.REVOKED
+        || session.getStatus() == SessionStatus.TERMINATED
         || session.getStatus() == SessionStatus.EXPIRED) {
       throw new ApiException(
           ErrorCode.INVALID_STATE_TRANSITION,
@@ -128,6 +130,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
     try {
       revoked = keycloakAdminService.revokeSession(session.getKeycloakSessionId());
     } catch (KeycloakOperationException ex) {
+      recordRevocationMetric("OWN_SINGLE", "failure");
       recordSingleRevocationFailure(
           session.getId(),
           identity.id(),
@@ -194,6 +197,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
                   correlationId));
         });
 
+    recordRevocationMetric("OWN_SINGLE", "success");
     return new SessionRevocationResponse(identity.id(), 1, false, now);
   }
 
@@ -213,6 +217,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
     try {
       liveSessions = keycloakAdminService.listUserSessions(identity.keycloakUserId());
     } catch (KeycloakOperationException ex) {
+      recordRevocationMetric("OWN_OTHERS", "failure");
       markUserActiveSessionsUnknown(
           identity.id(), SessionEventSource.IDENTITY_SERVICE, correlationId);
       throw ex;
@@ -280,6 +285,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
                   correlationId));
         });
 
+    recordRevocationMetric("OWN_OTHERS", "success");
     return new SessionRevocationResponse(identity.id(), finalRevokedCount, true, now);
   }
 
@@ -318,6 +324,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
             .orElseThrow(() -> new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Session not found"));
 
     if (session.getStatus() == SessionStatus.REVOKED
+        || session.getStatus() == SessionStatus.TERMINATED
         || session.getStatus() == SessionStatus.EXPIRED) {
       throw new ApiException(
           ErrorCode.INVALID_STATE_TRANSITION,
@@ -328,6 +335,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
     try {
       revoked = keycloakAdminService.revokeSession(session.getKeycloakSessionId());
     } catch (KeycloakOperationException ex) {
+      recordRevocationMetric("ADMIN_SINGLE", "failure");
       recordSingleRevocationFailure(
           session.getId(),
           userId,
@@ -406,6 +414,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
                   correlationId));
         });
 
+    recordRevocationMetric("ADMIN_SINGLE", "success");
     return new SessionRevocationResponse(userId, 1, false, now);
   }
 
@@ -419,6 +428,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
       try {
         keycloakAdminService.revokeSessions(target.keycloakUserId());
       } catch (KeycloakOperationException ex) {
+        recordRevocationMetric("ADMIN_ALL", "failure");
         markUserActiveSessionsUnknown(userId, SessionEventSource.ADMIN_ACTION, correlationId);
         auditService.recordFailure(
             new AuditRecordCommand(
@@ -480,6 +490,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
               return openSessions.size();
             });
 
+    recordRevocationMetric("ADMIN_ALL", "success");
     return new SessionRevocationResponse(
         userId, revokedCount != null ? revokedCount : 0, false, now);
   }
@@ -627,6 +638,9 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
                 session.setStatus(SessionStatus.ACTIVE);
                 session.setLastSeenAt(live.lastAccessedAt() != null ? live.lastAccessedAt() : now);
                 session.setEndedAt(null);
+                // Watermark d'ordonnancement : la synchro d'autorité prime sur les événements
+                // Keycloak plus anciens (ASP-ID-INC-10-014, RG-ID-INC-10-008/009).
+                session.setLastEventAt(now);
                 if (live.primaryClientId() != null) {
                   session.setClientId(truncate(live.primaryClientId(), 150));
                 }
@@ -645,6 +659,7 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
                 if (!liveIds.contains(existing.getKeycloakSessionId())) {
                   existing.setStatus(SessionStatus.EXPIRED);
                   existing.setEndedAt(now);
+                  existing.setLastEventAt(now);
                   existing.setUpdatedAt(now);
                   userSessionRepository.save(existing);
                   sessionEventRepository.save(
@@ -688,6 +703,17 @@ public class SessionServiceProvider implements SessionService, SessionLifecycleH
                   .metadata(Map.of("reason", "KEYCLOAK_UNAVAILABLE"))
                   .build());
         });
+  }
+
+  /**
+   * Métrique de propagation/révocation {@code ASP-ID-INC-12-016} : compteur {@code
+   * aspen.session.revocations} tagué {@code scope} ({@code OWN_SINGLE}, {@code OWN_OTHERS}, {@code
+   * ADMIN_SINGLE}, {@code ADMIN_ALL}) et {@code outcome} ({@code success}/{@code failure}).
+   */
+  private void recordRevocationMetric(String scope, String outcome) {
+    meterRegistry
+        .counter("aspen.session.revocations", "scope", scope, "outcome", outcome)
+        .increment();
   }
 
   private void recordSingleRevocationFailure(

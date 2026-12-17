@@ -7,8 +7,8 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 /**
- * Déclaration d'une certification par le propriétaire (`PRO-005`). Aucun champ de vérification
- * (`verificationStatus`, `verifiedBy`, `proofFileId`) n'est accepté (`PRO-017`).
+ * Déclaration d'une certification par le propriétaire. Aucun champ de vérification
+ * (`verificationStatus`, `verifiedBy`, `proofFileId`) n'est accepté.
  */
 public record CertificationCreateRequest(
     @NotBlank @Size(max = 160) String name,

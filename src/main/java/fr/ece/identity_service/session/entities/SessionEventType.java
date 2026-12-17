@@ -1,6 +1,6 @@
 package fr.ece.identity_service.session.entities;
 
-/** Types d'événements applicatifs de session (`SES-008`, `SES-009`, `SES-011`). */
+/** Types d'événements applicatifs de session. */
 public enum SessionEventType {
   LOGIN,
   LOGOUT,

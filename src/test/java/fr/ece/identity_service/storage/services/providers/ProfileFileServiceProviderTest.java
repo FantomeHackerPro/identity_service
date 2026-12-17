@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -42,6 +43,7 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.InOrder;
 import org.springframework.transaction.TransactionStatus;
 import org.springframework.transaction.support.TransactionCallback;
 import org.springframework.transaction.support.TransactionTemplate;
@@ -195,11 +197,154 @@ class ProfileFileServiceProviderTest {
     verify(profileFileRepository).save(initiated);
   }
 
+  @Test
+  void shouldPersistLocalWriteAndSyncIntentBeforeRemoteCall() {
+    UUID userId = UUID.randomUUID();
+    UUID opId = UUID.randomUUID();
+    when(userIdentityService.getActiveAccountViewByKeycloakSubject("kc-atomic"))
+        .thenReturn(accountView(userId, "kc-atomic"));
+    when(profileFileRepository.save(any()))
+        .thenAnswer(
+            inv -> {
+              ProfileFile pf = inv.getArgument(0);
+              pf.setId(UUID.randomUUID());
+              return pf;
+            });
+    when(accountOperationService.startExternalOperation(any(), any(), any(), any(), any(), any()))
+        .thenReturn(opId);
+    when(objectStorageService.createPresignedUpload(any()))
+        .thenReturn(
+            new PresignedUploadResponse(
+                "https://storage.local/put", fixedNow.plusSeconds(900), Map.of()));
+
+    service.initiateUpload(
+        "kc-atomic",
+        new ProfileFileUploadInitRequest(
+            ProfileFileCategory.AVATAR, "avatar.png", "image/png", 2048L, null),
+        null,
+        "trace-atomic");
+
+    // ASP-ID-INC-09-002/003 : écriture locale + intention Outbox avant tout appel distant,
+    // puis complétion de l'opération après succès distant.
+    InOrder inOrder = inOrder(profileFileRepository, accountOperationService, objectStorageService);
+    inOrder.verify(profileFileRepository).save(any());
+    inOrder
+        .verify(accountOperationService)
+        .startExternalOperation(any(), any(), any(), any(), any(), any());
+    inOrder.verify(objectStorageService).createPresignedUpload(any());
+    inOrder.verify(accountOperationService).completeExternalOperation(opId);
+  }
+
+  @Test
+  void shouldNotCallRemoteStorageWhenSyncIntentCannotBePersisted() {
+    UUID userId = UUID.randomUUID();
+    when(userIdentityService.getActiveAccountViewByKeycloakSubject("kc-atomic-fail"))
+        .thenReturn(accountView(userId, "kc-atomic-fail"));
+    when(profileFileRepository.save(any()))
+        .thenAnswer(
+            inv -> {
+              ProfileFile pf = inv.getArgument(0);
+              pf.setId(UUID.randomUUID());
+              return pf;
+            });
+    when(accountOperationService.startExternalOperation(any(), any(), any(), any(), any(), any()))
+        .thenThrow(new RuntimeException("db unavailable"));
+
+    assertThatThrownBy(
+            () ->
+                service.initiateUpload(
+                    "kc-atomic-fail",
+                    new ProfileFileUploadInitRequest(
+                        ProfileFileCategory.AVATAR, "avatar.png", "image/png", 2048L, null),
+                    null,
+                    "trace-atomic-fail"))
+        .isInstanceOf(RuntimeException.class);
+
+    // Fail closed : aucun appel distant sans intention de synchronisation durable.
+    verifyNoInteractions(objectStorageService);
+    verify(accountOperationService, org.mockito.Mockito.never()).completeExternalOperation(any());
+  }
+
+  @Test
+  void shouldFailOperationWhenRemoteCallFails() {
+    UUID userId = UUID.randomUUID();
+    UUID opId = UUID.randomUUID();
+    UUID fileId = UUID.randomUUID();
+    when(userIdentityService.getActiveAccountViewByKeycloakSubject("kc-atomic-remote"))
+        .thenReturn(accountView(userId, "kc-atomic-remote"));
+    when(profileFileRepository.save(any()))
+        .thenAnswer(
+            inv -> {
+              ProfileFile pf = inv.getArgument(0);
+              pf.setId(fileId);
+              return pf;
+            });
+    when(accountOperationService.startExternalOperation(any(), any(), any(), any(), any(), any()))
+        .thenReturn(opId);
+    when(objectStorageService.createPresignedUpload(any()))
+        .thenThrow(new ApiException(ErrorCode.DEPENDENCY_UNAVAILABLE, "storage down"));
+
+    assertThatThrownBy(
+            () ->
+                service.initiateUpload(
+                    "kc-atomic-remote",
+                    new ProfileFileUploadInitRequest(
+                        ProfileFileCategory.AVATAR, "avatar.png", "image/png", 2048L, null),
+                    null,
+                    "trace-atomic-remote"))
+        .isInstanceOf(ApiException.class);
+
+    verify(accountOperationService)
+        .failExternalOperation(eq(opId), eq("DEPENDENCY_UNAVAILABLE"), any(), eq(true));
+    verify(accountOperationService, org.mockito.Mockito.never()).completeExternalOperation(any());
+  }
+
+  @Test
+  void shouldDeleteRemotelyThenPersistDeletionAndCompleteOperation() {
+    UUID userId = UUID.randomUUID();
+    UUID fileId = UUID.randomUUID();
+    when(userIdentityService.getActiveAccountViewByKeycloakSubject("kc-del"))
+        .thenReturn(accountView(userId, "kc-del"));
+
+    ProfileFile file =
+        ProfileFile.builder()
+            .id(fileId)
+            .userIdentityId(userId)
+            .category(ProfileFileCategory.AVATAR)
+            .originalFileName("a.png")
+            .objectKey("users/" + userId + "/avatar/a.png")
+            .contentType("image/png")
+            .sizeBytes(2048L)
+            .status(ProfileFileStatus.AVAILABLE)
+            .visibility(VisibilityLevel.PRIVATE)
+            .createdAt(fixedNow)
+            .updatedAt(fixedNow)
+            .build();
+    when(profileFileRepository.findByIdAndUserIdentityIdAndDeletedAtIsNull(fileId, userId))
+        .thenReturn(Optional.of(file));
+    when(profileFileRepository.findByIdAndDeletedAtIsNull(fileId)).thenReturn(Optional.of(file));
+    when(accountOperationService.startExternalOperation(any(), any(), any(), any(), any(), any()))
+        .thenReturn(UUID.randomUUID());
+
+    service.deleteMyFile("kc-del", fileId, "trace-del");
+
+    // Ordre Outbox : intention -> appel distant -> résultat local + COMPLETED (même transaction).
+    InOrder inOrder = inOrder(accountOperationService, objectStorageService, profileFileRepository);
+    inOrder
+        .verify(accountOperationService)
+        .startExternalOperation(any(), any(), any(), any(), any(), any());
+    inOrder.verify(objectStorageService).deleteObject(file.getObjectKey());
+    inOrder.verify(profileFileRepository).save(file);
+    inOrder.verify(accountOperationService).completeExternalOperation(any());
+    assertThat(file.getStatus()).isEqualTo(ProfileFileStatus.DELETED);
+  }
+
   private UserIdentityAccountView accountView(UUID id, String sub) {
     return new UserIdentityAccountView(
         id,
         sub,
         "storage@aspen.dev",
+        "storage",
         null,
         true,
         "Sto",

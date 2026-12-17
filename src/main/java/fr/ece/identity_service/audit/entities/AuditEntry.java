@@ -21,7 +21,7 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Entité JPA immuable traçant les actions sensibles dans {@code audit_entry} (PRD §23). */
+/** Entité JPA immuable traçant les actions sensibles dans {@code audit_entry}. */
 @Entity
 @Table(name = "audit_entry")
 @Getter

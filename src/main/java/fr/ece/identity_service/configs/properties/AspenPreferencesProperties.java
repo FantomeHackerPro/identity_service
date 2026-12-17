@@ -8,8 +8,8 @@ import java.util.Set;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Propriétés externalisées du module {@code preferences} (`PRE-001`, `PRE-002`, `PRE-010`,
- * `PRE-011`).
+ * Propriétés externalisées du module {@code preferences} : locale par défaut, locales supportées et
+ * catégories de sécurité obligatoires.
  */
 @ConfigurationProperties(prefix = "aspen.preferences")
 public record AspenPreferencesProperties(

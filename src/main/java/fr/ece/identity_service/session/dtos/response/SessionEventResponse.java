@@ -7,7 +7,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-/** DTO de réponse paginée d'un événement de session (`SES-013`, `SES-014`). */
+/** DTO de réponse d'un événement de session. */
 public record SessionEventResponse(
     UUID id,
     UUID sessionId,

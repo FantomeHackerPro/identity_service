@@ -1,101 +1,94 @@
 package fr.ece.identity_service.integration.security.services.providers;
 
-import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
-import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
-import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.when;
 
-import com.github.tomakehurst.wiremock.WireMockServer;
-import com.github.tomakehurst.wiremock.client.WireMock;
-import com.github.tomakehurst.wiremock.core.WireMockConfiguration;
-import com.github.tomakehurst.wiremock.stubbing.Scenario;
-import fr.ece.identity_service.configs.exception.ApiException;
-import fr.ece.identity_service.configs.exception.ErrorCode;
-import fr.ece.identity_service.configs.properties.AspenOperationsProperties;
-import fr.ece.identity_service.configs.web.RestClientSupport;
-import org.junit.jupiter.api.AfterAll;
-import org.junit.jupiter.api.BeforeAll;
+import fr.ece.identity_service.integration.security.services.AuthorizationService;
+import fr.ece.identity_service.integration.security.services.DecisionContextFactory;
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.Mockito;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 class SecurityDecisionServiceProviderTest {
 
-  private static WireMockServer wireMock;
+  private AuthorizationService authorizationService;
+  private DecisionContextFactory decisionContextFactory;
   private SecurityDecisionServiceProvider provider;
-
-  @BeforeAll
-  static void startServer() {
-    wireMock = new WireMockServer(WireMockConfiguration.wireMockConfig().dynamicPort());
-    wireMock.start();
-  }
-
-  @AfterAll
-  static void stopServer() {
-    if (wireMock != null) {
-      wireMock.stop();
-    }
-  }
 
   @BeforeEach
   void setUp() {
-    wireMock.resetAll();
+    authorizationService = Mockito.mock(AuthorizationService.class);
+    decisionContextFactory = Mockito.mock(DecisionContextFactory.class);
     provider =
         new SecurityDecisionServiceProvider(
-            RestClientSupport.buildRestClient(wireMock.baseUrl(), 300, 500),
-            new AspenOperationsProperties.RetryProperties(3, 5L, 2.0d));
+            authorizationService, new SubClaimActorIdResolver(), decisionContextFactory);
   }
 
   @Test
-  void shouldReturnAllowedOrDeniedDecision() {
-    wireMock.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .willReturn(
-                aResponse()
-                    .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
-    assertThat(provider.isAuthorized("admin-1", "USER_CREATE", null)).isTrue();
+  void shouldDelegateToAuthorizationServiceWithActorIdResolvedFromValidatedJwtSubject() {
+    Map<String, String> context = Map.of("correlationId", "trace-1");
+    when(decisionContextFactory.buildContext(Mockito.any())).thenReturn(context);
+    when(authorizationService.isPermitted("keycloak-sub-42", "USER_READ", "target-9", context))
+        .thenReturn(true);
+    Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject("keycloak-sub-42").build();
+    JwtAuthenticationToken authentication = new JwtAuthenticationToken(jwt, List.of());
 
-    wireMock.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .willReturn(
-                aResponse()
-                    .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false,\"reason\":\"missing role\"}")));
-    assertThat(provider.isAuthorized("user-1", "USER_CREATE", null)).isFalse();
+    assertThat(provider.hasPermission(authentication, "USER_READ", "target-9")).isTrue();
   }
 
   @Test
-  void shouldRetryTransientErrorAndFailClosedWhenUnavailable() {
-    wireMock.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .inScenario("retry-ok")
-            .whenScenarioStateIs(Scenario.STARTED)
-            .willReturn(aResponse().withStatus(503))
-            .willSetStateTo("RECOVERED"));
+  void shouldPropagateServerDerivedContextToAuthorizationService() {
+    Map<String, String> context =
+        Map.of(
+            "authTime", Instant.parse("2026-01-01T00:00:00Z").toString(),
+            "tokenAgeSeconds", "42",
+            "correlationId", "trace-abc");
+    when(decisionContextFactory.buildContext(Mockito.any())).thenReturn(context);
+    when(authorizationService.isPermitted("keycloak-sub-7", "USER_CREATE", null, context))
+        .thenReturn(true);
+    Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject("keycloak-sub-7").build();
+    JwtAuthenticationToken authentication = new JwtAuthenticationToken(jwt, List.of());
 
-    wireMock.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .inScenario("retry-ok")
-            .whenScenarioStateIs("RECOVERED")
-            .willReturn(
-                aResponse()
-                    .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+    assertThat(provider.hasPermission(authentication, "USER_CREATE", null)).isTrue();
+    Mockito.verify(authorizationService)
+        .isPermitted("keycloak-sub-7", "USER_CREATE", null, context);
+  }
 
-    assertThat(provider.isAuthorized("admin-1", "USER_CREATE", null)).isTrue();
-    wireMock.verify(2, postRequestedFor(urlEqualTo("/api/v1/authorize")));
+  @Test
+  void shouldFailClosedWhenActorIdCannotBeResolved() {
+    Jwt jwtWithoutSubject =
+        Jwt.withTokenValue("token")
+            .header("alg", "RS256")
+            .claim("iss", "https://keycloak/realms/aspen")
+            .build();
+    JwtAuthenticationToken authentication =
+        new JwtAuthenticationToken(jwtWithoutSubject, List.of());
 
-    wireMock.resetAll();
-    wireMock.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .willReturn(aResponse().withFixedDelay(800).withStatus(200)));
+    assertThat(provider.hasPermission(authentication, "USER_READ", null)).isFalse();
+    assertThat(provider.hasPermission(null, "USER_READ", null)).isFalse();
+    Mockito.verifyNoInteractions(authorizationService);
+    Mockito.verifyNoInteractions(decisionContextFactory);
+  }
 
-    assertThatThrownBy(() -> provider.isAuthorized("admin-1", "USER_CREATE", null))
-        .isInstanceOf(ApiException.class)
-        .satisfies(
-            ex ->
-                assertThat(((ApiException) ex).getErrorCode())
-                    .isEqualTo(ErrorCode.DEPENDENCY_UNAVAILABLE));
+  @Test
+  void shouldNotEvaluatePermissionWhenAuthenticationIsNotAuthenticated() {
+    Authentication notAuthenticated = Mockito.mock(Authentication.class);
+
+    assertThat(provider.hasPermission(notAuthenticated, "USER_READ", null)).isFalse();
+    Mockito.verifyNoInteractions(authorizationService);
+    Mockito.verifyNoInteractions(decisionContextFactory);
+  }
+
+  @Test
+  void shouldDelegateIsAuthorizedToAuthorizationService() {
+    when(authorizationService.isPermitted("actor-1", "USER_CREATE", null)).thenReturn(true);
+
+    assertThat(provider.isAuthorized("actor-1", "USER_CREATE", null)).isTrue();
   }
 }

@@ -9,6 +9,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -17,7 +18,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Entité JPA représentant une coordonnée complémentaire dans {@code user_contact} (PRD §23). */
+/** Entité JPA représentant une coordonnée complémentaire dans {@code user_contact}. */
 @Entity
 @Table(name = "user_contact")
 @Getter
@@ -53,4 +54,8 @@ public class UserContact {
 
   @Column(name = "updated_at", nullable = false)
   private Instant updatedAt;
+
+  @Version
+  @Column(name = "version", nullable = false)
+  private Long version;
 }

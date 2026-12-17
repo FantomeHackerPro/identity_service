@@ -1,5 +1,5 @@
--- Migration I1 : Création de la table user_identity (PRD §23 et §25)
--- keycloak_user_id est nullable jusqu'à la liaison Keycloak (I2), tout en restant unique lorsqu'il est renseigné.
+-- Création de la table user_identity
+-- keycloak_user_id est nullable jusqu'à la liaison Keycloak, tout en restant unique lorsqu'il est renseigné.
 
 CREATE TABLE user_identity (
     id UUID PRIMARY KEY,

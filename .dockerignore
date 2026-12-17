@@ -1,0 +1,32 @@
+# Contexte de build minimal (ASP-ID-INC-20-026).
+.git
+.gitignore
+.dockerignore
+Dockerfile
+docker-compose.yml
+
+# Artefacts de build locaux — le jar est reconstruit dans le stage Maven.
+target/
+*.jar
+*.class
+
+# Documentation & référentiels (non requis à l'exécution).
+docs/
+*.md
+!README.md
+
+# Secrets & environnements locaux — jamais dans l'image.
+.env
+.env.*
+!.env.example
+
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# Sorties de scans locaux
+dependency-check-report.html
+dependency-check-report.json

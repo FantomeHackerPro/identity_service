@@ -19,7 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Certification professionnelle (`certification`, `PRO-005`, `PRO-006`, `PRO-013`, `PRO-017`). */
+/** Certification professionnelle d'un utilisateur ({@code certification}). */
 @Entity
 @Table(name = "certification")
 @Getter

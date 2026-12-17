@@ -1,0 +1,4 @@
+# Exceptions Trivy (scan image — ASP-ID-INC-20-021, WP-ID-076/077).
+# Format : un CVE ID par ligne, préfixé par '#' pour un commentaire.
+# Règle de gouvernance : identique à docs/VULNERABILITY_EXCEPTIONS.md
+# (justification, CVSS, EXPIRY trimestrielle) — consigner chaque entrée dans le registre.

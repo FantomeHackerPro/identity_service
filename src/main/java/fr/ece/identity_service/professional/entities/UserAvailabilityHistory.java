@@ -19,9 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/**
- * Historique et état courant de disponibilité ({@code user_availability_history}, `PRO-011..012`).
- */
+/** Historique et état courant de disponibilité ({@code user_availability_history}). */
 @Entity
 @Table(name = "user_availability_history")
 @Getter

@@ -5,7 +5,7 @@ import fr.ece.identity_service.enums.VisibilityLevel;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Lien professionnel externe (`PRO-009`). */
+/** Lien professionnel externe. */
 public record UserProfessionalLinkResponse(
     UUID id,
     ProfessionalLinkType linkType,

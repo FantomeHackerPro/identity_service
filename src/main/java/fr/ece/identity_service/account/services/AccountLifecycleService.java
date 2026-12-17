@@ -3,9 +3,7 @@ package fr.ece.identity_service.account.services;
 import fr.ece.identity_service.identity.dtos.response.UserIdentityResponse;
 import java.util.UUID;
 
-/**
- * Contrat métier des transitions administratives de cycle de vie des comptes (`IDM-FR-020..024`).
- */
+/** Contrat métier des transitions administratives de cycle de vie des comptes. */
 public interface AccountLifecycleService {
 
   UserIdentityResponse suspend(
@@ -30,8 +28,8 @@ public interface AccountLifecycleService {
       String correlationId);
 
   /**
-   * Suppression logique en mode SAFE DELETE (`DEC-CONF-07`) : passage à {@code DELETED} avec
-   * horodatage {@code deleted_at}, sans aucune suppression physique en base.
+   * Suppression logique en mode SAFE DELETE : passage à {@code DELETED} avec horodatage {@code
+   * deleted_at}, sans aucune suppression physique en base.
    */
   UserIdentityResponse softDelete(
       UUID identityId,

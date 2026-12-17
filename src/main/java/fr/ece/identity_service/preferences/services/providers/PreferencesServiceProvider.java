@@ -51,10 +51,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Implémentation métier du module {@code preferences} (`PRE-001`..`PRE-014`, `DEC-PRE-01`,
- * `DEC-006`) : valeurs par défaut restrictives à la lecture, blocage serveur des catégories
- * sécurité obligatoires, coordination notification hors transaction SQL et audit des changements
- * sensibles.
+ * Implémentation métier du module {@code preferences} : valeurs par défaut restrictives à la
+ * lecture, blocage serveur des catégories de sécurité obligatoires, coordination notification hors
+ * transaction SQL et audit des changements sensibles.
  */
 @Service
 @RequiredArgsConstructor

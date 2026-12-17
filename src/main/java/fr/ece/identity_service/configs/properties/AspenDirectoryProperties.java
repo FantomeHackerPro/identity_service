@@ -5,7 +5,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Propriétés externalisées du module {@code directory} : bornes anti-abus sur les critères et
- * limitation de débit contre l'énumération d'emails (`DIR-007`, `DIR-010`).
+ * limitation de débit contre l'énumération d'emails.
  */
 @ConfigurationProperties(prefix = "aspen.directory")
 public record AspenDirectoryProperties(

@@ -10,10 +10,7 @@ import fr.ece.identity_service.professional.dtos.response.UserSkillResponse;
 import java.util.List;
 import java.util.UUID;
 
-/**
- * Vue professionnelle filtrée selon les règles de visibilité et le contexte autorisé (`DIR-008`,
- * `DIR-012`, `DIR-015`).
- */
+/** Vue professionnelle filtrée selon les règles de visibilité et le contexte autorisé. */
 public record DirectoryProfessionalProfileResponse(
     UUID userId,
     String headline,

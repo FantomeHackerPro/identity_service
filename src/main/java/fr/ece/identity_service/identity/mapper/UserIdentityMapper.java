@@ -13,13 +13,19 @@ public interface UserIdentityMapper {
 
   @Mapping(target = "id", ignore = true)
   @Mapping(target = "keycloakUserId", ignore = true)
+  @Mapping(target = "username", ignore = true)
   @Mapping(target = "pendingEmail", ignore = true)
   @Mapping(target = "emailVerified", ignore = true)
   @Mapping(target = "status", ignore = true)
+  @Mapping(target = "accountType", ignore = true)
   @Mapping(target = "createdAt", ignore = true)
   @Mapping(target = "updatedAt", ignore = true)
   @Mapping(target = "deletedAt", ignore = true)
   @Mapping(target = "anonymizedAt", ignore = true)
+  @Mapping(target = "activationLastSentAt", ignore = true)
+  @Mapping(target = "keycloakSyncStatus", ignore = true)
+  @Mapping(target = "keycloakProfileSyncedAt", ignore = true)
+  @Mapping(target = "version", ignore = true)
   UserIdentity toEntity(UserIdentityCreateRequest request);
 
   @Mapping(target = "operationId", ignore = true)

@@ -79,9 +79,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Implémentation métier du module {@code professional} (`PRO-001`..`PRO-017`) : cohérence des
- * dates, URLs HTTP(S), séparation stricte déclaré/vérifié, historique de disponibilité et
- * chargement ensembliste sans N+1 pour `directory`.
+ * Implémentation métier du module {@code professional} : cohérence des dates, URLs HTTP(S),
+ * séparation stricte déclaré/vérifié, historique de disponibilité et chargement ensembliste sans
+ * N+1 pour {@code directory}.
  */
 @Service
 @RequiredArgsConstructor
@@ -560,7 +560,7 @@ public class ProfessionalServiceProvider implements ProfessionalService {
       coreMetadataModified = true;
     }
     if (coreMetadataModified && entity.getVerificationStatus() == VerificationStatus.VERIFIED) {
-      // PRO-017 : toute modification par le déclarant d'une certification vérifiée repasse à
+      // Toute modification par le déclarant d'une certification vérifiée repasse à
       // DECLARED.
       entity.setVerificationStatus(VerificationStatus.DECLARED);
       entity.setVerifiedAt(null);

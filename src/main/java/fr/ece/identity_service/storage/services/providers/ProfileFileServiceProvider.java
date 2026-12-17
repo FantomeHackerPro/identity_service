@@ -5,6 +5,7 @@ import fr.ece.identity_service.audit.dtos.request.AuditRecordCommand;
 import fr.ece.identity_service.audit.services.AuditService;
 import fr.ece.identity_service.configs.exception.ApiException;
 import fr.ece.identity_service.configs.exception.ErrorCode;
+import fr.ece.identity_service.configs.idempotency.IdempotencySupport;
 import fr.ece.identity_service.configs.properties.AspenStorageProperties;
 import fr.ece.identity_service.configs.web.PageResponse;
 import fr.ece.identity_service.enums.AuditActorType;
@@ -32,9 +33,6 @@ import fr.ece.identity_service.storage.mapper.ProfileFileMapper;
 import fr.ece.identity_service.storage.repository.ProfileFileRepository;
 import fr.ece.identity_service.storage.services.ProfileFileService;
 import io.micrometer.core.instrument.MeterRegistry;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -42,7 +40,6 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -50,6 +47,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
@@ -60,9 +58,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Implémentation métier du module {@code storage} (`STO-001`..`STO-015`, `DEC-STO-01/02`,
- * `DEC-006`) : aucun binaire en PostgreSQL, aucune requête HTTP Object Storage dans une transaction
- * SQL, assainissement strict des noms de fichiers et non-exposition d'{@code objectKey}.
+ * Implémentation métier du module {@code storage} : aucun binaire en PostgreSQL, aucune requête
+ * HTTP Object Storage dans une transaction SQL, assainissement strict des noms de fichiers et
+ * non-exposition d'{@code objectKey}.
  */
 @Slf4j
 @Service
@@ -71,7 +69,6 @@ public class ProfileFileServiceProvider implements ProfileFileService {
 
   private static final int DEFAULT_PAGE_SIZE = 20;
   private static final int MAX_PAGE_SIZE = 100;
-  private static final int MAX_IDEMPOTENCY_KEY_LENGTH = 150;
 
   private final UserIdentityService userIdentityService;
   private final ProfileFileRepository profileFileRepository;
@@ -119,37 +116,47 @@ public class ProfileFileServiceProvider implements ProfileFileService {
     Instant expiresAt = now.plus(storageProperties.uploadUrlTtl());
     String objectKey = buildObjectKey(identity.id(), request.category(), sanitizedFileName);
 
+    // ASP-ID-INC-09-002 : modification locale (ProfileFile) et intention de synchronisation
+    // (account_operation) sont persistées dans LA MÊME transaction — commit atomique ou rien.
+    // L'appel distant (presigned URL) n'intervient qu'après commit (ASP-ID-INC-09-003).
+    AtomicReference<UUID> operationIdRef = new AtomicReference<>();
     ProfileFile initiated =
         transactionTemplate.execute(
-            status ->
-                profileFileRepository.save(
-                    ProfileFile.builder()
-                        .userIdentityId(identity.id())
-                        .category(request.category())
-                        .originalFileName(sanitizedFileName)
-                        .objectKey(objectKey)
-                        .contentType(normalizedContentType)
-                        .sizeBytes(request.sizeBytes())
-                        .status(ProfileFileStatus.INITIATED)
-                        .visibility(
-                            request.visibility() != null
-                                ? request.visibility()
-                                : VisibilityLevel.PRIVATE)
-                        .idempotencyKey(cleanIdempotencyKey)
-                        .requestHash(requestHash)
-                        .expiresAt(expiresAt)
-                        .createdAt(now)
-                        .updatedAt(now)
-                        .build()));
+            status -> {
+              ProfileFile saved =
+                  profileFileRepository.save(
+                      ProfileFile.builder()
+                          .userIdentityId(identity.id())
+                          .category(request.category())
+                          .originalFileName(sanitizedFileName)
+                          .objectKey(objectKey)
+                          .contentType(normalizedContentType)
+                          .sizeBytes(request.sizeBytes())
+                          .status(ProfileFileStatus.INITIATED)
+                          .visibility(
+                              request.visibility() != null
+                                  ? request.visibility()
+                                  : VisibilityLevel.PRIVATE)
+                          .idempotencyKey(cleanIdempotencyKey)
+                          .requestHash(requestHash)
+                          .expiresAt(expiresAt)
+                          .createdAt(now)
+                          .updatedAt(now)
+                          .build());
+              operationIdRef.set(
+                  accountOperationService.startExternalOperation(
+                      identity.id(),
+                      OperationType.FILE_UPLOAD_INIT,
+                      TargetSystem.OBJECT_STORAGE,
+                      cleanIdempotencyKey != null
+                          ? cleanIdempotencyKey
+                          : "file-init:" + saved.getId(),
+                      requestHash,
+                      correlationId));
+              return saved;
+            });
 
-    UUID operationId =
-        accountOperationService.startExternalOperation(
-            identity.id(),
-            OperationType.FILE_UPLOAD_INIT,
-            TargetSystem.OBJECT_STORAGE,
-            cleanIdempotencyKey != null ? cleanIdempotencyKey : "file-init:" + initiated.getId(),
-            requestHash,
-            correlationId);
+    UUID operationId = operationIdRef.get();
 
     PresignedUploadResponse presigned;
     try {
@@ -161,9 +168,15 @@ public class ProfileFileServiceProvider implements ProfileFileService {
                   storageProperties.maxSizeForCategory(request.category().name()),
                   storageProperties.uploadUrlTtl().toSeconds()));
     } catch (ApiException ex) {
-      accountOperationService.failExternalOperation(
-          operationId, ex.getErrorCode().name(), ex.getMessage(), true);
-      markFileStatus(initiated.getId(), ProfileFileStatus.FAILED, Instant.now(clock));
+      Instant failNow = Instant.now(clock);
+      // Résultat d'échec persisté atomiquement : opération FAILED + fichier FAILED, même commit.
+      transactionTemplate.execute(
+          status -> {
+            accountOperationService.failExternalOperation(
+                operationId, ex.getErrorCode().name(), ex.getMessage(), true);
+            markFileStatus(initiated.getId(), ProfileFileStatus.FAILED, failNow);
+            return null;
+          });
       auditService.recordFailure(
           new AuditRecordCommand(
               keycloakSubject,
@@ -618,7 +631,9 @@ public class ProfileFileServiceProvider implements ProfileFileService {
     }
 
     Instant now = Instant.now(clock);
-    transactionTemplate.executeWithoutResult(
+    // Résultat persisté atomiquement : transition locale DELETED + opération COMPLETED, même
+    // commit.
+    transactionTemplate.execute(
         status -> {
           ProfileFile current =
               profileFileRepository
@@ -630,8 +645,9 @@ public class ProfileFileServiceProvider implements ProfileFileService {
           current.setDeletedAt(now);
           current.setUpdatedAt(now);
           profileFileRepository.save(current);
+          accountOperationService.completeExternalOperation(operationId);
+          return null;
         });
-    accountOperationService.completeExternalOperation(operationId);
 
     auditService.recordSuccess(
         new AuditRecordCommand(
@@ -745,16 +761,7 @@ public class ProfileFileServiceProvider implements ProfileFileService {
   }
 
   private static String resolveOptionalIdempotencyKey(String headerValue) {
-    if (headerValue == null || headerValue.isBlank()) {
-      return null;
-    }
-    String clean = headerValue.strip();
-    if (clean.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
-      throw new ApiException(
-          ErrorCode.VALIDATION_ERROR,
-          "Idempotency-Key must not exceed " + MAX_IDEMPOTENCY_KEY_LENGTH + " characters");
-    }
-    return clean;
+    return IdempotencySupport.resolveOptionalKey(headerValue);
   }
 
   private static String computeInitRequestHash(
@@ -771,11 +778,6 @@ public class ProfileFileServiceProvider implements ProfileFileService {
             fileName,
             contentType,
             Long.toString(sizeBytes));
-    try {
-      MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      return HexFormat.of().formatHex(digest.digest(canonical.getBytes(StandardCharsets.UTF_8)));
-    } catch (NoSuchAlgorithmException ex) {
-      throw new IllegalStateException("SHA-256 unavailable", ex);
-    }
+    return IdempotencySupport.sha256Hex(canonical);
   }
 }

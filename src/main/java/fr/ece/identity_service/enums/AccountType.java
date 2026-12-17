@@ -1,6 +1,6 @@
 package fr.ece.identity_service.enums;
 
-/** Types de compte pris en charge par Identity Service au MVP (PRD §23). */
+/** Types de compte pris en charge par Identity Service. */
 public enum AccountType {
   STANDARD,
   ADMIN

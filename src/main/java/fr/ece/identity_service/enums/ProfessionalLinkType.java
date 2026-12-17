@@ -1,6 +1,6 @@
 package fr.ece.identity_service.enums;
 
-/** Type de lien externe professionnel autorisé (`PRO-009`). */
+/** Type de lien externe professionnel autorisé. */
 public enum ProfessionalLinkType {
   WEBSITE,
   LINKEDIN,

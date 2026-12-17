@@ -6,10 +6,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Size;
 import java.util.Map;
 
-/**
- * Requête de création ou remplacement complet des informations générales professionnelles (`PUT
- * /api/v1/professional/me`, `PRO-010`).
- */
+/** Requête de création ou remplacement complet des informations générales professionnelles. */
 public record ProfessionalProfilePutRequest(
     @Size(max = 160) String headline,
     @Size(max = 2000) String summary,

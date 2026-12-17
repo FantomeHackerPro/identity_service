@@ -135,15 +135,16 @@ class UserIdentityRestControllerIntegrationTest extends AbstractPostgresIntegrat
                         "http://localhost/admin/realms/aspen/users/kc-created-user-1")));
 
     keycloakServer.stubFor(
-        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-created-user-1/send-verify-email"))
+        WireMock.put(
+                urlPathEqualTo("/admin/realms/aspen/users/kc-created-user-1/execute-actions-email"))
             .willReturn(aResponse().withStatus(204)));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true,\"reason\":\"authorized\"}")));
+                    .withBody("{\"decision\":\"ALLOW\",\"reasonCode\":\"ALLOWED\"}")));
   }
 
   @Test
@@ -190,7 +191,7 @@ class UserIdentityRestControllerIntegrationTest extends AbstractPostgresIntegrat
         .andExpect(jsonPath("$.emailVerified").value(false))
         .andExpect(jsonPath("$.firstName").value("Alice"))
         .andExpect(jsonPath("$.lastName").value("Doe"))
-        .andExpect(jsonPath("$.phoneNumber").value("+33 6 12 34 56 78"))
+        .andExpect(jsonPath("$.phoneNumber").value("+33612345678"))
         .andExpect(jsonPath("$.status").value("PENDING_VERIFICATION"))
         .andExpect(jsonPath("$.accountType").value("STANDARD"))
         .andExpect(jsonPath("$.keycloakUserId").doesNotExist())
@@ -202,6 +203,12 @@ class UserIdentityRestControllerIntegrationTest extends AbstractPostgresIntegrat
     assertThat(persisted.getKeycloakUserId()).isEqualTo("kc-created-user-1");
     assertThat(persisted.getStatus()).isEqualTo(AccountStatus.PENDING_VERIFICATION);
     assertThat(persisted.isEmailVerified()).isFalse();
+
+    // Active l'identité : le renvoi d'activation ne s'applique qu'aux identités encore
+    // PENDING_VERIFICATION (ASP-ID-INC-07-015), un email déjà rattaché à un compte actif reste
+    // rejeté (EMAIL_ALREADY_EXISTS).
+    persisted.setStatus(AccountStatus.ACTIVE);
+    userIdentityRepository.saveAndFlush(persisted);
 
     mockMvc
         .perform(
@@ -266,6 +273,7 @@ class UserIdentityRestControllerIntegrationTest extends AbstractPostgresIntegrat
         UserIdentity.builder()
             .keycloakUserId("kc-active-1")
             .email("active@example.com")
+            .username("active")
             .emailVerified(true)
             .firstName("Active")
             .lastName("User")
@@ -293,6 +301,7 @@ class UserIdentityRestControllerIntegrationTest extends AbstractPostgresIntegrat
         UserIdentity.builder()
             .keycloakUserId("kc-pending-1")
             .email("pending@example.com")
+            .username("pending")
             .emailVerified(false)
             .firstName("Pending")
             .lastName("User")
@@ -305,6 +314,7 @@ class UserIdentityRestControllerIntegrationTest extends AbstractPostgresIntegrat
         UserIdentity.builder()
             .keycloakUserId("kc-suspended-1")
             .email("suspended@example.com")
+            .username("suspended")
             .emailVerified(true)
             .firstName("Suspended")
             .lastName("User")

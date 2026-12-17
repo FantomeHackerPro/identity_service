@@ -43,6 +43,11 @@ aspen:
       max-attempts: 3
       initial-interval: 10
       multiplier: 2.0
+      jitter-ratio: 0.2
+    resilience:
+      enabled: false
+    worker:
+      enabled: false
   session:
     history-retention: P90D
     reconciliation-interval: PT60M

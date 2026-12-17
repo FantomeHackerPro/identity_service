@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Canaux de diffusion supportés pour les préférences de notification (`PRE-002`). */
+/** Canaux de diffusion supportés pour les préférences de notification. */
 public enum NotificationChannel {
   EMAIL,
   IN_APP;

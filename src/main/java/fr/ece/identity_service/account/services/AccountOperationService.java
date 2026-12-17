@@ -1,6 +1,7 @@
 package fr.ece.identity_service.account.services;
 
 import fr.ece.identity_service.account.dtos.response.AccountOperationResponse;
+import fr.ece.identity_service.account.entities.AccountOperation;
 import fr.ece.identity_service.configs.web.PageResponse;
 import fr.ece.identity_service.enums.OperationStatus;
 import fr.ece.identity_service.enums.OperationType;
@@ -8,6 +9,7 @@ import fr.ece.identity_service.enums.TargetSystem;
 import fr.ece.identity_service.identity.dtos.request.UserIdentityCreateRequest;
 import fr.ece.identity_service.identity.dtos.response.UserIdentityResponse;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 /** Contrat d'orchestration des créations et opérations de compte du module {@code account}. */
@@ -43,7 +45,7 @@ public interface AccountOperationService {
   AccountOperationResponse retryOperation(
       UUID operationId, String actorSubject, String correlationId);
 
-  /** Démarre ou reprend le suivi d'une opération externe générique (ex. Object Storage I10). */
+  /** Démarre ou reprend le suivi d'une opération externe générique (ex. stockage d'objets). */
   UUID startExternalOperation(
       UUID userId,
       OperationType operationType,
@@ -58,4 +60,11 @@ public interface AccountOperationService {
   /** Enregistre l'échec d'une opération externe avec planification de retry si transitoire. */
   void failExternalOperation(
       UUID operationId, String errorCode, String errorMessage, boolean retryable);
+
+  /**
+   * Réserve atomiquement les opérations {@code FAILED} échues ({@code next_retry_at <= now}) pour
+   * traitement par un worker ({@code ASP-ID-INC-09-006/007/008}) : {@code FOR UPDATE SKIP LOCKED},
+   * passage à {@code PROCESSING}, {@code attemptCount + 1}. Limite bornée.
+   */
+  List<AccountOperation> claimDueOperations(Instant now, int limit);
 }

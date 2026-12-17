@@ -1,6 +1,6 @@
 package fr.ece.identity_service.enums;
 
-/** Types de coordonnées complémentaires stockées dans {@code user_contact} (PRD §23). */
+/** Types de coordonnées complémentaires stockées dans {@code user_contact}. */
 public enum ContactType {
   PHONE,
   ALTERNATE_EMAIL

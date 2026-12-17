@@ -19,7 +19,7 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Projection locale d'une session Keycloak observée ({@code user_session}, §5.3). */
+/** Projection locale d'une session Keycloak observée ({@code user_session}). */
 @Entity
 @Table(name = "user_session")
 @Getter
@@ -48,6 +48,13 @@ public class UserSession {
 
   @Column(name = "ended_at")
   private Instant endedAt;
+
+  /**
+   * Horodatage ({@code occurredAt}) du dernier événement appliqué à la projection — watermark
+   * d'ordonnancement anti-obsolescence ({@code ASP-ID-INC-10-014}, {@code RG-ID-INC-10-008}).
+   */
+  @Column(name = "last_event_at")
+  private Instant lastEventAt;
 
   @Enumerated(EnumType.STRING)
   @Column(name = "status", length = 20, nullable = false)

@@ -2,6 +2,7 @@ package fr.ece.identity_service.identity.entities;
 
 import fr.ece.identity_service.enums.AccountStatus;
 import fr.ece.identity_service.enums.AccountType;
+import fr.ece.identity_service.enums.KeycloakSyncStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -10,6 +11,7 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.AllArgsConstructor;
@@ -38,6 +40,9 @@ public class UserIdentity {
 
   @Column(name = "email", length = 320, nullable = false, unique = true)
   private String email;
+
+  @Column(name = "username", length = 64, nullable = false, unique = true)
+  private String username;
 
   @Column(name = "pending_email", length = 320)
   private String pendingEmail;
@@ -73,4 +78,19 @@ public class UserIdentity {
 
   @Column(name = "anonymized_at")
   private Instant anonymizedAt;
+
+  @Column(name = "activation_last_sent_at")
+  private Instant activationLastSentAt;
+
+  @Enumerated(EnumType.STRING)
+  @Column(name = "keycloak_sync_status", length = 20, nullable = false)
+  @Builder.Default
+  private KeycloakSyncStatus keycloakSyncStatus = KeycloakSyncStatus.SYNCED;
+
+  @Column(name = "keycloak_profile_synced_at")
+  private Instant keycloakProfileSyncedAt;
+
+  @Version
+  @Column(name = "version", nullable = false)
+  private Long version;
 }

@@ -35,7 +35,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-/** Contrat métier du module {@code professional} (`PRO-001`..`PRO-017`). */
+/** Contrat métier du module {@code professional}. */
 public interface ProfessionalService {
 
   UserProfessionalProfileResponse getMyProfile(String keycloakSubject, boolean includeArchived);
@@ -94,7 +94,7 @@ public interface ProfessionalService {
       String actorSubject,
       String correlationId);
 
-  /** Point d'association en sens unique depuis {@code storage} (I10). */
+  /** Point d'association en sens unique depuis le module {@code storage}. */
   CertificationResponse attachProofFile(
       UUID userIdentityId, UUID certificationId, UUID proofFileId, String correlationId);
 
@@ -146,12 +146,14 @@ public interface ProfessionalService {
 
   void deleteMyLink(String keycloakSubject, UUID linkId, String correlationId);
 
-  /** Chargement ensembliste des profils professionnels sans N+1 pour I11 (`directory`, C3). */
+  /**
+   * Chargement ensembliste des profils professionnels sans N+1 pour le module {@code directory}.
+   */
   Map<UUID, UserProfessionalProfileResponse> getProfilesBatch(Collection<UUID> userIdentityIds);
 
   /**
    * Retourne les IDs correspondant à l'intersection des critères professionnels visibles, ou {@code
-   * Optional.empty()} si aucun critère professionnel n'a été demandé (`DIR-002`..`008`).
+   * Optional.empty()} si aucun critère professionnel n'a été demandé.
    */
   Optional<Set<UUID>> findMatchingUserIds(
       Collection<String> skillCodes,

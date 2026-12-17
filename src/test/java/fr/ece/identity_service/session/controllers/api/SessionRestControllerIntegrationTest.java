@@ -47,6 +47,7 @@ import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.session.services.SessionSyncService;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.Date;
@@ -86,6 +87,7 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
 
   private ListAppender<ILoggingEvent> logAppender;
 
@@ -123,7 +125,7 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
   void resetState() {
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -145,11 +147,11 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
                     .withHeader("Content-Type", "application/json")
                     .withBody("{\"access_token\":\"kc-admin-secret-jwt\",\"expires_in\":300}")));
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     logAppender = new ListAppender<>();
@@ -301,12 +303,12 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
 
     // Permission denied -> 403 without leaking session existence
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(matchingJsonPath("$.permission", equalTo("SESSION_READ_USER")))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", equalTo("SESSION_READ_USER")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(
@@ -317,7 +319,8 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
 
     // Security Service down -> 503 fail closed
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize")).willReturn(aResponse().withStatus(503)));
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .willReturn(aResponse().withStatus(503)));
 
     mockMvc
         .perform(
@@ -327,11 +330,11 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
 
     // Restore Security Service allow; Keycloak fails on targeted admin revocation -> 503 + UNKNOWN
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
     keycloakServer.stubFor(
         WireMock.delete(urlEqualTo("/admin/realms/aspen/sessions/kc-sid-target-1"))
             .willReturn(aResponse().withStatus(503)));
@@ -494,6 +497,7 @@ class SessionRestControllerIntegrationTest extends AbstractPostgresIntegrationTe
         UserIdentity.builder()
             .keycloakUserId(keycloakUserId)
             .email(email)
+            .username(email.substring(0, email.indexOf('@')).toLowerCase())
             .emailVerified(true)
             .firstName("Test")
             .lastName("User")

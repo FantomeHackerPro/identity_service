@@ -55,6 +55,7 @@ import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.storage.entities.ProfileFile;
 import fr.ece.identity_service.storage.repository.ProfileFileRepository;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -113,6 +114,7 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
 
   private ListAppender<ILoggingEvent> logAppender;
 
@@ -169,7 +171,7 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
     userPreferencesRepository.deleteAll();
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -186,11 +188,11 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
                     .withHeader("Content-Type", "application/json")
                     .withBody(new JWKSet(rsaKey.toPublicJWK()).toString())));
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     logAppender = new ListAppender<>();
@@ -449,8 +451,8 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
 
     // Security Service 503 -> fail closed
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(matchingJsonPath("$.permission", WireMock.equalTo("STORAGE_READ_OWN")))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", WireMock.equalTo("STORAGE_READ_OWN")))
             .willReturn(aResponse().withStatus(503)));
 
     mockMvc
@@ -461,9 +463,8 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
         .andExpect(jsonPath("$.code").value("DEPENDENCY_UNAVAILABLE"));
 
     securityServer.verify(
-        postRequestedFor(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("STORAGE_READ_OWN"))));
+        postRequestedFor(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", WireMock.equalTo("STORAGE_READ_OWN"))));
   }
 
   private UserIdentity saveUser(String kcSub, String email, AccountStatus status, Instant now) {
@@ -471,6 +472,7 @@ class ProfileFileRestControllerIntegrationTest extends AbstractPostgresIntegrati
         UserIdentity.builder()
             .keycloakUserId(kcSub)
             .email(email)
+            .username(email.substring(0, email.indexOf('@')).toLowerCase())
             .emailVerified(true)
             .firstName("Sto")
             .lastName("User")

@@ -75,6 +75,7 @@ class DirectoryServiceProviderTest {
             new UserIdentityResponse(
                 targetId,
                 "secret.email@aspen.dev",
+                "alice",
                 null,
                 true,
                 "Alice",
@@ -84,6 +85,8 @@ class DirectoryServiceProviderTest {
                 AccountType.STANDARD,
                 fixedNow,
                 fixedNow,
+                null,
+                null,
                 null));
     when(userIdentityService.findAccountViewByKeycloakSubject("kc-bob"))
         .thenReturn(Optional.empty());

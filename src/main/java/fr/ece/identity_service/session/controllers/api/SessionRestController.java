@@ -30,10 +30,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code session} sous {@code /api/v1/sessions}
- * (`SES-001`..`SES-020`, PRD Nouvelles Fonctionnalités §5.4).
- */
+/** Contrôleur REST fin du module {@code session} sous {@code /api/v1/sessions}. */
 @RestController
 @RequestMapping("/api/v1/sessions")
 @RequiredArgsConstructor
@@ -45,7 +42,8 @@ public class SessionRestController {
   private final SessionService sessionService;
 
   @GetMapping("/me")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'SESSION_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_READ_OWN)")
   @Operation(summary = "Lister ses sessions actives auprès de Keycloak")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Page de sessions actives"),
@@ -70,7 +68,8 @@ public class SessionRestController {
   }
 
   @GetMapping("/me/current")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'SESSION_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_READ_OWN)")
   @Operation(summary = "Consulter sa session courante identifiée par le claim sid")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Session courante active"),
@@ -89,7 +88,7 @@ public class SessionRestController {
 
   @GetMapping("/me/history")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'SESSION_HISTORY_READ_OWN')")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_HISTORY_READ_OWN)")
   @Operation(summary = "Consulter son historique de connexion paginé et filtrable")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Page d'événements de session"),
@@ -117,7 +116,7 @@ public class SessionRestController {
 
   @DeleteMapping("/me/{sessionId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'SESSION_REVOKE_OWN', #sessionId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_REVOKE_OWN, #sessionId.toString())")
   @Operation(summary = "Révoquer une de ses propres sessions auprès de Keycloak")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Session révoquée et confirmée par Keycloak"),
@@ -148,7 +147,8 @@ public class SessionRestController {
   }
 
   @DeleteMapping("/me/others")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'SESSION_REVOKE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_REVOKE_OWN)")
   @Operation(summary = "Révoquer toutes ses autres sessions en préservant la session courante")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Autres sessions révoquées"),
@@ -174,7 +174,7 @@ public class SessionRestController {
 
   @GetMapping("/users/{userId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'SESSION_READ_USER', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_READ_USER, #userId.toString())")
   @Operation(summary = "Lister les sessions actives d'un utilisateur tiers (admin scoped)")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Page de sessions actives"),
@@ -204,7 +204,7 @@ public class SessionRestController {
 
   @GetMapping("/users/{userId}/history")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'SESSION_HISTORY_READ_USER', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_HISTORY_READ_USER, #userId.toString())")
   @Operation(summary = "Consulter l'historique de session d'un utilisateur tiers (admin scoped)")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Page d'événements de session"),
@@ -246,7 +246,7 @@ public class SessionRestController {
 
   @DeleteMapping("/users/{userId}/{sessionId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'SESSION_REVOKE_USER', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_REVOKE_USER, #userId.toString())")
   @Operation(summary = "Révocation administrative ciblée d'une session d'un utilisateur")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Session révoquée"),
@@ -275,7 +275,7 @@ public class SessionRestController {
 
   @DeleteMapping("/users/{userId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'SESSION_REVOKE_ALL_USER', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).SESSION_REVOKE_ALL_USER, #userId.toString())")
   @Operation(summary = "Révocation administrative globale de toutes les sessions d'un utilisateur")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Sessions révoquées"),

@@ -12,7 +12,12 @@ public interface UserIdentityRepository
 
   boolean existsByEmail(String email);
 
+  boolean existsByUsername(String username);
+
   Optional<UserIdentity> findByEmail(String email);
 
   Optional<UserIdentity> findByKeycloakUserId(String keycloakUserId);
+
+  /** Nombre d'identités liées à un compte Keycloak (détection remote-only, {@code INC-20-054}). */
+  long countByKeycloakUserIdIsNotNull();
 }

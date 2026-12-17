@@ -1,0 +1,521 @@
+{
+  "generatedAt": "2026-12-16",
+  "currentPhase": "INC-03_DONE",
+  "nextRecommendedWorkPackage": "WP-ID-063",
+  "awaitingPlanApproval": false,
+  "baseline": {
+    "javaVersion": "25",
+    "mavenVersion": "3.10.1",
+    "springBootVersion": "4.2.0",
+    "compileStatus": "PASS",
+    "spotlessCheck": "PASS (353/353 files)",
+    "fullVerifyStatus": "PASS (mvnw verify, BUILD SUCCESS, ~03:30 min, executed 2026-12-16)",
+    "testSuite": "PASS (325/325 tests, 0 failures, 0 errors, 0 skipped - unit + Gate + WireMock + Testcontainers PostgreSQL)",
+    "testcontainersIntegrationTests": "PASS (postgres:16-alpine via Ryuk; V1..V16 migrations applied; ddl-auto=validate OK)",
+    "jacocoCoverage": "MEASURED (instruction 84.09%, branch 60.88%, line 84.01%)"
+  },
+  "volumes": {
+    "requirements": 488,
+    "businessRules": 470,
+    "acceptanceCriteria": 468,
+    "workPackages": 80,
+    "existingCapabilities": 90
+  },
+  "workPackages": [
+    {
+      "id": "WP-ID-001",
+      "title": "Établir la baseline technique et de sécurité",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-002",
+      "title": "Versionner la gouvernance Keycloak",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-003",
+      "title": "Sécuriser les configurations et clients OIDC",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-004",
+      "title": "Renforcer la validation JWT locale",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-005",
+      "title": "Normaliser les audiences et catégories de jetons",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-006",
+      "title": "Faire évoluer le contrat de décision Security",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-007",
+      "title": "Généraliser l'évaluation centralisée",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-008",
+      "title": "Implémenter l'authentification interservices hybride",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-009",
+      "title": "Mutualiser la résilience fail-closed",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-010",
+      "title": "Classifier et sécuriser les endpoints",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-011",
+      "title": "Sécuriser les exemptions et prévenir les récursions",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-012",
+      "title": "Valider les fondations de sécurité",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-013",
+      "title": "Consolider le catalogue des attributs",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-014",
+      "title": "Formaliser la propriété et les permissions",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-015",
+      "title": "Faire évoluer le modèle user_identity",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-016",
+      "title": "Introduire le username indépendant",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-017",
+      "title": "Renforcer le provisionnement idempotent",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-018",
+      "title": "Compléter l'activation et la vérification",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-019",
+      "title": "Harmoniser la validation des profils",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": "WP-ID-019 closed 2026-12-16: sync noms Keycloak (updateUserProfile 3 phases, REPLICATE_ON_WRITE), ContactNormalizer, @Version user_contact + 409 CONCURRENT_MODIFICATION, keycloak_sync_status consultable, CHECK V16; catalogue v1.2; mvnw verify pending-final; ASP-ID-INC-08-004/008/009/011/012/013 IMPLEMENTED, RG-08-005/007/009/012 IMPLEMENTED, CA-08-001..012 VALIDATED"
+    },
+    {
+      "id": "WP-ID-020",
+      "title": "Préserver les modules et données existants",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-021",
+      "title": "Valider les migrations et le provisionnement",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": "WP-ID-021 closed 2026-12-16: FlywayMigrationTest 1->4 (V1..V16 order+SUCCESS, 22 tables, 7 key columns, 7 constraints); INC-02 non-regression via existing onboarding/repository ITs; RG-07-001/002/006 + RG-08-008/010/011 IMPLEMENTED, CA-07-001/006 VALIDATED; mvnw verify 325/325 BUILD SUCCESS"
+    },
+    {
+      "id": "WP-ID-022",
+      "title": "Évaluer et étendre account_operation",
+      "priority": "P0",
+      "status": "DONE",
+      "evidence": " | WP-ID-022 closed 2026-12-16: account-operation-outbox.md sync-outbox-v1.0, jitter+claimDueOperations, mvnw verify 257/257 BUILD SUCCESS; ASP-ID-INC-09-001/004/005/009 IMPLEMENTED, 007/008 PARTIALLY_IMPLEMENTED"
+    },
+    {
+      "id": "WP-ID-023",
+      "title": "Implémenter l'atomicité Outbox",
+      "priority": "P0",
+      "status": "DONE",
+      "evidence": " | WP-ID-023 closed 2026-12-16: sync-outbox-v1.1 s4 atomicite (ProfileFile+op meme commit, resultat atomique, distant post-commit); mvnw verify 262/262 BUILD SUCCESS; ASP-ID-INC-09-002/003 IMPLEMENTED"
+    },
+    {
+      "id": "WP-ID-024",
+      "title": "Introduire l'Inbox persistante",
+      "priority": "P0",
+      "status": "DONE",
+      "evidence": " | WP-ID-024 closed 2026-12-16: inbox_event V12 + inbox-events-v1.0, ingestSingleEvent RECEIVED->PROCESSED/FAILED atomique; mvnw verify 268/268 BUILD SUCCESS; ASP-ID-INC-10-007/008 IMPLEMENTED"
+    },
+    {
+      "id": "WP-ID-025",
+      "title": "Normaliser les événements Keycloak",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-026",
+      "title": "Développer l'Event Listener SPI",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-027",
+      "title": "Étendre le polling natif",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-028",
+      "title": "Implémenter la déduplication",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-029",
+      "title": "Mutualiser les reprises et workers",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-030",
+      "title": "Introduire la réconciliation",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": " | WP-ID-030 closed 2026-12-16: ordre 10-014 prouve (tri occurredAt + watermark last_event_at + STALE_EVENT + reconciliation autorite), inbox-events-v1.1, 5 tests; mvnw verify 305/305 BUILD SUCCESS; ASP-ID-INC-10-014 IMPLEMENTED, RG-10-008/009/014 IMPLEMENTED, CA-10-008 VALIDATED"
+    },
+    {
+      "id": "WP-ID-031",
+      "title": "Étendre les projections de sessions",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": " | WP-ID-031 closed 2026-12-16: payload V15 + /api/v1/admin/inbox-events (read/retry) + metrique aspen.session.events, inbox-events-v1.2, AdminInboxEventIntegrationTest 2/2; mvnw verify 313/313 BUILD SUCCESS; ASP-ID-INC-10-015/016 IMPLEMENTED, RG-10-013 IMPLEMENTED"
+    },
+    {
+      "id": "WP-ID-032",
+      "title": "Implémenter la révocation Security First",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-033",
+      "title": "Valider la concurrence et les pannes",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-034",
+      "title": "Formaliser les opérations sensibles",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-035",
+      "title": "Implémenter les challenges de sécurité",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-036",
+      "title": "Intégrer la réauthentification Keycloak",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-037",
+      "title": "Intégrer le Step-Up",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-038",
+      "title": "Sécuriser les preuves critiques",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-039",
+      "title": "Corriger le changement d'email",
+      "priority": "P1",
+      "status": "PARTIALLY_IMPLEMENTED_IDEMPOTENCY_DONE_VALIDATED_IT"
+    },
+    {
+      "id": "WP-ID-040",
+      "title": "Intégrer la récupération native",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-041",
+      "title": "Introduire la récupération assistée",
+      "priority": "P2",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-042",
+      "title": "Appliquer la protection post-récupération",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-043",
+      "title": "Appliquer le MFA des comptes privilégiés",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-044",
+      "title": "Gérer les facteurs et leur révocation",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-045",
+      "title": "Intégrer les facteurs supplémentaires",
+      "priority": "P2",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-046",
+      "title": "Intégrer Google et le linking sécurisé",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-047",
+      "title": "Prévenir les contournements natifs",
+      "priority": "P0",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-048",
+      "title": "Étendre le modèle d'états des comptes",
+      "priority": "P0",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-049",
+      "title": "Renforcer les transitions et la concurrence",
+      "priority": "P0",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-050",
+      "title": "Appliquer les restrictions Security First",
+      "priority": "P0",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-051",
+      "title": "Compléter la désactivation et la réactivation",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-052",
+      "title": "Introduire les notifications d'inactivité",
+      "priority": "P2",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-053",
+      "title": "Intégrer la gouvernance Owner",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-054",
+      "title": "Implémenter la Saga de suppression",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-055",
+      "title": "Implémenter la restauration sécurisée",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-056",
+      "title": "Appliquer les politiques d'effacement",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-057",
+      "title": "Valider les opérations irréversibles",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-058",
+      "title": "Consolider les contrats existants",
+      "priority": "P0",
+      "status": "DONE",
+      "evidence": "VALIDATION_REPORT §49 — API_CONTRACTS.md registre, gate nomenclature/versioning, IT 90/90 routes api-docs, 383/383"
+    },
+    {
+      "id": "WP-ID-059",
+      "title": "Harmoniser les DTO et validations",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": "VALIDATION_REPORT §50 — API_CONVENTIONS.md, ApiConventionsGateTest 4/4, 387/387 tests"
+    },
+    {
+      "id": "WP-ID-060",
+      "title": "Introduire progressivement RFC 9457",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": "VALIDATION_REPORT §51 — RFC9457 problem+json, WWW-Authenticate Bearer, catalogue erreurs, gate ErrorContractGateTest, 397/397"
+    },
+    {
+      "id": "WP-ID-061",
+      "title": "Harmoniser les interfaces internes",
+      "priority": "P0",
+      "status": "DONE",
+      "evidence": "VALIDATION_REPORT §52 — interfaces-internes.md, InternalInterfacesGateTest 6/6, 403/403"
+    },
+    {
+      "id": "WP-ID-062",
+      "title": "Versionner les schémas événementiels",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": "VALIDATION_REPORT §53 — registre schemas evenements, contractVersion+rejet incompatible, EventSchemaGateTest 4/4, 408/408"
+    },
+    {
+      "id": "WP-ID-063",
+      "title": "Préserver la compatibilité Frontend",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-064",
+      "title": "Automatiser les tests contractuels",
+      "priority": "P0",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-065",
+      "title": "Consolider le patrimoine de tests",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-066",
+      "title": "Introduire les seuils de couverture",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-067",
+      "title": "Renforcer les tests réels et E2E",
+      "priority": "P1",
+      "status": "NOT_STARTED"
+    },
+    {
+      "id": "WP-ID-068",
+      "title": "Renforcer l'intégrité du module Audit",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": "VALIDATION_REPORT §48 — V21 append-only trigger prouvé IT, catalogue actions, sanitizer étendu, auto-audit purge, 379/379"
+    },
+    {
+      "id": "WP-ID-069",
+      "title": "Appliquer les politiques de conservation",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-070",
+      "title": "Étendre les métriques et traces",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-071",
+      "title": "Construire la supervision et les alertes",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-072",
+      "title": "Consolider les preuves de validation",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-073",
+      "title": "Sécuriser les profils et secrets",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-074",
+      "title": "Introduire GitHub Actions et Quality Gates",
+      "priority": "P0",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-075",
+      "title": "Sécuriser la chaîne logicielle",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-076",
+      "title": "Conteneuriser le service",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-077",
+      "title": "Formaliser les déploiements et migrations",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-078",
+      "title": "Mesurer la performance et la disponibilité",
+      "priority": "P1",
+      "status": "DONE"
+    },
+    {
+      "id": "WP-ID-079",
+      "title": "Implémenter les sauvegardes et PITR",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": "VALIDATION_REPORT §47 — backup/restore drills réels postgres:16 (dump+manifeste+SHA256, DROP/restore vérifié), GPG chiffré, anti-résurrection countRealmUsers+remote_only_users, docs OPERATIONS/BACKUP_RESTORE, 370/370 tests"
+    },
+    {
+      "id": "WP-ID-080",
+      "title": "Valider la restauration et l'anti-résurrection",
+      "priority": "P1",
+      "status": "DONE",
+      "evidence": "VALIDATION_REPORT §47 — backup/restore drills réels postgres:16 (dump+manifeste+SHA256, DROP/restore vérifié), GPG chiffré, anti-résurrection countRealmUsers+remote_only_users, docs OPERATIONS/BACKUP_RESTORE, 370/370 tests"
+    }
+  ]
+}

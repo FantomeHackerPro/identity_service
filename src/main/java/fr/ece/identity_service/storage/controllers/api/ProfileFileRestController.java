@@ -36,10 +36,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code storage} sous {@code /api/v1/profile-files}
- * (`STO-001`..`STO-015`, PRD Nouvelles Fonctionnalités §7.2).
- */
+/** Contrôleur REST fin du module {@code storage} sous {@code /api/v1/profile-files}. */
 @RestController
 @RequestMapping("/api/v1/profile-files")
 @RequiredArgsConstructor
@@ -51,7 +48,8 @@ public class ProfileFileRestController {
   private final ProfileFileService profileFileService;
 
   @PostMapping("/uploads")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'STORAGE_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_WRITE_OWN)")
   @Operation(summary = "Initialiser un dépôt de fichier avec URL pré-signée temporaire")
   @ApiResponses({
     @ApiResponse(responseCode = "201", description = "Upload initialisé et URL pré-signée émise"),
@@ -88,7 +86,7 @@ public class ProfileFileRestController {
 
   @PostMapping("/{fileId}/complete")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'STORAGE_WRITE_OWN', #fileId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_WRITE_OWN, #fileId.toString())")
   @Operation(summary = "Finaliser et vérifier un dépôt auprès d'Object Storage")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Fichier vérifié et marqué AVAILABLE"),
@@ -116,7 +114,8 @@ public class ProfileFileRestController {
   }
 
   @GetMapping("/me")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'STORAGE_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_READ_OWN)")
   @Operation(summary = "Lister ses fichiers de profil (pagination bornée)")
   public ResponseEntity<PageResponse<ProfileFileResponse>> listMyFiles(
       @AuthenticationPrincipal Jwt jwt,
@@ -129,7 +128,7 @@ public class ProfileFileRestController {
 
   @GetMapping("/{fileId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'STORAGE_READ_OWN', #fileId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_READ_OWN, #fileId.toString())")
   @Operation(summary = "Consulter les métadonnées autorisées d'un de ses fichiers")
   public ResponseEntity<ProfileFileResponse> getMyFile(
       @AuthenticationPrincipal Jwt jwt, @PathVariable UUID fileId) {
@@ -138,7 +137,7 @@ public class ProfileFileRestController {
 
   @GetMapping("/{fileId}/download")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'STORAGE_READ_OWN', #fileId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_READ_OWN, #fileId.toString())")
   @Operation(summary = "Obtenir une URL pré-signée temporaire de téléchargement")
   public ResponseEntity<ProfileFileDownloadResponse> downloadMyFile(
       @AuthenticationPrincipal Jwt jwt, @PathVariable UUID fileId, HttpServletRequest httpRequest) {
@@ -149,7 +148,7 @@ public class ProfileFileRestController {
 
   @DeleteMapping("/{fileId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'STORAGE_DELETE_OWN', #fileId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_DELETE_OWN, #fileId.toString())")
   @Operation(summary = "Supprimer un fichier côté Object Storage et marquer DELETED")
   public ResponseEntity<Void> deleteMyFile(
       @AuthenticationPrincipal Jwt jwt, @PathVariable UUID fileId, HttpServletRequest httpRequest) {
@@ -160,7 +159,7 @@ public class ProfileFileRestController {
 
   @PostMapping("/{fileId}/certifications/{certificationId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'STORAGE_WRITE_OWN', #fileId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_WRITE_OWN, #fileId.toString())")
   @Operation(summary = "Associer un justificatif AVAILABLE à une certification professionnelle")
   public ResponseEntity<CertificationResponse> attachToCertification(
       @AuthenticationPrincipal Jwt jwt,
@@ -177,7 +176,7 @@ public class ProfileFileRestController {
 
   @GetMapping("/users/{userId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'STORAGE_READ_USER', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_READ_USER, #userId.toString())")
   @Operation(summary = "Consultation administrative paginée des fichiers d'un utilisateur")
   public ResponseEntity<PageResponse<ProfileFileResponse>> listUserFilesForAdmin(
       @AuthenticationPrincipal Jwt jwt,
@@ -198,7 +197,7 @@ public class ProfileFileRestController {
 
   @GetMapping("/users/{userId}/{fileId}/download")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'STORAGE_READ_USER', #fileId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_READ_USER, #fileId.toString())")
   @Operation(summary = "Téléchargement administratif temporaire d'un fichier utilisateur")
   public ResponseEntity<ProfileFileDownloadResponse> downloadUserFileForAdmin(
       @AuthenticationPrincipal Jwt jwt,
@@ -212,7 +211,7 @@ public class ProfileFileRestController {
 
   @DeleteMapping("/users/{userId}/{fileId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'STORAGE_DELETE_USER', #fileId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).STORAGE_DELETE_USER, #fileId.toString())")
   @Operation(summary = "Suppression administrative d'un fichier utilisateur")
   public ResponseEntity<Void> deleteUserFileForAdmin(
       @AuthenticationPrincipal Jwt jwt,

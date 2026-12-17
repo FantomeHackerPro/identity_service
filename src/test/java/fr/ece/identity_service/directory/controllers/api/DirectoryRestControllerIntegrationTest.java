@@ -65,6 +65,7 @@ import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.storage.entities.ProfileFile;
 import fr.ece.identity_service.storage.repository.ProfileFileRepository;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Date;
@@ -117,6 +118,7 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
 
   private ListAppender<ILoggingEvent> logAppender;
 
@@ -174,7 +176,7 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
     userPreferencesRepository.deleteAll();
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -191,11 +193,11 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
                     .withHeader("Content-Type", "application/json")
                     .withBody(new JWKSet(rsaKey.toPublicJWK()).toString())));
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     logAppender = new ListAppender<>();
@@ -404,13 +406,13 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
 
     // Email lookup denied without DIRECTORY_SEARCH_BY_EMAIL
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("DIRECTORY_SEARCH_BY_EMAIL")))
+                matchingJsonPath("$.action", WireMock.equalTo("DIRECTORY_SEARCH_BY_EMAIL")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(
@@ -422,13 +424,13 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
 
     // Email lookup allowed + audited when DIRECTORY_SEARCH_BY_EMAIL granted
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("DIRECTORY_SEARCH_BY_EMAIL")))
+                matchingJsonPath("$.action", WireMock.equalTo("DIRECTORY_SEARCH_BY_EMAIL")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     mockMvc
         .perform(
@@ -471,13 +473,13 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
         .andExpect(jsonPath("$.code").value("PERMISSION_DENIED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("DIRECTORY_ADMIN_SEARCH")))
+                matchingJsonPath("$.action", WireMock.equalTo("DIRECTORY_ADMIN_SEARCH")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(
@@ -489,13 +491,13 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
         .andExpect(jsonPath("$.code").value("PERMISSION_DENIED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("DIRECTORY_ADMIN_SEARCH")))
+                matchingJsonPath("$.action", WireMock.equalTo("DIRECTORY_ADMIN_SEARCH")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     mockMvc
         .perform(
@@ -523,7 +525,8 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
 
     // Security Service 503 -> fail-closed 503
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize")).willReturn(aResponse().withStatus(503)));
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .willReturn(aResponse().withStatus(503)));
 
     mockMvc
         .perform(
@@ -544,6 +547,7 @@ class DirectoryRestControllerIntegrationTest extends AbstractPostgresIntegration
         UserIdentity.builder()
             .keycloakUserId(kcSub)
             .email(email)
+            .username(email.substring(0, email.indexOf('@')).toLowerCase())
             .emailVerified(true)
             .firstName(firstName)
             .lastName(lastName)

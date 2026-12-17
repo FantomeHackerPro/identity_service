@@ -4,7 +4,7 @@ import java.util.Arrays;
 import java.util.Locale;
 import java.util.Optional;
 
-/** Catégories de notifications configurables (`PRE-002`, `PRE-011`). */
+/** Catégories de notifications configurables. */
 public enum NotificationCategory {
   SECURITY_ALERTS(true),
   ACCOUNT_ACTIVITY(false),

@@ -52,6 +52,7 @@ import fr.ece.identity_service.professional.repository.UserSkillRepository;
 import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -104,6 +105,7 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
 
   private ListAppender<ILoggingEvent> logAppender;
 
@@ -153,7 +155,7 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
     userPreferencesRepository.deleteAll();
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -169,11 +171,11 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
                     .withHeader("Content-Type", "application/json")
                     .withBody(new JWKSet(rsaKey.toPublicJWK()).toString())));
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     Logger appLogger = (Logger) LoggerFactory.getLogger("fr.ece.identity_service");
     logAppender = new ListAppender<>();
@@ -478,13 +480,12 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
     String certId = certJson.get("id").asText();
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("CERTIFICATION_VERIFY")))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", WireMock.equalTo("CERTIFICATION_VERIFY")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":false}")));
+                    .withBody("{\"decision\":\"DENY\"}")));
 
     mockMvc
         .perform(
@@ -500,13 +501,12 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
         .andExpect(jsonPath("$.code").value("PERMISSION_DENIED"));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("CERTIFICATION_VERIFY")))
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", WireMock.equalTo("CERTIFICATION_VERIFY")))
             .willReturn(
                 aResponse()
                     .withHeader("Content-Type", "application/json")
-                    .withBody("{\"allowed\":true}")));
+                    .withBody("{\"decision\":\"ALLOW\"}")));
 
     mockMvc
         .perform(
@@ -524,16 +524,16 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
         .andExpect(jsonPath("$.verifiedAt").isNotEmpty());
 
     securityServer.verify(
-        postRequestedFor(urlEqualTo("/api/v1/authorize"))
-            .withRequestBody(
-                matchingJsonPath("$.permission", WireMock.equalTo("CERTIFICATION_VERIFY")))
+        postRequestedFor(urlEqualTo("/api/v1/authorization/decisions"))
+            .withRequestBody(matchingJsonPath("$.action", WireMock.equalTo("CERTIFICATION_VERIFY")))
             .withRequestBody(matchingJsonPath("$.resourceId", WireMock.equalTo(certId))));
 
     assertThat(auditEntryRepository.findAll())
         .extracting(AuditEntry::getAction)
         .contains("CERTIFICATION_VERIFICATION_UPDATED");
 
-    // Patching core certification fields resets verification back to DECLARED (PRO-017)
+    // La modification des champs principaux d'une certification réinitialise la vérification à
+    // DECLARED
     mockMvc
         .perform(
             patch("/api/v1/professional/me/certifications/" + certId)
@@ -545,7 +545,8 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
         .andExpect(jsonPath("$.verified").value(false));
 
     securityServer.stubFor(
-        WireMock.post(urlEqualTo("/api/v1/authorize")).willReturn(aResponse().withStatus(503)));
+        WireMock.post(urlEqualTo("/api/v1/authorization/decisions"))
+            .willReturn(aResponse().withStatus(503)));
 
     mockMvc
         .perform(
@@ -560,6 +561,7 @@ class ProfessionalRestControllerIntegrationTest extends AbstractPostgresIntegrat
         UserIdentity.builder()
             .keycloakUserId(kcSub)
             .email(email)
+            .username(email.substring(0, email.indexOf('@')).toLowerCase())
             .emailVerified(true)
             .firstName("Pro")
             .lastName("User")

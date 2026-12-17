@@ -32,11 +32,11 @@ class AudienceJwtValidatorTest {
   }
 
   @Test
-  void shouldSucceedWhenExpectedAudienceIsBlank() {
+  void shouldFailWhenExpectedAudienceIsBlank() {
     AudienceJwtValidator validator = new AudienceJwtValidator(" ");
     Jwt jwt = buildJwt(List.of("anything"));
 
-    assertThat(validator.validate(jwt).hasErrors()).isFalse();
+    assertThat(validator.validate(jwt).hasErrors()).isTrue();
   }
 
   private Jwt buildJwt(List<String> audiences) {

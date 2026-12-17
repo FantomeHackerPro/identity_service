@@ -1,0 +1,28 @@
+# Profil staging (pré-production)
+# Même durcissement que `prod` : HTTPS obligatoire, secrets sans placeholder,
+# swagger désactivé, CORS sans joker — appliqué par StartupConfigurationValidator
+# (profils `prod`/`staging` => validateStrictEnvironment).
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    show-sql: false
+
+management:
+  endpoint:
+    health:
+      show-details: never
+
+logging:
+  structured:
+    format:
+      console: ${LOGGING_STRUCTURED_FORMAT_CONSOLE:logstash}
+  level:
+    root: INFO
+    fr.ece.identity_service: INFO
+    org.springframework.security: WARN
+
+aspen:
+  security:
+    swagger-public: false

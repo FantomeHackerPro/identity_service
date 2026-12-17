@@ -8,7 +8,7 @@ import fr.ece.identity_service.session.entities.SessionEventType;
 import java.time.Instant;
 import java.util.UUID;
 
-/** Contrat métier principal du module {@code session} (`SES-001`..`SES-020`). */
+/** Contrat métier principal du module {@code session}. */
 public interface SessionService {
 
   PageResponse<UserSessionResponse> listMySessions(

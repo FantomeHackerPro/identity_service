@@ -1,0 +1,44 @@
+# Analyse Différentielle — ASPEN Identity Service
+
+> Générée le `2026-12-15` par confrontation directe des **488 exigences** (`ASPEN_Identity_PRD.pdf` / `Referentiel.xlsx`) au code source réel (**239** classes Java, **9** migrations `V1`–`V9`, **79** endpoints REST, **50** fichiers de test).  
+> Registre détaillé : [`REQUIREMENTS_REGISTER.json`](file:///d:/ECE/FGP/Aspen/identity-service/docs/implementation/REQUIREMENTS_REGISTER.json) · Matrice : [`TRACEABILITY_MATRIX.csv`](file:///d:/ECE/FGP/Aspen/identity-service/docs/implementation/TRACEABILITY_MATRIX.csv).
+
+---
+
+## 1. Synthèse exécutive par incrément (`INC-01` → `INC-08`)
+
+| Incrément | Lots | Exigences | État réel constaté dans le dépôt | Principaux écarts vérifiés (`FIX` / `EXTEND` / `BUILD`) |
+|---|---|---:|---|---|
+| **INC-01 — Fondations de sécurité** | `LOT-ID-01`..`06` | 68 | **Partiellement implémenté (~55–65%)** ; socle JWT + fail-closed Security déjà solides | Profil `local` activé par défaut dans `application.yaml:16` (`FIX`) ; `audience` non obligatoire en `local`/`test` dans `SecurityConfig.java:115` (`FIX`) ; `JwtException` mappée `401` au lieu de `503` sur JWKS indisponible (`OPEN-DEC-01`) ; Actuator `/metrics`/`/prometheus` sans garde dédiée ; absence de Circuit Breaker/Bulkhead ; absence de catalogue/test CI bloquant d'endpoints non classifiés |
+| **INC-02 — Identité et profil** | `LOT-ID-07`..`08` | 30 | **Partiellement implémenté (~55%)** ; UUID, normalisation email, `/me`, `user_contact`, `professional`/`preferences`/`storage` livrés | **Faille / non-conformité vérifiée** : `UserIdentityCreateRequest:27` accepte `accountType` librement (`UserIdentityServiceProvider:66` le persiste) — contredit `ASP-ID-INC-07-016` / `RG-ID-INC-07-013` (`FIX`) ; absence de `username` indépendant (`BUILD`) ; absence de `@Version` sur `UserIdentity` ; absence de réplication sélective des noms vers Keycloak et de TTL/renvoi d'activation 12h |
+| **INC-03 — Synchronisation** | `LOT-ID-09`..`12` | 62 | **Partiellement implémenté (~35%)** ; `account_operation` + `session` (polling + advisory locks + purge `P90D`) livrés | Pas de worker Outbox automatisé ni de gestion de lease/jitter/fence version sur `account_operation` (`BUILD`/`EXTEND`) ; pas d'Inbox persistante ni d'Event Listener SPI ni de checkpoint persistant de polling (`BUILD`) ; pas de moteur de réconciliation générale des attributs (`BUILD`) ; pas de pré-restriction Security-First avant révocation Keycloak (`FIX`) |
+| **INC-04 — Protection avancée** | `LOT-ID-13`..`16` | 88 | **Majoritairement non implémenté (~10%)** ; seul le mécanisme `pending_email` existe dans `EmailChangeServiceProvider` | **Écart vérifié** : `EmailChangeServiceProvider:78` génère une clé d'idempotence `UUID.randomUUID()` par appel (non idempotent) ; aucune expiration de `pending_email` ; aucun Step-Up / fraîcheur `auth_time`/`acr`/`amr` ; aucun module/table de **Récupération** (`LOT-ID-14`), **MFA** (`LOT-ID-15`) ni **Fédération Google** (`LOT-ID-16`) |
+| **INC-05 — Cycle de vie** | `LOT-ID-17` | 60 | **Partiellement implémenté (~30%)** ; transitions `AccountStatus` + `AccountLifecycleHistory` + SAFE DELETE `P30D` livrés | Modèle d'état mono-colonne (`status`) au lieu de 3 dimensions (`EXTEND`) ; pas de pré-restriction Security-First avant blocage Keycloak (`FIX`) ; pas de gouvernance Owner / vérification PM avant suppression ; pas de Saga de suppression irréversible ni de mécanisme anti-résurrection post-backup |
+| **INC-06 — Contrats** | `LOT-ID-18` | 60 | **Partiellement implémenté (~50%)** ; `/api/v1`, DTOs séparés, OpenAPI, `SecurityContractOpenApiTest` livrés | Pas d'adoption RFC 9457 (`Problem Details`) ; pas de sémantique PATCH absence vs null formalisée ; pas de contrats TypeScript générés ni de tests consommateur |
+| **INC-07 — Qualité et observabilité** | `LOT-ID-19` | 60 | **Partiellement implémenté (~55%)** ; 152 tests, Spotless, JaCoCo, Audit `REQUIRED`/`REQUIRES_NEW` sans secrets, Micrometer/Prometheus, logs JSON `prod` | Pas de seuil JaCoCo bloquant dans `pom.xml` ; pas de tests d'architecture (ArchUnit) ; pas de traçage OpenTelemetry / W3C Trace Context ; pas de purge/rétention automatisée d'audit ; tests réels Keycloak/Security non exécutés |
+| **INC-08 — Industrialisation** | `LOT-ID-20` | 60 | **Majoritairement non implémenté (~15%)** ; config externalisée, `graceful shutdown`, `health` probes, `docker-compose.yml` (postgres), `RUNBOOK_LOCAL.md` | Aucun workflow `.github/workflows/` ; aucun `Dockerfile` non-root ; aucun scan vulnérabilités/SBOM ; aucun profil `staging` ; aucun test de charge ni procédure PITR/DR |
+
+---
+
+## 2. Écarts critiques vérifiés directement dans le code (Evidence)
+
+| Réf. exigence | Preuve code exacte | Écart constaté | Traitement |
+|---|---|---|---|
+| `ASP-ID-INC-01-001` / `RG-ID-INC-01-001` | [`application.yaml#L15-L17`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/resources/application.yaml#L15-L17) | `spring.profiles.active: ${SPRING_PROFILES_ACTIVE:local}` active `local` implicitement si la variable manque | `FIX` |
+| `ASP-ID-INC-03-001` / `RG-ID-INC-03-001` | [`SecurityConfig.java#L114-L122`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/java/fr/ece/identity_service/configs/security/SecurityConfig.java#L114-L122) | L'audience JWT reste optionnelle en profil `local`/`test` si vide (`!environment.matchesProfiles("local", "test")`) | `FIX` |
+| `ASP-ID-INC-03-007` / `CA-ID-INC-03-009` | [`SecurityConfig.java#L131-L140`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/java/fr/ece/identity_service/configs/security/SecurityConfig.java#L131-L140) | `JwtException` (JWKS indisponible) est convertie en `BadJwtException` (`401`) alors que `CA-ID-INC-03-009` attend `503` (conflit avec `jwt-validation-contract.md` §6) | `OPEN` (`OPEN-DEC-01`) |
+| `ASP-ID-INC-03-011` / `RG-ID-INC-03-011` | [`InternalPermissionsRestController.java`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/java/fr/ece/identity_service/account/controllers/api/InternalPermissionsRestController.java) | `DEC-KCB-08` publie les permissions en attribut Keycloak pour claim JWT ; tension avec `ASP-ID-INC-03-011` | `INVESTIGATE` (`OPEN-DEC-02`) |
+| `ASP-ID-INC-05-008` | [`SecurityConfig.java#L62-L70`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/java/fr/ece/identity_service/configs/security/SecurityConfig.java#L62-L70) | `/actuator/metrics` et `/actuator/prometheus` accessibles à tout JWT valide (`authenticated()`) sans restriction technique dédiée | `EXTEND` |
+| `ASP-ID-INC-07-016` / `RG-ID-INC-07-013` | [`UserIdentityCreateRequest.java#L27`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/java/fr/ece/identity_service/identity/dtos/request/UserIdentityCreateRequest.java#L27) & [`UserIdentityServiceProvider.java#L66-L67`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/java/fr/ece/identity_service/identity/services/providers/UserIdentityServiceProvider.java#L66-L67) | `UserIdentityCreateRequest` expose `AccountType accountType` qui est persisté tel quel à la création | `FIX` |
+| `ASP-ID-INC-13-013` | [`EmailChangeServiceProvider.java#L78`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/java/fr/ece/identity_service/account/services/providers/EmailChangeServiceProvider.java#L78) | `idempotencyKey` généré aléatoirement (`UUID.randomUUID()`) à chaque appel → aucune déduplication idempotente réelle | `FIX` |
+| `SOC-TECH-003` (maintenance) | [`SecurityConfig.java#L143-L154`](file:///d:/ECE/FGP/Aspen/identity-service/src/main/java/fr/ece/identity_service/configs/security/SecurityConfig.java#L143-L154) | Usage de `org.springframework.web.client.RestTemplate` (déprécié en Boot 4.2.0 / Spring 7, warnings à la compilation) | `EXTEND` (migrer vers `RestClient`) |
+
+---
+
+## 3. Ce qui est conforme et doit être strictement préservé (`PRESERVE`)
+
+- **Socle identités & contacts** : UUID ASPEN immuable (`user_identity`), normalisation email (`strip + lower`), `user_contact` sans duplication téléphone (`DEC-OPEN-07`).
+- **Orchestration 3 étapes sans appel réseau en transaction SQL (`DEC-006`)** : `AccountOperationServiceProvider`, `AccountLifecycleServiceProvider` (avec `FOR UPDATE SKIP LOCKED` sur retry).
+- **Évaluation centralisée Security fail-closed** : `AuthorizationServiceProvider`, `SecurityServiceClientProvider`, `PermissionCode` (31 codes sur 71 `@PreAuthorize`), `SelfServiceEndpoints` (`/api/v1/identities/me*`), `BearerTokenPropagationInterceptor`, `CorrelationIdFilter`, `SecurityContractOpenApiTest`.
+- **Audit métier JSONB expurgé** : `AuditServiceProvider` (`REQUIRED` / `REQUIRES_NEW`) + `AuditDataSanitizer`.
+- **Modules livrés `I7`–`I11`** : `session` (9 endpoints, `V6`), `preferences` (6 endpoints, `V7`), `professional` (33 endpoints, `V8` 10 tables), `storage` (10 endpoints, `V9`, `multipart=false`), `directory` (3 endpoints, composition batch sans N+1).

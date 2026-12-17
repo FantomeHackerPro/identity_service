@@ -198,6 +198,7 @@ class PreferencesServiceProviderTest {
         id,
         sub,
         "user@aspen.dev",
+        "user",
         null,
         true,
         "User",

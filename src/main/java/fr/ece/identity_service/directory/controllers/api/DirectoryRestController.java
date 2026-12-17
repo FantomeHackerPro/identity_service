@@ -29,10 +29,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code directory} sous {@code /api/v1/directory}
- * (`DIR-001`..`DIR-015`, PRD Nouvelles Fonctionnalités §6.3).
- */
+/** Contrôleur REST fin du module {@code directory} sous {@code /api/v1/directory}. */
 @RestController
 @RequestMapping("/api/v1/directory")
 @RequiredArgsConstructor
@@ -45,7 +42,8 @@ public class DirectoryRestController {
   private final DirectoryService directoryService;
 
   @GetMapping("/users")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'DIRECTORY_SEARCH')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).DIRECTORY_SEARCH)")
   @Operation(
       summary =
           "Recherche multi-critères paginée dans l'annuaire ASPEN selon contexte et visibilité")
@@ -102,7 +100,7 @@ public class DirectoryRestController {
 
   @GetMapping("/users/{userId}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'DIRECTORY_READ', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).DIRECTORY_READ, #userId.toString())")
   @Operation(summary = "Consulter la fiche annuaire d'un utilisateur selon la visibilité autorisée")
   public ResponseEntity<DirectoryUserProfileResponse> getUserProfile(
       @AuthenticationPrincipal Jwt jwt,
@@ -121,7 +119,7 @@ public class DirectoryRestController {
 
   @GetMapping("/users/{userId}/professional-profile")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'DIRECTORY_READ', #userId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).DIRECTORY_READ, #userId.toString())")
   @Operation(summary = "Consulter les informations professionnelles visibles d'un utilisateur")
   public ResponseEntity<DirectoryProfessionalProfileResponse> getUserProfessionalProfile(
       @AuthenticationPrincipal Jwt jwt,

@@ -1,6 +1,6 @@
 package fr.ece.identity_service.enums;
 
-/** État de vérification d'une certification (`PRO-006`, `PRO-013`, `PRO-017`, `DEC-PRO-01`). */
+/** État de vérification d'une certification. */
 public enum VerificationStatus {
   DECLARED,
   PENDING_VERIFICATION,

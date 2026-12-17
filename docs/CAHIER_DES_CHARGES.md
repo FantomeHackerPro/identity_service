@@ -186,7 +186,7 @@ flowchart LR
     PM["Project Management Service\n(Contrat ProjectMembershipService)"]
     NOTIF["Notification Service\n(Contrat NotificationPreferenceService)"]
     ID["ASPEN Identity Service\n(Spring Boot 4.2 · /api/v1)"]
-    DB[("PostgreSQL 16\nidentity_db (Flyway V1–V9)")]
+    DB[("PostgreSQL 16\nidentity_db (Flyway V1–V11)")]
     OBS["Prometheus / Actuator\n(/actuator/{health,prometheus})"]
 
     Client -- "Bearer JWT + REST/JSON" --> ID
@@ -222,7 +222,7 @@ Pour garantir la cohérence entre PostgreSQL et Keycloak sans 2PC :
 | **Framework** | `spring-boot-starter-parent` | `4.2.0` | Socle applicatif, DI, profils (`local`, `test`, `prod`). |
 | **Web REST & Validation** | `spring-boot-starter-webmvc`, `spring-boot-starter-validation` | `4.2.0` | API REST `/api/v1`, validation Jakarta (`@Valid`). |
 | **Sécurité** | `spring-boot-starter-security`, `spring-boot-starter-oauth2-resource-server` | `4.2.0` | Resource Server JWT Keycloak, `@PreAuthorize`, filtres JSON 401/403. |
-| **Persistance & Migrations** | `spring-boot-starter-data-jpa`, `postgresql`, `spring-boot-starter-flyway`, `flyway-database-postgresql` | `4.2.0` / PG `16` | ORM Hibernate (`ddl-auto=validate`, `open-in-view=false`) et migrations versionnées `V1`–`V9`. |
+| **Persistance & Migrations** | `spring-boot-starter-data-jpa`, `postgresql`, `spring-boot-starter-flyway`, `flyway-database-postgresql` | `4.2.0` / PG `16` | ORM Hibernate (`ddl-auto=validate`, `open-in-view=false`) et migrations versionnées `V1`–`V11`. |
 | **Mapping & Productivité** | `mapstruct` / `mapstruct-processor`, `lombok`, `lombok-mapstruct-binding` | `1.6.3` / `1.18.48` / `0.2.0` | Mapping DTO ↔ Entité généré à la compilation. |
 | **Documentation API** | `springdoc-openapi-starter-webmvc-ui` | `3.2.1` | Spécification OpenAPI `/api-docs` et Swagger UI. |
 | **Observabilité** | `spring-boot-starter-actuator`, `micrometer-registry-prometheus` | `4.2.0` | Health probes, métriques JVM/HikariCP/métier `aspen.*`, `/actuator/prometheus`. |

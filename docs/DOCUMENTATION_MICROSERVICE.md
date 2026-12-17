@@ -1,8 +1,8 @@
 # Documentation Technique Complète — ASPEN Identity Service
 
 > **Package racine** : `fr.ece.identity_service` (`com.aspen:identity-service:0.1.0-SNAPSHOT`)  
-> **Stack principale** : Java 25 · Spring Boot 4.2.0 · PostgreSQL · Flyway (`V1`–`V9`) · Spring Security OAuth2 Resource Server · MapStruct 1.6.3 · Springdoc OpenAPI 3.2.1 · Micrometer / Actuator  
-> **Statut** : Incréments `I0` → `I11` terminés (`106/106` tests automatisés verts via `.\mvnw.cmd spotless:apply verify`, couverture JaCoCo `79,9 %` lignes / `54,0 %` branches sur `173` classes). Socle + 5 modules fonctionnels livrés.
+> **Stack principale** : Java 25 · Spring Boot 4.2.0 · PostgreSQL · Flyway (`V1`–`V10`) · Spring Security OAuth2 Resource Server · MapStruct 1.6.3 · Springdoc OpenAPI 3.2.1 · Micrometer / Actuator  
+> **Statut** : Socle et 5 modules fonctionnels livrés (`106/106` tests automatisés verts via `.\mvnw.cmd spotless:apply verify`, couverture JaCoCo `79,9 %` lignes / `54,0 %` branches sur `173` classes).
 
 ---
 
@@ -26,11 +26,11 @@ flowchart LR
   integration_notif["integration/notification (NotificationPreferenceService)"]
   integration_obj["integration/objectstorage (ObjectStorageService)"]
   account["account (Orchestration création, email, cycle de vie, reprise)"]
-  session["session (I7 : UserSession, SessionEvent, polling/réconciliation)"]
-  preferences["preferences (I8 : UserPreferences, UserFieldVisibility)"]
-  professional["professional (I9 : Profil pro, 10 tables, catalogues)"]
-  storage["storage (I10 : ProfileFile, URLs pré-signées, justificatifs)"]
-  directory["directory (I11 : Annuaire, recherche multi-critères, visibilité)"]
+  session["session (UserSession, SessionEvent, polling/réconciliation)"]
+  preferences["preferences (UserPreferences, UserFieldVisibility)"]
+  professional["professional (Profil pro, 10 tables, catalogues)"]
+  storage["storage (ProfileFile, URLs pré-signées, justificatifs)"]
+  directory["directory (Annuaire, recherche multi-critères, visibilité)"]
 
   audit --> configs
   audit --> enums
@@ -200,7 +200,7 @@ sequenceDiagram
    - Sur toutes les routes authentifiées sauf exactement `GET/PATCH /api/v1/identities/me`, il appelle `ActiveAccountChecker.isAccountBlocked(sub)` implémenté par `UserIdentityServiceProvider.isAccountBlockedBySubject(sub)` (`findByKeycloakUserId(sub)`).
      - Si le compte local existe et que `status != AccountStatus.ACTIVE` (`PENDING_VERIFICATION`, `SUSPENDED`, `DISABLED`, `DELETED`, `ANONYMIZED`), la requête est immédiatement bloquée par `RestAccessDeniedHandler` en **`403 PERMISSION_DENIED`**.
      - *Cas particulier d'un jeton technique / admin sans ligne locale dans `user_identity`* : `findByKeycloakUserId` retourne `Optional.empty()` → `isAccountBlocked` retourne `false`, permettant aux comptes de service ou administrateurs centraux d'appeler les endpoints admin si `SecurityDecisionService` les autorise.
-   - Sur `/api/v1/identities/me` (contourné par `ActiveAccountFilter` car le chemin exact correspond à `ME_PATH`), c'est **`UserIdentityServiceProvider.findActiveBySubjectOrThrow(sub)`** qui impose `status == AccountStatus.ACTIVE` (sinon **`403 PERMISSION_DENIED`**) et l'existence locale (sinon **`404 IDENTITY_NOT_FOUND`**). Un compte non `ACTIVE` est donc bloqué partout conformément à `DEC-CONF-08`.
+   - Sur `/api/v1/identities/me` (contourné par `ActiveAccountFilter` car le chemin exact correspond à `ME_PATH`), c'est **`UserIdentityServiceProvider.findActiveBySubjectOrThrow(sub)`** qui impose `status == AccountStatus.ACTIVE` (sinon **`403 PERMISSION_DENIED`**) et l'existence locale (sinon **`404 IDENTITY_NOT_FOUND`**). Un compte non `ACTIVE` est donc bloqué partout.
 4. **Résolution d'identité vs Contrôle RBAC (`@PreAuthorize`)** :
    - **Endpoints `/me`, `/me/contacts`, `/me/email`** : la liaison s'effectue sans appel externe supplémentaire via `jwt.getSubject() == user_identity.keycloak_user_id`.
    - **Endpoints admin / tiers** (`POST /api/v1/identities`, `GET /api/v1/identities/{id}`, `/api/v1/admin/**`, confirmation email) : `@EnableMethodSecurity` exécute `@PreAuthorize("@securityDecisionService.hasPermission(...)")` vers **Security Service** en stratégie **fail-closed** (`403` sur refus, `503 DEPENDENCY_UNAVAILABLE` sur panne réseau/5xx).
@@ -245,15 +245,15 @@ sequenceDiagram
 | `AuditActorType` | `USER`, `SERVICE`, `SYSTEM` | Nature de l'acteur dans `audit_entry`. |
 | `AuditResult` | `SUCCESS`, `FAILURE` | Issue de l'action auditée. |
 | `VisibilityLevel` | `PRIVATE`, `ORGANIZATION`, `PROJECT` | Niveau de visibilité (`user_field_visibility` et éléments `professional`). |
-| `VisibilityFieldKey` | `PROFILE_OVERALL`, `DISPLAY_NAME`, `EMAIL`, `PHONE_NUMBER`, `CONTACTS`, `BIO`, `JOB_TITLE`, `AVATAR`, `SKILLS`, `CERTIFICATIONS`, `LANGUAGES`, `EXPERIENCES`, `EDUCATIONS`, `LINKS`, `AVAILABILITY`, `CITY`, `COUNTRY` | Clés de champs/sections extensibles pour `preferences` (`I8`) et `directory` (`I11`). |
-| `NotificationCategory` | `SECURITY_ALERTS` *(obligatoire)*, `ACCOUNT_ACTIVITY`, `PRODUCT_UPDATES`, `DIRECTORY_DIGEST` | Catégories de notification (`PRE-002`, `PRE-011`). |
-| `NotificationChannel` | `EMAIL`, `IN_APP` | Canaux de notification (`PRE-002`). |
-| `SkillLevel` | `BEGINNER`, `INTERMEDIATE`, `ADVANCED`, `EXPERT` | Échelle de maîtrise des compétences (`PRO-003`). |
-| `LanguageProficiency` | `A1`, `A2`, `B1`, `B2`, `C1`, `C2`, `NATIVE` | Échelle CECRL des langues (`PRO-008`). |
-| `VerificationStatus` | `DECLARED`, `PENDING_VERIFICATION`, `VERIFIED`, `REJECTED`, `EXPIRED` | Cycle de vérification des certifications (`PRO-006`, `PRO-017`). |
-| `EducationStatus` | `COMPLETED`, `IN_PROGRESS`, `INCOMPLETE` | État d'une formation (`PRO-007`). |
-| `AvailabilityStatus` | `AVAILABLE`, `PARTIALLY_AVAILABLE`, `BUSY`, `UNAVAILABLE` | Disponibilité professionnelle (`PRO-011`). |
-| `ProfessionalLinkType` | `WEBSITE`, `LINKEDIN`, `GITHUB`, `PORTFOLIO`, `OTHER` | Type de lien externe (`PRO-009`). |
+| `VisibilityFieldKey` | `PROFILE_OVERALL`, `DISPLAY_NAME`, `EMAIL`, `PHONE_NUMBER`, `CONTACTS`, `BIO`, `JOB_TITLE`, `AVATAR`, `SKILLS`, `CERTIFICATIONS`, `LANGUAGES`, `EXPERIENCES`, `EDUCATIONS`, `LINKS`, `AVAILABILITY`, `CITY`, `COUNTRY` | Clés de champs/sections extensibles pour `preferences` et `directory`. |
+| `NotificationCategory` | `SECURITY_ALERTS` *(obligatoire)*, `ACCOUNT_ACTIVITY`, `PRODUCT_UPDATES`, `DIRECTORY_DIGEST` | Catégories de notification. |
+| `NotificationChannel` | `EMAIL`, `IN_APP` | Canaux de notification. |
+| `SkillLevel` | `BEGINNER`, `INTERMEDIATE`, `ADVANCED`, `EXPERT` | Échelle de maîtrise des compétences. |
+| `LanguageProficiency` | `A1`, `A2`, `B1`, `B2`, `C1`, `C2`, `NATIVE` | Échelle CECRL des langues. |
+| `VerificationStatus` | `DECLARED`, `PENDING_VERIFICATION`, `VERIFIED`, `REJECTED`, `EXPIRED` | Cycle de vérification des certifications. |
+| `EducationStatus` | `COMPLETED`, `IN_PROGRESS`, `INCOMPLETE` | État d'une formation. |
+| `AvailabilityStatus` | `AVAILABLE`, `PARTIALLY_AVAILABLE`, `BUSY`, `UNAVAILABLE` | Disponibilité professionnelle. |
+| `ProfessionalLinkType` | `WEBSITE`, `LINKEDIN`, `GITHUB`, `PORTFOLIO`, `OTHER` | Type de lien externe. |
 | *(Module `session`)* | `SessionStatus`, `SessionEventType`, `SessionEventResult`, `SessionEventSource` | États et événements de projection Keycloak (`V6`). |
 
 ---
@@ -339,7 +339,7 @@ sequenceDiagram
 | `executeLifecycleOperationRetry(claimed, actor, correlationId)` | Hors transaction SQL, rejoue l'appel Keycloak correspondant (`setUserEnabled(true/false)`, `revokeSessions`) ; en échec, passe l'opération à `FAILED` + audit `REQUIRES_NEW` (`OPERATION_RETRY`) ; en succès, applique la transition locale manquante si `targetStatus != identity.status()`, historise dans `AccountLifecycleHistory`, passe l'opération à `COMPLETED` et audite le succès. |
 | `handleIdempotentReplay(existing, requestHash, actor, correlationId)` | Vérifie la concordance du `requestHash` SHA-256 (`409` si différent), retourne le résultat existant si `COMPLETED`, bloque si `PROCESSING` ou non rejouable, ou relance le step Keycloak si récupérable et sous `maxAttempts`. |
 | `executeKeycloakLinkStep(operationId, identityId, actor, correlationId, auditAction)` | Passe l'opération en `PROCESSING` en tx courte ; si `keycloakUserId` est déjà lié localement, finalise via `completeOperationInShortTx` ; sinon exécute `resolveOrCreateKeycloakUser` + `sendVerifyEmail` hors transaction ; gère séparément les erreurs Keycloak (`KeycloakOperationException`), métier (`ApiException`) et de persistance post-Keycloak (`LOCAL_PERSISTENCE_ERROR` récupérable) avec marquage `FAILED` + `auditService.recordFailure` + métrique. |
-| `resolveOrCreateKeycloakUser(identity)` | Recherche d'abord dans Keycloak par `aspenIdentityId` (anti-doublon `DEC-OPEN-02`), crée sinon l'utilisateur, et en cas de `409` Keycloak vérifie par email si l'entrée porte le même `aspenIdentityId` avant de réconcilier ou lever `409 EMAIL_ALREADY_EXISTS`. |
+| `resolveOrCreateKeycloakUser(identity)` | Recherche d'abord dans Keycloak par `aspenIdentityId` (anti-doublon), crée sinon l'utilisateur, et en cas de `409` Keycloak vérifie par email si l'entrée porte le même `aspenIdentityId` avant de réconcilier ou lever `409 EMAIL_ALREADY_EXISTS`. |
 | `completeOperationInShortTx(...)` | Transaction courte liant `keycloakUserId`, clôturant `AccountOperation` à `COMPLETED`, enregistrant l'audit de succès et incrémentant `aspen.identity.creations{outcome=success}`. |
 | `markOperationFailed(...)` / `markOperationFailedSafely(...)` | Marque l'opération `FAILED` avec `lastErrorCode`, message tronqué à `500` car. et `nextRetryAt` backoff si erreur transitoire sous `maxAttempts`. |
 | `computeNextRetryAt`, `parseSort`, `resolveIdempotencyKey`, `computeRequestHash`, `truncate` | Calcul exponentiel `initialInterval * multiplier^(attempt-1)`, validation de tri, résolution d'idempotence (`<= 150` car.) et hash SHA-256 du payload. |
@@ -350,7 +350,7 @@ sequenceDiagram
 | `suspend(identityId, reason, idempotencyKey, actor, correlationId)` | Exige un motif non vide (`400 VALIDATION_ERROR`) et déclenche `executeTransition(..., SUSPENDED, DISABLE_KEYCLOAK, ...)`. |
 | `reactivate(identityId, reason, idempotencyKey, actor, correlationId)` | Motif par défaut `"Administrative reactivation"`, déclenche `executeTransition(..., ACTIVE, ENABLE_KEYCLOAK, ...)`. |
 | `disable(identityId, reason, idempotencyKey, actor, correlationId)` | Motif par défaut `"Administrative disablement"`, déclenche `executeTransition(..., DISABLED, DISABLE_KEYCLOAK, ...)`. |
-| `softDelete(identityId, reason, idempotencyKey, actor, correlationId)` | Mode SAFE DELETE (`DEC-CONF-07`) sans suppression SQL : déclenche `executeTransition(..., DELETED, DISABLE_KEYCLOAK, ...)`. |
+| `softDelete(identityId, reason, idempotencyKey, actor, correlationId)` | Mode SAFE DELETE sans suppression SQL : déclenche `executeTransition(..., DELETED, DISABLE_KEYCLOAK, ...)`. |
 | `executeTransition(...)` | Vérifie l'idempotence (`Idempotency-Key` + `requestHash`), valide la transition (`validateTransition`), crée `AccountOperation` (`PROCESSING`, `targetStatus`) en tx courte, appelle Keycloak hors tx (`setUserEnabled(true)` ou `setUserEnabled(false)` + `revokeSessions`), puis applique en tx courte la transition `user_identity`, l'historique `AccountLifecycleHistory`, la clôture `COMPLETED` de l'opération et l'audit `SUCCESS`/`FAILURE` + métrique `aspen.identity.lifecycle.transitions`. |
 | `validateTransition(current, targetStatus, now)` | Applique la matrice stricte d'états : interdit tout changement depuis `ANONYMIZED` ou vers le même état ; autorise `SUSPENDED` depuis `ACTIVE`, `DISABLED` depuis `{PENDING_VERIFICATION, ACTIVE, SUSPENDED}`, `DELETED` depuis `{PENDING_VERIFICATION, ACTIVE, SUSPENDED, DISABLED}`, et `ACTIVE` depuis `{SUSPENDED, DISABLED}` ou `DELETED` uniquement dans la période de grâce `accountProperties.deletionGracePeriod()` (`P30D`). |
 | `markOperationFailed(...)` | Passe l'opération à `FAILED` avec `nextRetryAt` si transitoire. |
@@ -369,7 +369,7 @@ sequenceDiagram
 | `markOperationFailed(operationId, ex)` | Enregistre l'échec Keycloak sur l'`AccountOperation` avec `nextRetryAt` si transitoire. |
 
 ### 5.3 Contrôleurs `account`
-- **`AccountOperationRestController`** (`/api/v1/identities`) : `create` (`POST`, `USER_CREATE`), `confirmEmailVerification` (`POST /{id}/email-verification/confirmation`, `USER_ENABLE`), `initiateMyEmailChange` (`PATCH /me/email`), `confirmMyEmailChange` (`POST /me/email/confirmation`).
+- **`AccountOperationRestController`** (`/api/v1/identities`) : `create` (`POST`, `USER_CREATE`), `confirmEmailVerification` (`POST /{id}/email-verification/confirmation`, `USER_ENABLE`), `resendActivation` (`POST /{id}/activation/resend`, `USER_ENABLE`), `initiateMyEmailChange` (`PATCH /me/email`), `confirmMyEmailChange` (`POST /me/email/confirmation`).
 - **`AccountLifecycleRestController`** (`/api/v1/admin/identities`) : `suspend` (`POST /{id}/suspension`, `USER_SUSPEND`), `reactivate` (`POST /{id}/reactivation`, `USER_ENABLE`), `disable` (`POST /{id}/disable`, `USER_DISABLE`), `softDelete` (`DELETE /{id}`, `USER_DELETE`).
 - **`AdminAccountOperationRestController`** (`/api/v1/admin/account-operations`) : `listOperations` (`GET`, `ACCOUNT_OPERATION_READ`), `retryOperation` (`POST /{id}/retry`, `ACCOUNT_OPERATION_RETRY`).
 
@@ -390,12 +390,13 @@ sequenceDiagram
 | `findByEmail(normalizedEmail)` | `GET .../users?email={email}&exact=true` avec filtrage insensible à la casse. |
 | `findById(keycloakUserId)` | `GET .../users/{id}` retournant `Optional.empty()` sur `KEYCLOAK_NOT_FOUND` (`404`). |
 | `sendVerifyEmail(keycloakUserId)` | `PUT .../users/{id}/send-verify-email`. |
+| `executeActionsEmail(keycloakUserId, actions, lifespanSeconds)` | `PUT .../users/{id}/execute-actions-email?lifespan={lifespan}` — envoie un email déclenchant les actions requises (ex. `["VERIFY_EMAIL","UPDATE_PASSWORD"]`) avec une durée de validité du lien bornée (`lifespan`). |
 | `initiateEmailChange(keycloakUserId, newEmail)` | `PUT .../users/{id}` mettant à jour `username`/`email`, `emailVerified=false`, `requiredActions=["VERIFY_EMAIL"]`, suivi de `sendVerifyEmail`. |
 | `setUserEnabled(keycloakUserId, enabled)` | `PUT .../users/{id}` mettant à jour `{"enabled": ...}`. |
 | `revokeSessions(keycloakUserId)` | `POST .../users/{id}/logout`. |
-| `listUserSessions(keycloakUserId)` | `GET .../users/{id}/sessions` — liste les sessions actives d'un utilisateur (pour projection et réconciliation `I7`). |
-| `revokeSession(keycloakSessionId)` | `DELETE .../sessions/{session}` — révoque une session individuelle côté Keycloak (`I7`, `DEC-SES-02`). |
-| `listUserEvents(userId, dateFrom, first, max)` | `GET .../events` — interroge le journal d'événements Keycloak Admin API (`I7`, `DEC-SES-01`). |
+| `listUserSessions(keycloakUserId)` | `GET .../users/{id}/sessions` — liste les sessions actives d'un utilisateur (pour projection et réconciliation). |
+| `revokeSession(keycloakSessionId)` | `DELETE .../sessions/{session}` — révoque une session individuelle côté Keycloak. |
+| `listUserEvents(userId, dateFrom, first, max)` | `GET .../events` — interroge le journal d'événements Keycloak Admin API. |
 | `executeWithAdminToken(operation, call)` | Exécute `call` avec le token admin courant ; sur HTTP `401`, force un unique renouvellement de token et retente ; mesure la latence via `recordTimedCall`. |
 | `recordTimedCall(operation, supplier)` | Enregistre un `Timer` Micrometer `aspen.keycloak.calls` tagué `operation` et `outcome` (`success` / `failure`). |
 | `getAdminAccessToken(forceRefresh)` | Cache thread-safe (`volatile CachedToken` + `ReentrantLock` double-checked locking) avec marge de sécurité de `30 s` avant expiration ; authentification `client_credentials` sans jamais journaliser `client_secret` ni `access_token`. |
@@ -434,21 +435,22 @@ sequenceDiagram
 
 ### 8.2 `integration/project` (`ProjectMembershipService` & `ProjectMembershipServiceProvider`)
 - **`ProjectMembershipService.ensureOrganizationMembership(identityId, organizationId)`** : interface contractuelle conservée pour la validation future à la création.
-- **`ProjectMembershipService.verifyContextMembership(subject, organizationId, projectId, targetIdentityId)`** : appelle `POST /api/v1/memberships/verify` sur Project Management Service via `RestClientSupport` (HTTP/1.1, timeouts configurés, retries bornés sur `429`/`5xx`/erreurs réseau, timer Micrometer `aspen.project.calls`). Stratégie **fail-closed** (`503 DEPENDENCY_UNAVAILABLE` si PM Service est indisponible ou répond `null`). Retourne `ContextMembershipVerifyResponse(member, memberIdentityIds, sharedOrganization, sharedProject)` (`I11`, `DIR-009`).
+- **`ProjectMembershipService.verifyContextMembership(subject, organizationId, projectId, targetIdentityId)`** : appelle `POST /api/v1/memberships/verify` sur Project Management Service via `RestClientSupport` (HTTP/1.1, timeouts configurés, retries bornés sur `429`/`5xx`/erreurs réseau, timer Micrometer `aspen.project.calls`). Stratégie **fail-closed** (`503 DEPENDENCY_UNAVAILABLE` si PM Service est indisponible ou répond `null`). Retourne `ContextMembershipVerifyResponse(member, memberIdentityIds, sharedOrganization, sharedProject)`.
 
 ### 8.3 `integration/notification` (`NotificationPreferenceService` & `NotificationPreferenceServiceProvider`)
 - **`NotificationSyncStatus`** : `SYNCED`, `SKIPPED_DISABLED`.
 - **`NotificationPreferenceSyncRequest`** : `(userId, preferredLocale, notificationSettings)`.
-- **`NotificationPreferenceServiceProvider`** : appelle `PUT /api/v1/notification-preferences/{userId}` via `RestClientSupport` (HTTP/1.1, timeouts configurés, retries sur `429`/`5xx`/erreurs réseau, timer `aspen.notification.preferences.sync`). Lorsque `aspen.integrations.notification-service.sync-enabled=false` (défaut), retourne `SKIPPED_DISABLED` sans appel réseau bloquant (`DEC-PRE-01`, `C6`).
+- **`NotificationPreferenceServiceProvider`** : appelle `PUT /api/v1/notification-preferences/{userId}` via `RestClientSupport` (HTTP/1.1, timeouts configurés, retries sur `429`/`5xx`/erreurs réseau, timer `aspen.notification.preferences.sync`). Lorsque `aspen.integrations.notification-service.sync-enabled=false` (défaut), retourne `SKIPPED_DISABLED` sans appel réseau bloquant.
 
 ---
 
-## 9. Catalogue des Endpoints REST (`/api/v1` — 78 endpoints)
+## 9. Catalogue des Endpoints REST (`/api/v1` — 80 endpoints)
 
 | Méthode & Chemin | Contrôleur | Autorisation | Rôle |
 |---|---|---|---|
-| `POST /api/v1/identities` | `AccountOperationRestController` | `USER_CREATE` | Création identité (`PENDING_VERIFICATION`) + compte Keycloak (`Idempotency-Key` supportée). |
+| `POST /api/v1/identities` | `AccountOperationRestController` | `USER_CREATE` | Création identité (`PENDING_VERIFICATION`) + compte Keycloak (`Idempotency-Key` supportée) ; si l'email est déjà rattaché à une identité encore `PENDING_VERIFICATION`, renvoie le lien d'activation à l'identité existante sans créer de doublon (`201`). |
 | `POST /api/v1/identities/{id}/email-verification/confirmation` | `AccountOperationRestController` | `USER_ENABLE` | Vérifie `emailVerified == true` dans Keycloak et active (`ACTIVE`). |
+| `POST /api/v1/identities/{id}/activation/resend` | `AccountOperationRestController` | `USER_ENABLE` | Renvoie le lien d'activation (`VERIFY_EMAIL`+`UPDATE_PASSWORD`, validité `12h`) d'une identité encore `PENDING_VERIFICATION`, avec anti-abus (`activationResendCooldown`). |
 | `GET /api/v1/identities/me` | `UserIdentityRestController` | JWT + compte `ACTIVE` | Consulte le profil ASPEN résolu depuis le claim `sub`. |
 | `PATCH /api/v1/identities/me` | `UserIdentityRestController` | JWT + compte `ACTIVE` | Modifie `firstName`, `lastName`, `phoneNumber`. |
 | `PATCH /api/v1/identities/me/email` | `AccountOperationRestController` | JWT + compte `ACTIVE` | Initie le changement d'email dans Keycloak (`pendingEmail` sans écraser `email`). |
@@ -464,28 +466,28 @@ sequenceDiagram
 | `DELETE /api/v1/admin/identities/{id}` | `AccountLifecycleRestController` | `USER_DELETE` | Suppression logique SAFE DELETE (`DELETED` + `deleted_at`) sans effacement SQL. |
 | `GET /api/v1/admin/account-operations` | `AdminAccountOperationRestController` | `ACCOUNT_OPERATION_READ` | Liste/filtre les opérations (`status`, `operationType`, `from`, `to`). |
 | `POST /api/v1/admin/account-operations/{id}/retry` | `AdminAccountOperationRestController` | `ACCOUNT_OPERATION_RETRY` | Relance verrouillée (`FOR UPDATE SKIP LOCKED`) d'une opération récupérable. |
-| `GET /api/v1/sessions/me` & `/me/current` & `/me/history` | `SessionRestController` | `SESSION_READ_OWN` / `SESSION_HISTORY_READ_OWN` | Liste sessions actives, session courante (`sid`) et historique paginé (`I7`). |
+| `GET /api/v1/sessions/me` & `/me/current` & `/me/history` | `SessionRestController` | `SESSION_READ_OWN` / `SESSION_HISTORY_READ_OWN` | Liste sessions actives, session courante (`sid`) et historique paginé. |
 | `DELETE /api/v1/sessions/me/{sessionId}` & `/me/others` | `SessionRestController` | `SESSION_REVOKE_OWN` | Révoque une session propre ou toutes sauf la session courante (`sid`) après confirmation Keycloak. |
 | `GET/DELETE /api/v1/sessions/users/{userId}*` *(4 routes)* | `SessionRestController` | `SESSION_READ_USER` / `SESSION_HISTORY_READ_USER` / `SESSION_REVOKE_USER` / `SESSION_REVOKE_ALL_USER` | Consultation et révocation administratives auditées des sessions d'un tiers. |
-| `GET/PATCH /api/v1/preferences/me` | `PreferencesRestController` | `PREFERENCES_READ_OWN` / `PREFERENCES_WRITE_OWN` | Langue et préférences de notification avec blocage sécurité obligatoire (`I8`). |
+| `GET/PATCH /api/v1/preferences/me` | `PreferencesRestController` | `PREFERENCES_READ_OWN` / `PREFERENCES_WRITE_OWN` | Langue et préférences de notification avec blocage sécurité obligatoire. |
 | `GET/PUT/PATCH /api/v1/preferences/me/visibility*` | `PreferencesRestController` | `PREFERENCES_READ_OWN` / `PREFERENCES_WRITE_OWN` | Consultation et édition des règles de visibilité (défaut `PRIVATE`). |
 | `GET /api/v1/preferences/users/{userId}` | `PreferencesRestController` | `PREFERENCES_READ_USER` | Consultation administrative auditée des préférences et de la visibilité d'un tiers. |
-| `GET/PUT/PATCH /api/v1/professional/me` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` / `PROFESSIONAL_WRITE_OWN` | Profil professionnel général (`I9`). |
+| `GET/PUT/PATCH /api/v1/professional/me` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` / `PROFESSIONAL_WRITE_OWN` | Profil professionnel général. |
 | `GET /api/v1/professional/catalog/{skills,languages}` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` | Catalogues seedés de compétences et langues. |
 | `GET/POST/PATCH/DELETE /api/v1/professional/me/{skills,experiences,certifications,educations,languages,links}*` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` / `PROFESSIONAL_WRITE_OWN` | Gestion complète, archivage et suppression logique des éléments professionnels. |
 | `GET/PUT /api/v1/professional/me/availability` & `/availability/history` | `ProfessionalRestController` | `PROFESSIONAL_READ_OWN` / `PROFESSIONAL_WRITE_OWN` | Déclaration et historique append-oriented de disponibilité. |
 | `POST /api/v1/professional/users/{userId}/certifications/{certificationId}/verification` | `ProfessionalRestController` | `CERTIFICATION_VERIFY` | Vérification administrative d'une certification avec trace d'audit. |
-| `POST /api/v1/profile-files/uploads` & `/{fileId}/complete` | `ProfileFileRestController` | `STORAGE_WRITE_OWN` | Initialisation idempotente (URL pré-signée) et finalisation vérifiée (`AVAILABLE`) (`I10`). |
-| `GET /api/v1/profile-files/me`, `/{fileId}`, `/{fileId}/download` | `ProfileFileRestController` | `STORAGE_READ_OWN` | Liste paginée, consultation métadonnées (sans `objectKey`) et téléchargement temporaire (`I10`). |
-| `DELETE /api/v1/profile-files/{fileId}` & `POST /{fileId}/certifications/{certificationId}` | `ProfileFileRestController` | `STORAGE_DELETE_OWN` / `STORAGE_WRITE_OWN` | Suppression Object Storage + logique, ou rattachement à une certification (`I10`). |
-| `GET/DELETE /api/v1/profile-files/users/{userId}*` *(3 routes)* | `ProfileFileRestController` | `STORAGE_READ_USER` / `STORAGE_DELETE_USER` | Administration et téléchargement audités des fichiers d'un tiers (`I10`). |
-| `GET /api/v1/directory/users` | `DirectoryRestController` | `DIRECTORY_SEARCH` (+ `DIRECTORY_SEARCH_BY_EMAIL` / `DIRECTORY_ADMIN_SEARCH` selon filtres) | Recherche multi-critères bornée, filtrée par visibilité et contexte PM (`I11`). |
-| `GET /api/v1/directory/users/{userId}` | `DirectoryRestController` | `DIRECTORY_READ` | Consultation détaillée d'un profil annuaire filtré par visibilité et contexte PM (`I11`). |
-| `GET /api/v1/directory/users/{userId}/professional-profile` | `DirectoryRestController` | `DIRECTORY_READ` | Consultation du profil professionnel filtré par visibilité et contexte PM (`I11`). |
+| `POST /api/v1/profile-files/uploads` & `/{fileId}/complete` | `ProfileFileRestController` | `STORAGE_WRITE_OWN` | Initialisation idempotente (URL pré-signée) et finalisation vérifiée (`AVAILABLE`). |
+| `GET /api/v1/profile-files/me`, `/{fileId}`, `/{fileId}/download` | `ProfileFileRestController` | `STORAGE_READ_OWN` | Liste paginée, consultation métadonnées (sans `objectKey`) et téléchargement temporaire. |
+| `DELETE /api/v1/profile-files/{fileId}` & `POST /{fileId}/certifications/{certificationId}` | `ProfileFileRestController` | `STORAGE_DELETE_OWN` / `STORAGE_WRITE_OWN` | Suppression Object Storage + logique, ou rattachement à une certification. |
+| `GET/DELETE /api/v1/profile-files/users/{userId}*` *(3 routes)* | `ProfileFileRestController` | `STORAGE_READ_USER` / `STORAGE_DELETE_USER` | Administration et téléchargement audités des fichiers d'un tiers. |
+| `GET /api/v1/directory/users` | `DirectoryRestController` | `DIRECTORY_SEARCH` (+ `DIRECTORY_SEARCH_BY_EMAIL` / `DIRECTORY_ADMIN_SEARCH` selon filtres) | Recherche multi-critères bornée, filtrée par visibilité et contexte PM. |
+| `GET /api/v1/directory/users/{userId}` | `DirectoryRestController` | `DIRECTORY_READ` | Consultation détaillée d'un profil annuaire filtré par visibilité et contexte PM. |
+| `GET /api/v1/directory/users/{userId}/professional-profile` | `DirectoryRestController` | `DIRECTORY_READ` | Consultation du profil professionnel filtré par visibilité et contexte PM. |
 
 ---
 
-## 10. Schéma PostgreSQL & Migrations Flyway (`V1` → `V9`)
+## 10. Schéma PostgreSQL & Migrations Flyway (`V1` → `V10`)
 
 | Migration | Contenu SQL |
 |---|---|
@@ -498,28 +500,29 @@ sequenceDiagram
 | `V7__create_preferences_tables.sql` | Tables `user_preferences` (`user_identity_id` unique, `notification_settings JSONB`) et `user_field_visibility` (`UNIQUE (user_identity_id, field_key)`, `visibility CHECK`). |
 | `V8__create_professional_tables.sql` | 10 tables du module `professional` (`user_professional_profile`, `skill`, `user_skill`, `user_professional_experience` avec `is_current_role`, `certification`, `user_education`, `language`, `user_language`, `user_availability_history`, `user_professional_link`) + seed des catalogues `skill` et `language`. |
 | `V9__create_storage_tables.sql` | Table `profile_file` (`object_key` unique interne, `version` optimiste, `idempotency_key` unique, contraintes `category`/`size_bytes`/`status`/`visibility`) + ajout de `FILE_UPLOAD_INIT`/`FILE_DELETE`/`OBJECT_STORAGE` sur `account_operation`. |
+| `V10__extend_user_identity_username_and_version.sql` | Évolution `EXPAND_CONTRACT` de `user_identity` : ajout de `username` (indépendant de `email`, unique, format `^[a-z0-9][a-z0-9._-]{2,63}$` normalisé) avec backfill depuis l'email, et ajout du verrou optimiste `version BIGINT NOT NULL DEFAULT 0` (`@Version`). `V1`–`V9` inchangées. |
 
 ---
 
-## 11. Modules livrés `I7`–`I11` (`session`, `preferences`, `professional`, `storage`, `directory`)
+## 11. Modules livrés (`session`, `preferences`, `professional`, `storage`, `directory`)
 
-### 11.1 Module `session` (`I7`, `SES-001`..`020`)
+### 11.1 Module `session`
 - **`UserSession` & `SessionEvent`** : projection locale avec type `INET` (`InetAddress` + `@JdbcTypeCode(SqlTypes.INET)`), déduplication sur `external_event_id` (avec hash SHA-256 si `event.id` absent) et rétention `aspen.session.history-retention: P90D`.
 - **`SessionServiceProvider`** : implémente `SessionService` et `SessionLifecycleHook` (`onGlobalSessionsRevoked`) ; identifie la session courante via le claim JWT `sid` ; bascule les sessions actives à `UNKNOWN` en cas de panne Keycloak sans jamais conclure à `EXPIRED`/`REVOKED` ; n'annonce la révocation qu'après confirmation Keycloak et audite les actions admin.
 - **`SessionSyncServiceProvider`** : assure le polling d'événements Keycloak, la réconciliation périodique (60 min) sous verrou `pg_try_advisory_lock` hors transaction SQL, et la purge planifiée sous `pg_try_advisory_xact_lock`.
 
-### 11.2 Module `preferences` (`I8`, `PRE-001`..`014`)
+### 11.2 Module `preferences`
 - **`UserPreferences` & `UserFieldVisibility`** : création paresseuse et résolution dynamique des défauts restrictifs (`PRIVATE`, locale `fr`, `SECURITY_ALERTS` activées et non désactivables).
-- **`PreferencesServiceProvider`** : coordonne `NotificationPreferenceService` hors transaction SQL (`TransactionTemplate`), audite les modifications de préférences/visibilité et lectures admin (`PRE-014`), et expose `getEffectiveVisibilityMaps(Collection<UUID>)` en requête batch `IN (ids)` pour éviter tout N+1 en `I11 directory`.
+- **`PreferencesServiceProvider`** : coordonne `NotificationPreferenceService` hors transaction SQL (`TransactionTemplate`), audite les modifications de préférences/visibilité et lectures admin, et expose `getEffectiveVisibilityMaps(Collection<UUID>)` en requête batch `IN (ids)` pour éviter tout N+1 dans le module `directory`.
 
-### 11.3 Module `professional` (`I9`, `PRO-001`..`017`)
+### 11.3 Module `professional`
 - **10 entités & `ProfessionalMapper`** : profil général, catalogues seedés `skill`/`language` + compétences personnalisées contrôlées, expériences, certifications, formations, langues, disponibilités et liens HTTP(S).
-- **`ProfessionalServiceProvider`** : valide cohérence des dates et URLs, sépare strictement les certifications déclarées des certifications vérifiées (réinitialisation automatique vers `DECLARED` si le déclarant modifie une certification `VERIFIED`, vérification admin via `CERTIFICATION_VERIFY`), gère un historique append-oriented des disponibilités, distingue archivage (`archived=true`) et suppression logique (`deleted_at`), et expose `getProfilesBatch(Collection<UUID>)` sans N+1 ainsi que `attachProofFile` pour `I10`.
+- **`ProfessionalServiceProvider`** : valide cohérence des dates et URLs, sépare strictement les certifications déclarées des certifications vérifiées (réinitialisation automatique vers `DECLARED` si le déclarant modifie une certification `VERIFIED`, vérification admin via `CERTIFICATION_VERIFY`), gère un historique append-oriented des disponibilités, distingue archivage (`archived=true`) et suppression logique (`deleted_at`), et expose `getProfilesBatch(Collection<UUID>)` sans N+1 ainsi que `attachProofFile`.
 
-### 11.4 Module `storage` (`I10`, `STO-001`..`015`) & `integration/objectstorage`
+### 11.4 Module `storage` & `integration/objectstorage`
 - **`ObjectStorageServiceProvider`** : client REST HTTP/1.1 avec timeouts, retries bornés, fail-closed `503` et timer Micrometer `aspen.objectstorage.calls` (`createPresignedUpload`, `inspectUploadedObject`, `createPresignedDownload`, `deleteObject`).
 - **`ProfileFile` & `ProfileFileServiceProvider`** : verrou optimiste `@Version`, assainissement strict des noms de fichiers, contrôle catégorie/MIME/extension/taille via `AspenStorageProperties`, suivi compensable via `AccountOperationService` (`startExternalOperation`/`completeExternalOperation`/`failExternalOperation`), URLs pré-signées hors transaction SQL, zéro exposition d'`objectKey`, expiration des dépôts `INITIATED` dépassés, audit complet et lien unidirectionnel vers `ProfessionalService.attachProofFile`.
 
-### 11.5 Module `directory` (`I11`, `DIR-001`..`015`, aucune table SQL ajoutée)
-- **Composition multi-modules sans N+1 (`DEC-DIR-01`)** : `DirectoryServiceProvider` compose via les interfaces de service (`UserIdentityService.searchDirectoryIdentities`, `ProfessionalService.findMatchingUserIds` / `getProfilesBatch`, `PreferencesService.getEffectiveVisibilityMaps`, `ProfileFileService.getAvailableFilesBatch`) sans accès direct aux repositories des autres modules ni duplication de tables.
-- **Sécurité contextuelle, non-inférence & dégradation sûre (`DIR-009`..`015`)** : valide `q >= 3` caractères sans jokers `*`/`%` et `size <= 100` (tri déterministe `lastName,asc` + `id,asc`), contrôle `DIRECTORY_SEARCH_BY_EMAIL` et `DIRECTORY_ADMIN_SEARCH` (`includeInactive=true`), vérifie le contexte `organizationId`/`projectId` en fail-closed auprès de PM Service (`503` si indisponible, `403` si non-membre), exclut strictement les éléments `PRIVATE` des filtres (aucune fuite par inférence) et des projections DTO, se dégrade sans élargir la visibilité si `Preferences` ou `Professional` est en erreur (`DIR-015`), et trace `DIRECTORY_SEARCH_EXECUTED` / `DIRECTORY_PROFILE_VIEWED` dans `audit_entry`.
+### 11.5 Module `directory` (aucune table SQL ajoutée)
+- **Composition multi-modules sans N+1** : `DirectoryServiceProvider` compose via les interfaces de service (`UserIdentityService.searchDirectoryIdentities`, `ProfessionalService.findMatchingUserIds` / `getProfilesBatch`, `PreferencesService.getEffectiveVisibilityMaps`, `ProfileFileService.getAvailableFilesBatch`) sans accès direct aux repositories des autres modules ni duplication de tables.
+- **Sécurité contextuelle, non-inférence & dégradation sûre** : valide `q >= 3` caractères sans jokers `*`/`%` et `size <= 100` (tri déterministe `lastName,asc` + `id,asc`), contrôle `DIRECTORY_SEARCH_BY_EMAIL` et `DIRECTORY_ADMIN_SEARCH` (`includeInactive=true`), vérifie le contexte `organizationId`/`projectId` en fail-closed auprès de PM Service (`503` si indisponible, `403` si non-membre), exclut strictement les éléments `PRIVATE` des filtres (aucune fuite par inférence) et des projections DTO, se dégrade sans élargir la visibilité si `Preferences` ou `Professional` est en erreur, et trace `DIRECTORY_SEARCH_EXECUTED` / `DIRECTORY_PROFILE_VIEWED` dans `audit_entry`.

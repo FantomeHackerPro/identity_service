@@ -3,7 +3,7 @@ package fr.ece.identity_service.configs.web;
 import java.util.List;
 import org.springframework.data.domain.Page;
 
-/** Enveloppe de pagination bornée côté serveur conforme au PRD §26. */
+/** Enveloppe de pagination bornée côté serveur. */
 public record PageResponse<T>(
     List<T> content, int page, int size, long totalElements, int totalPages) {
 

@@ -1,0 +1,220 @@
+# Règles d'alerte Prometheus — ASPEN Identity Service (`WP-ID-071`, `INC-19-057`)
+#
+# Noms de métriques au format Prometheus (Micrometer : `.` → `_`, compteurs suffixés `_total`,
+# timers suffixés `_seconds`). Tags confirmés dans le code (valeurs enums bornées — `INC-19-048`).
+#
+# Endpoint source : `GET /actuator/prometheus` (protégé JWT — `401` sans token, voir
+# `ObservabilityAndOpenApiIntegrationTest`). Relai de collecte : configuration de la plateforme
+# d'exploitation (hors périmètre dépôt — pas de Kubernetes).
+#
+# Convention sévérité : warning = investigation planifiée, critical = action immédiate.
+
+groups:
+  - name: aspen-identity-sync
+    interval: 30s
+    rules:
+      # Backlog Outbox : opérations FAILED échues en attente de retry (aspen.operations.backlog,
+      # jauge AtomicReference rafraîchie à chaque passage du worker).
+      - alert: AspenOperationsBacklogHigh
+        expr: aspen_operations_backlog > 50
+        for: 10m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Backlog Outbox élevé ({ { $value }} opérations échues)"
+          description: >-
+            Des opérations account_operation FAILED échues s'accumulent : le worker Outbox
+            n'arrive pas à les traiter ou Keycloak/Security est dégradé.
+            Voir runbook « Backlog Outbox ».
+
+      - alert: AspenOperationsBacklogCritical
+        expr: aspen_operations_backlog > 200
+        for: 5m
+        labels:
+          severity: critical
+          service: identity-service
+        annotations:
+          summary: "Backlog Outbox critique ({ { $value }} opérations échues)"
+          description: >-
+            File Outbox saturée — risque de dérive Identity↔Keycloak. Envisager pause des
+            écritures ou escalade exploitation.
+
+      # Backlog Inbox : événements Keycloak reçus non traités (aspen.session.inbox.backlog).
+      - alert: AspenInboxBacklogHigh
+        expr: aspen_session_inbox_backlog > 100
+        for: 10m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Backlog Inbox élevé ({ { $value }} événements)"
+          description: >-
+            Les événements Keycloak (sessions, federation) s'accumulent : worker Inbox ou
+            dépendance Keycloak dégradée. Voir runbook « Backlog Inbox ».
+
+      # Échecs du worker Outbox (aspen.account.operations.worker{operation_type,outcome}).
+      - alert: AspenOutboxWorkerFailures
+        expr: >-
+          sum by (operation_type) (
+            rate(aspen_account_operations_worker_total{outcome="failure"}[15m])
+          ) > 0
+        for: 15m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Échecs worker Outbox sur {{ $labels.operation_type }}"
+          description: >-
+            Le worker exécute des opérations {{ $labels.operation_type }} en échec répété.
+            Vérifier la classification transitoire/définitif et Keycloak.
+
+      # Retraits de sessions : échecs de révocation (aspen.session.revocations{scope,outcome}).
+      - alert: AspenSessionRevocationFailures
+        expr: >-
+          sum by (scope) (
+            increase(aspen_session_revocations_total{outcome="failure"}[15m])
+          ) > 0
+        for: 0m
+        labels:
+          severity: critical
+          service: identity-service
+        annotations:
+          summary: "Échec de révocation de session ({{ $labels.scope }})"
+          description: >-
+            Une révocation {{ $labels.scope }} a échoué — la session distante peut rester
+            active. Vérifier immédiatement Keycloak et Security (fail-closed). 
+
+      # Événements Inbox en échec de traitement (aspen.session.events{outcome="failed"}).
+      - alert: AspenSessionEventsFailing
+        expr: >-
+          sum(rate(aspen_session_events_total{outcome="failed"}[15m])) > 0.05
+        for: 15m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Taux d'échec du pipeline événementiel élevé"
+          description: >-
+            Plus de 5 % des événements session échouent : payload non rejouable ou régression
+            du normalisateur. Consulter GET /api/v1/admin/inbox-events?status=FAILED.
+
+  - name: aspen-identity-reconciliation
+    interval: 60s
+    rules:
+      # Runs de réconciliation en échec (aspen.reconciliation.runs{result}).
+      - alert: AspenReconciliationRunFailed
+        expr: increase(aspen_reconciliation_runs_total{result="failed"}[1h]) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Run de réconciliation Identity↔Keycloak en échec"
+          description: >-
+            Un run INCREMENTAL/FULL/TARGETED a échoué — divergences non mesurées.
+            Consulter GET /api/v1/admin/reconciliation/runs.
+
+      # Auto-fix en échec (aspen.reconciliation.auto_fixes{result="failed"}).
+      - alert: AspenReconciliationAutoFixFailed
+        expr: increase(aspen_reconciliation_auto_fixes_total{result="failed"}[1h]) > 0
+        for: 0m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Auto-fix de réconciliation en échec"
+          description: >-
+            La correction automatique des noms vers Keycloak échoue — divergences
+            AUTO_FIX_FAILED à traiter via POST /divergences/{id}/resolve.
+
+      # Comptes Keycloak sans identité locale (anti-résurrection INC-20-054) :
+      # jauge aspen.reconciliation.remote_only_users alimentée par les runs FULL.
+      - alert: AspenRemoteOnlyUsersDetected
+        expr: aspen_reconciliation_remote_only_users > 0
+        for: 15m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Comptes Keycloak orphelins détectés (remote-only)"
+          description: >-
+            Le dernier run FULL de réconciliation a mesuré plus d'utilisateurs
+            Keycloak que d'identités locales liées — comptes potentiellement
+            recréés ou orphelins. Revue humaine requise (runbook §5) ; aucune
+            action automatique sur Keycloak.
+
+      # Divergences critiques non résolues : PENDING_HUMAN/ESCALATED — pas de métrique directe,
+      # à couvrir par alerte sur requête admin ou export SQL (voir runbook).
+
+  - name: aspen-identity-dependencies
+    interval: 30s
+    rules:
+      # Appels Keycloak en échec (aspen.keycloak.calls{operation,outcome} — timer _seconds_count).
+      - alert: AspenKeycloakCallsFailing
+        expr: >-
+          sum(rate(aspen_keycloak_calls_seconds_count{outcome="failure"}[10m]))
+            / sum(rate(aspen_keycloak_calls_seconds_count[10m])) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Plus de 20 % des appels Keycloak échouent"
+          description: >-
+            Dépendance Keycloak dégradée — provisionning, sync profils et sessions impactés.
+            Vérifier la disponibilité du realm et du service.
+
+      # Timeouts Security → fail-closed 503 (aspen.security.authorization.timeouts).
+      - alert: AspenSecurityDecisionTimeouts
+        expr: increase(aspen_security_authorization_timeouts_total[15m]) > 0
+        for: 0m
+        labels:
+          severity: critical
+          service: identity-service
+        annotations:
+          summary: "Time-out des décisions Security (fail-closed actif)"
+          description: >-
+            Security Service ne répond pas dans le délai configuré — les requêtes
+            authentifiées retournent 503. Vérifier la disponibilité Security.
+
+      # Erreurs de décision Security (outcome="error" sur aspen.security.authorization.checks).
+      - alert: AspenSecurityDecisionErrors
+        expr: >-
+          sum(rate(aspen_security_authorization_checks_seconds_count{outcome="error"}[10m])) > 0
+        for: 10m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Erreurs des décisions d'autorisation Security"
+          description: >-
+            Des évaluations @PreAuthorize échouent — vérifier le contrat Security
+            /api/v1/authorization/decisions.
+
+      # Appels sortants mutualisés en échec (aspen.outbound.calls — timer).
+      - alert: AspenOutboundCallsFailing
+        expr: >-
+          sum(rate(aspen_outbound_calls_seconds_count{outcome="failure"}[15m])) > 0
+        for: 15m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Échecs des appels sortants mutualisés"
+          description: >-
+            Le circuit breaker/retry outbound enregistre des échecs — vérifier Security,
+            Project et Object Storage.
+
+      # Synchronisation profil Keycloak en échec (aspen.identity.profile.syncs{outcome="failed"}).
+      - alert: AspenProfileSyncFailures
+        expr: increase(aspen_identity_profile_syncs_total{outcome="failed"}[1h]) > 3
+        for: 0m
+        labels:
+          severity: warning
+          service: identity-service
+        annotations:
+          summary: "Échecs répétés de sync profil vers Keycloak"
+          description: >-
+            PATCH /me ne parvient pas à répliquer les noms — keycloak_sync_status=FAILED
+            cumulés, reprise par la réconciliation planifiée.

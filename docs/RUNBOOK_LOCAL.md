@@ -14,7 +14,7 @@
    ```powershell
    docker compose --env-file .env up -d postgres
    ```
-   > **Note Windows** : vérifier qu'aucun autre serveur PostgreSQL local n'occupe déjà le port `5432`. Les migrations Flyway **`V1` → `V9`** s'appliquent automatiquement au démarrage (`ddl-auto: validate`). En cas de conflit de checksum sur une base locale réutilisée après test, réinitialiser le schéma de dev (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;`) plutôt que d'altérer un fichier `V1..V9`.
+   > **Note Windows** : vérifier qu'aucun autre serveur PostgreSQL local n'occupe déjà le port `5432`. Les migrations Flyway **`V1` → `V10`** s'appliquent automatiquement au démarrage (`ddl-auto: validate`). En cas de conflit de checksum sur une base locale réutilisée après test, réinitialiser le schéma de dev (`DROP SCHEMA public CASCADE; CREATE SCHEMA public;`) plutôt que d'altérer un fichier `V1..V10`.
 
 ---
 
@@ -27,8 +27,11 @@
 - Coordination Notification Service (`aspen.integrations.notification-service.sync-enabled: false` par défaut tant que le service cible n'est pas déployé).
 
 ```powershell
+$env:SPRING_PROFILES_ACTIVE="local"
 .\mvnw.cmd spring-boot:run
 ```
+
+> Aucun profil n'est activé implicitement (`RG-ID-INC-01-001`) : `SPRING_PROFILES_ACTIVE` (ou `-Dspring-boot.run.profiles=local`) doit être fourni explicitement.
 
 ### Endpoints utiles en local
 - Health check public (sans détails) : `GET http://localhost:8080/actuator/health`

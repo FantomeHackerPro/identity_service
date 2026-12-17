@@ -18,6 +18,7 @@ import fr.ece.identity_service.session.entities.SessionEventType;
 import fr.ece.identity_service.session.entities.SessionStatus;
 import fr.ece.identity_service.session.entities.UserSession;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.net.InetAddress;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -41,6 +42,7 @@ class SessionRepositoryIntegrationTest extends AbstractPostgresIntegrationTest {
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
   @Autowired private TransactionTemplate transactionTemplate;
   @Autowired private Flyway flyway;
 
@@ -48,7 +50,7 @@ class SessionRepositoryIntegrationTest extends AbstractPostgresIntegrationTest {
   void cleanDatabase() {
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -74,6 +76,7 @@ class SessionRepositoryIntegrationTest extends AbstractPostgresIntegrationTest {
             UserIdentity.builder()
                 .keycloakUserId("kc-repo-1")
                 .email("session.repo@aspen.dev")
+                .username("session.repo")
                 .emailVerified(true)
                 .firstName("Session")
                 .lastName("Repo")
@@ -139,6 +142,7 @@ class SessionRepositoryIntegrationTest extends AbstractPostgresIntegrationTest {
             UserIdentity.builder()
                 .keycloakUserId("kc-purge-1")
                 .email("purge@aspen.dev")
+                .username("purge")
                 .emailVerified(true)
                 .firstName("Purge")
                 .lastName("User")

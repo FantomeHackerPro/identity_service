@@ -4,6 +4,11 @@ import fr.ece.identity_service.configs.exception.ApiException;
 import fr.ece.identity_service.configs.exception.ErrorCode;
 import fr.ece.identity_service.configs.properties.AspenIntegrationsProperties;
 import fr.ece.identity_service.configs.properties.AspenOperationsProperties;
+import fr.ece.identity_service.configs.web.CorrelationIdPropagationInterceptor;
+import fr.ece.identity_service.configs.web.OutboundAuthInterceptor;
+import fr.ece.identity_service.configs.web.OutboundCallExecutor;
+import fr.ece.identity_service.configs.web.OutboundCallExecutorProvider;
+import fr.ece.identity_service.configs.web.OutboundFailurePolicies;
 import fr.ece.identity_service.configs.web.RestClientSupport;
 import fr.ece.identity_service.integration.notification.dtos.request.NotificationPreferenceSyncRequest;
 import fr.ece.identity_service.integration.notification.dtos.response.NotificationSyncStatus;
@@ -11,18 +16,19 @@ import fr.ece.identity_service.integration.notification.services.NotificationPre
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
+import java.util.List;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.client.RestClientResponseException;
 
 /**
  * Client REST idempotent vers Notification Service ({@code PUT
  * /api/v1/notification-preferences/{userId}}), désactivable tant que le service cible n'est pas
- * déployé ({@code aspen.integrations.notification-service.sync-enabled=false}).
+ * déployé ({@code aspen.integrations.notification-service.sync-enabled=false}) et résilient via
+ * l'exécuteur outbound mutualisé.
  */
 @Slf4j
 @Service
@@ -31,21 +37,23 @@ public class NotificationPreferenceServiceProvider implements NotificationPrefer
   private static final String PREFERENCES_PATH = "/api/v1/notification-preferences/{userId}";
 
   private final RestClient restClient;
-  private final AspenOperationsProperties.RetryProperties retryProperties;
+  private final OutboundCallExecutor outboundCallExecutor;
   private final boolean syncEnabled;
   private final MeterRegistry meterRegistry;
 
   @Autowired
   public NotificationPreferenceServiceProvider(
       AspenIntegrationsProperties integrationsProperties,
-      AspenOperationsProperties operationsProperties,
+      OutboundAuthInterceptor outboundAuthInterceptor,
+      OutboundCallExecutor outboundCallExecutor,
       MeterRegistry meterRegistry) {
     this(
         RestClientSupport.buildRestClient(
             integrationsProperties.notificationService().baseUrl(),
             integrationsProperties.notificationService().connectionTimeout(),
-            integrationsProperties.notificationService().readTimeout()),
-        operationsProperties.retry(),
+            integrationsProperties.notificationService().readTimeout(),
+            List.of(outboundAuthInterceptor, new CorrelationIdPropagationInterceptor())),
+        outboundCallExecutor,
         integrationsProperties.notificationService().syncEnabled(),
         meterRegistry);
   }
@@ -62,8 +70,21 @@ public class NotificationPreferenceServiceProvider implements NotificationPrefer
       AspenOperationsProperties.RetryProperties retryProperties,
       boolean syncEnabled,
       MeterRegistry meterRegistry) {
+    this(
+        restClient,
+        new OutboundCallExecutorProvider(
+            new AspenOperationsProperties(retryProperties, null), Clock.systemUTC(), meterRegistry),
+        syncEnabled,
+        meterRegistry);
+  }
+
+  private NotificationPreferenceServiceProvider(
+      RestClient restClient,
+      OutboundCallExecutor outboundCallExecutor,
+      boolean syncEnabled,
+      MeterRegistry meterRegistry) {
     this.restClient = restClient;
-    this.retryProperties = retryProperties;
+    this.outboundCallExecutor = outboundCallExecutor;
     this.syncEnabled = syncEnabled;
     this.meterRegistry = meterRegistry;
   }
@@ -83,66 +104,24 @@ public class NotificationPreferenceServiceProvider implements NotificationPrefer
     Timer.Sample sample = Timer.start(meterRegistry);
     String outcome = "error";
     try {
-      int maxAttempts = retryProperties.maxAttempts();
-      long delayMs = retryProperties.initialInterval();
-
-      for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-        try {
-          restClient
-              .put()
-              .uri(PREFERENCES_PATH, request.userId())
-              .contentType(MediaType.APPLICATION_JSON)
-              .body(request)
-              .retrieve()
-              .toBodilessEntity();
-          outcome = "synced";
-          return NotificationSyncStatus.SYNCED;
-        } catch (RestClientResponseException ex) {
-          int status = ex.getStatusCode().value();
-          boolean transientError = status == 429 || status >= 500;
-          if (!transientError || attempt == maxAttempts) {
-            log.warn(
-                "Notification Service error userId={} status={} attempt={}/{}",
-                request.userId(),
-                status,
-                attempt,
-                maxAttempts);
-            throw new ApiException(
-                ErrorCode.DEPENDENCY_UNAVAILABLE, "Notification service unavailable", ex);
-          }
-          sleepBackoff(delayMs);
-          delayMs = Math.round(delayMs * retryProperties.multiplier());
-        } catch (ResourceAccessException ex) {
-          if (attempt == maxAttempts) {
-            log.warn(
-                "Notification Service unreachable userId={} attempt={}/{} reason={}",
-                request.userId(),
-                attempt,
-                maxAttempts,
-                ex.getClass().getSimpleName());
-            throw new ApiException(
-                ErrorCode.DEPENDENCY_UNAVAILABLE, "Notification service unavailable", ex);
-          }
-          sleepBackoff(delayMs);
-          delayMs = Math.round(delayMs * retryProperties.multiplier());
-        }
-      }
-      throw new ApiException(ErrorCode.DEPENDENCY_UNAVAILABLE, "Notification service unavailable");
+      outboundCallExecutor.execute(
+          "notification-service",
+          "sync_preferences",
+          () -> {
+            restClient
+                .put()
+                .uri(PREFERENCES_PATH, request.userId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(request)
+                .retrieve()
+                .toBodilessEntity();
+            return null;
+          },
+          OutboundFailurePolicies.standard("Notification service unavailable"));
+      outcome = "synced";
+      return NotificationSyncStatus.SYNCED;
     } finally {
       sample.stop(meterRegistry.timer("aspen.notification.preferences.sync", "outcome", outcome));
-    }
-  }
-
-  private void sleepBackoff(long delayMs) {
-    if (delayMs <= 0) {
-      return;
-    }
-    try {
-      Thread.sleep(delayMs);
-    } catch (InterruptedException interrupted) {
-      Thread.currentThread().interrupt();
-      throw new ApiException(
-          ErrorCode.DEPENDENCY_UNAVAILABLE, "Notification service sync interrupted", interrupted);
     }
   }
 }

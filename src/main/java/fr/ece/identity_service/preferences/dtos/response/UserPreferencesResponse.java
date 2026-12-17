@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
 
-/** Réponse API représentant les préférences utilisateur résolues (`PRE-001`, `PRE-002`). */
+/** Réponse API représentant les préférences utilisateur résolues. */
 public record UserPreferencesResponse(
     UUID id,
     UUID userId,

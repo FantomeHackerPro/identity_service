@@ -7,8 +7,9 @@ import org.springframework.security.oauth2.core.OAuth2TokenValidatorResult;
 import org.springframework.security.oauth2.jwt.Jwt;
 
 /**
- * Validateur du claim {@code aud} d'un jeton JWT Keycloak lorsque l'audience attendue est
- * configurée.
+ * Validateur du claim {@code aud} d'un jeton JWT Keycloak. La validation est obligatoire dans tous
+ * les profils ({@code ASP-ID-INC-03-001}) : une audience attendue absente ou vide entraîne un échec
+ * (fail closed).
  */
 public class AudienceJwtValidator implements OAuth2TokenValidator<Jwt> {
 
@@ -24,7 +25,7 @@ public class AudienceJwtValidator implements OAuth2TokenValidator<Jwt> {
   @Override
   public OAuth2TokenValidatorResult validate(Jwt jwt) {
     if (expectedAudience.isEmpty()) {
-      return OAuth2TokenValidatorResult.success();
+      return OAuth2TokenValidatorResult.failure(INVALID_AUDIENCE_ERROR);
     }
     List<String> audiences = jwt.getAudience();
     if (audiences != null && audiences.contains(expectedAudience)) {

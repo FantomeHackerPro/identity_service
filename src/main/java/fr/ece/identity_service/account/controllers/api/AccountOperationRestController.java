@@ -1,6 +1,7 @@
 package fr.ece.identity_service.account.controllers.api;
 
 import fr.ece.identity_service.account.services.AccountOperationService;
+import fr.ece.identity_service.account.services.ActivationService;
 import fr.ece.identity_service.account.services.EmailChangeService;
 import fr.ece.identity_service.account.services.EmailVerificationConfirmationService;
 import fr.ece.identity_service.configs.exception.ApiErrorResponse;
@@ -44,12 +45,17 @@ public class AccountOperationRestController {
   private final AccountOperationService accountOperationService;
   private final EmailVerificationConfirmationService emailVerificationConfirmationService;
   private final EmailChangeService emailChangeService;
+  private final ActivationService activationService;
 
   @PostMapping
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'USER_CREATE')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_CREATE)")
   @Operation(summary = "Créer une identité ASPEN et initier le compte Keycloak")
   @ApiResponses({
-    @ApiResponse(responseCode = "201", description = "Identité créée en PENDING_VERIFICATION"),
+    @ApiResponse(
+        responseCode = "201",
+        description =
+            "Identité créée en PENDING_VERIFICATION (ou lien d'activation renvoyé à une identité PENDING_VERIFICATION existante, sans doublon)"),
     @ApiResponse(
         responseCode = "400",
         description = "Requête invalide",
@@ -82,7 +88,7 @@ public class AccountOperationRestController {
 
   @PostMapping("/{id}/email-verification/confirmation")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'USER_ENABLE', #id.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_ENABLE, #id.toString())")
   @Operation(summary = "Confirmer la vérification email Keycloak et activer l'identité ASPEN")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Identité activée (ACTIVE)"),
@@ -111,6 +117,40 @@ public class AccountOperationRestController {
         emailVerificationConfirmationService.confirmEmailVerification(id, actorSubject, traceId));
   }
 
+  @PostMapping("/{id}/activation/resend")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_ENABLE, #id.toString())")
+  @Operation(summary = "Renvoyer le lien d'activation combiné (vérification email + mot de passe)")
+  @ApiResponses({
+    @ApiResponse(responseCode = "200", description = "Lien d'activation renvoyé"),
+    @ApiResponse(
+        responseCode = "403",
+        description = "Permission USER_ENABLE refusée",
+        content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "404",
+        description = "Identité introuvable",
+        content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "409",
+        description = "Identité non éligible au renvoi d'activation",
+        content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "429",
+        description = "Renvoi trop rapproché (protections anti-abus)",
+        content = @Content(schema = @Schema(implementation = ApiErrorResponse.class))),
+    @ApiResponse(
+        responseCode = "503",
+        description = "Keycloak indisponible",
+        content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
+  })
+  public ResponseEntity<UserIdentityResponse> resendActivation(
+      @PathVariable UUID id, @AuthenticationPrincipal Jwt jwt, HttpServletRequest httpRequest) {
+    String actorSubject = jwt != null ? jwt.getSubject() : null;
+    String traceId = CorrelationIdFilter.resolveTraceId(httpRequest);
+    return ResponseEntity.ok(activationService.resendActivation(id, actorSubject, traceId));
+  }
+
   @PatchMapping("/me/email")
   @Operation(summary = "Initier un changement d'email via Keycloak (workflow distinct)")
   @ApiResponses({
@@ -129,10 +169,12 @@ public class AccountOperationRestController {
   public ResponseEntity<UserIdentityResponse> initiateMyEmailChange(
       @AuthenticationPrincipal Jwt jwt,
       @Valid @RequestBody UserIdentityEmailChangeRequest request,
+      @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
       HttpServletRequest httpRequest) {
     String subject = jwt != null ? jwt.getSubject() : null;
     String traceId = CorrelationIdFilter.resolveTraceId(httpRequest);
-    return ResponseEntity.ok(emailChangeService.initiateEmailChange(subject, request, traceId));
+    return ResponseEntity.ok(
+        emailChangeService.initiateEmailChange(subject, request, idempotencyKey, traceId));
   }
 
   @PostMapping("/me/email/confirmation")
@@ -150,9 +192,12 @@ public class AccountOperationRestController {
         content = @Content(schema = @Schema(implementation = ApiErrorResponse.class)))
   })
   public ResponseEntity<UserIdentityResponse> confirmMyEmailChange(
-      @AuthenticationPrincipal Jwt jwt, HttpServletRequest httpRequest) {
+      @AuthenticationPrincipal Jwt jwt,
+      @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
+      HttpServletRequest httpRequest) {
     String subject = jwt != null ? jwt.getSubject() : null;
     String traceId = CorrelationIdFilter.resolveTraceId(httpRequest);
-    return ResponseEntity.ok(emailChangeService.confirmEmailChange(subject, traceId));
+    return ResponseEntity.ok(
+        emailChangeService.confirmEmailChange(subject, idempotencyKey, traceId));
   }
 }

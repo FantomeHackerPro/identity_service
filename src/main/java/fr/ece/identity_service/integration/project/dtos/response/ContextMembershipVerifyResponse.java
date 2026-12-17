@@ -3,7 +3,7 @@ package fr.ece.identity_service.integration.project.dtos.response;
 import java.util.Set;
 import java.util.UUID;
 
-/** Réponse de vérification d'appartenance contextuelle retournée par PM Service (`DIR-009`). */
+/** Réponse de vérification d'appartenance contextuelle retournée par PM Service. */
 public record ContextMembershipVerifyResponse(
     Boolean member,
     Set<UUID> memberIdentityIds,

@@ -7,10 +7,13 @@ import fr.ece.identity_service.account.mapper.AccountOperationMapper;
 import fr.ece.identity_service.account.repository.AccountLifecycleHistoryRepository;
 import fr.ece.identity_service.account.repository.AccountOperationRepository;
 import fr.ece.identity_service.account.services.AccountOperationService;
+import fr.ece.identity_service.account.services.ActivationService;
 import fr.ece.identity_service.audit.dtos.request.AuditRecordCommand;
 import fr.ece.identity_service.audit.services.AuditService;
 import fr.ece.identity_service.configs.exception.ApiException;
 import fr.ece.identity_service.configs.exception.ErrorCode;
+import fr.ece.identity_service.configs.idempotency.IdempotencySupport;
+import fr.ece.identity_service.configs.properties.AspenAccountProperties;
 import fr.ece.identity_service.configs.properties.AspenOperationsProperties;
 import fr.ece.identity_service.configs.web.PageResponse;
 import fr.ece.identity_service.enums.AccountStatus;
@@ -30,19 +33,16 @@ import fr.ece.identity_service.keycloak.services.KeycloakOperationException;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import jakarta.persistence.criteria.Predicate;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ThreadLocalRandom;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -50,79 +50,91 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionTemplate;
 
-/**
- * Orchestrateur du cycle de création, consultation et reprise verrouillée des opérations
- * (`DEC-006`, `DEC-OPEN-02`, MVP-09).
- */
+/** Orchestrateur du cycle de création, consultation et reprise verrouillée des opérations. */
 @Slf4j
 @Service
 public class AccountOperationServiceProvider implements AccountOperationService {
 
-  private static final int MAX_IDEMPOTENCY_KEY_LENGTH = 150;
   private static final int MAX_ERROR_MESSAGE_LENGTH = 500;
   private static final int DEFAULT_PAGE_SIZE = 20;
   static final int MAX_PAGE_SIZE = 100;
   private static final Set<String> ALLOWED_SORT_FIELDS =
       Set.of("createdAt", "updatedAt", "status", "operationType", "attemptCount");
+  private static final List<String> ACTIVATION_ACTIONS = List.of("VERIFY_EMAIL", "UPDATE_PASSWORD");
 
   private final UserIdentityService userIdentityService;
   private final KeycloakAdminService keycloakAdminService;
+  private final ActivationService activationService;
   private final AccountOperationRepository accountOperationRepository;
   private final AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   private final AccountOperationMapper accountOperationMapper;
   private final AuditService auditService;
   private final TransactionTemplate transactionTemplate;
   private final AspenOperationsProperties operationsProperties;
+  private final AspenAccountProperties accountProperties;
   private final MeterRegistry meterRegistry;
   private final Clock clock;
+  private final java.util.concurrent.atomic.AtomicLong operationsBacklog =
+      new java.util.concurrent.atomic.AtomicLong();
 
   @Autowired
   public AccountOperationServiceProvider(
       UserIdentityService userIdentityService,
       KeycloakAdminService keycloakAdminService,
+      ActivationService activationService,
       AccountOperationRepository accountOperationRepository,
       AccountLifecycleHistoryRepository accountLifecycleHistoryRepository,
       AccountOperationMapper accountOperationMapper,
       AuditService auditService,
       TransactionTemplate transactionTemplate,
       AspenOperationsProperties operationsProperties,
+      AspenAccountProperties accountProperties,
       MeterRegistry meterRegistry,
       Clock clock) {
     this.userIdentityService = userIdentityService;
     this.keycloakAdminService = keycloakAdminService;
+    this.activationService = activationService;
     this.accountOperationRepository = accountOperationRepository;
     this.accountLifecycleHistoryRepository = accountLifecycleHistoryRepository;
     this.accountOperationMapper = accountOperationMapper;
     this.auditService = auditService;
     this.transactionTemplate = transactionTemplate;
     this.operationsProperties = operationsProperties;
+    this.accountProperties = accountProperties;
     this.meterRegistry = meterRegistry;
     this.clock = clock;
+    // ASP-ID-INC-09-016 / WP-ID-070 : jauge de backlog Outbox réelle.
+    meterRegistry.gauge("aspen.operations.backlog", operationsBacklog);
   }
 
   AccountOperationServiceProvider(
       UserIdentityService userIdentityService,
       KeycloakAdminService keycloakAdminService,
+      ActivationService activationService,
       AccountOperationRepository accountOperationRepository,
       AccountLifecycleHistoryRepository accountLifecycleHistoryRepository,
       AccountOperationMapper accountOperationMapper,
       AuditService auditService,
       TransactionTemplate transactionTemplate,
       AspenOperationsProperties operationsProperties,
+      AspenAccountProperties accountProperties,
       Clock clock) {
     this(
         userIdentityService,
         keycloakAdminService,
+        activationService,
         accountOperationRepository,
         accountLifecycleHistoryRepository,
         accountOperationMapper,
         auditService,
         transactionTemplate,
         operationsProperties,
+        accountProperties,
         new SimpleMeterRegistry(),
         clock);
   }
@@ -133,9 +145,31 @@ public class AccountOperationServiceProvider implements AccountOperationService 
       String idempotencyKeyHeader,
       String actorSubject,
       String correlationId) {
+    String actor = actorSubject != null && !actorSubject.isBlank() ? actorSubject : "SYSTEM";
+    if (request.accountType() != null && request.accountType() != AccountType.STANDARD) {
+      auditService.recordFailure(
+          new AuditRecordCommand(
+              actor,
+              AuditActorType.USER,
+              "IDENTITY_CREATE",
+              "USER_IDENTITY",
+              "unknown",
+              "Privileged accountType cannot be supplied during identity creation",
+              null,
+              Map.of(
+                  "email",
+                  request.email().strip().toLowerCase(Locale.ROOT),
+                  "accountType",
+                  request.accountType().name()),
+              correlationId));
+      meterRegistry.counter("aspen.identity.creations", "outcome", "failure").increment();
+      throw new ApiException(
+          ErrorCode.PERMISSION_DENIED,
+          "Privileged accountType cannot be supplied during identity creation");
+    }
+
     String cleanKey = resolveIdempotencyKey(idempotencyKeyHeader);
     String requestHash = computeRequestHash(request);
-    String actor = actorSubject != null && !actorSubject.isBlank() ? actorSubject : "SYSTEM";
 
     if (idempotencyKeyHeader != null && !idempotencyKeyHeader.isBlank()) {
       Optional<AccountOperation> existingOpt =
@@ -144,6 +178,17 @@ public class AccountOperationServiceProvider implements AccountOperationService 
       if (existingOpt.isPresent()) {
         return handleIdempotentReplay(existingOpt.get(), requestHash, actor, correlationId);
       }
+    }
+
+    // ASP-ID-INC-07-015 : une invitation visant un email déjà rattaché à une identité encore
+    // PENDING_VERIFICATION ne crée pas de doublon — le lien d'activation est renvoyé à l'identité
+    // existante (réauthentification requise côté Keycloak, cf. RG-ID-INC-07-011).
+    String normalizedEmail = request.email().strip().toLowerCase(Locale.ROOT);
+    Optional<UserIdentityAccountView> pendingExisting =
+        userIdentityService.findAccountViewByNormalizedEmail(normalizedEmail);
+    if (pendingExisting.isPresent()
+        && pendingExisting.get().status() == AccountStatus.PENDING_VERIFICATION) {
+      return activationService.resendActivation(pendingExisting.get().id(), actor, correlationId);
     }
 
     AccountOperation createdOp;
@@ -288,12 +333,7 @@ public class AccountOperationServiceProvider implements AccountOperationService 
                 OperationType.REVOKE_SESSIONS));
 
     try {
-      if (claimed.operationType() == OperationType.CREATE_IDENTITY) {
-        executeKeycloakLinkStep(
-            claimed.operationId(), claimed.userId(), actor, correlationId, "OPERATION_RETRY");
-      } else {
-        executeLifecycleOperationRetry(claimed, actor, correlationId);
-      }
+      dispatchClaimedOperation(claimed, actor, correlationId);
       meterRegistry
           .counter(
               "aspen.account.operations.retries",
@@ -373,6 +413,17 @@ public class AccountOperationServiceProvider implements AccountOperationService 
       throw new ApiException(ErrorCode.INTERNAL_ERROR, "Failed to claim operation for retry");
     }
     return claimed;
+  }
+
+  /** Dispatch mutualisé retry manuel / worker Outbox par type d'opération. */
+  private void dispatchClaimedOperation(
+      ClaimedOperation claimed, String actor, String correlationId) {
+    if (claimed.operationType() == OperationType.CREATE_IDENTITY) {
+      executeKeycloakLinkStep(
+          claimed.operationId(), claimed.userId(), actor, correlationId, "OPERATION_RETRY");
+    } else {
+      executeLifecycleOperationRetry(claimed, actor, correlationId);
+    }
   }
 
   private void executeLifecycleOperationRetry(
@@ -527,7 +578,10 @@ public class AccountOperationServiceProvider implements AccountOperationService 
     String resolvedKeycloakUserId;
     try {
       resolvedKeycloakUserId = resolveOrCreateKeycloakUser(identity);
-      keycloakAdminService.sendVerifyEmail(resolvedKeycloakUserId);
+      keycloakAdminService.executeActionsEmail(
+          resolvedKeycloakUserId,
+          ACTIVATION_ACTIONS,
+          accountProperties.activationLinkValidity().toSeconds());
     } catch (KeycloakOperationException ex) {
       markOperationFailed(
           operationId,
@@ -614,7 +668,11 @@ public class AccountOperationServiceProvider implements AccountOperationService 
     try {
       return keycloakAdminService.createUser(
           new KeycloakCreateUserRequest(
-              identity.id(), identity.email(), identity.firstName(), identity.lastName()));
+              identity.id(),
+              identity.username(),
+              identity.email(),
+              identity.firstName(),
+              identity.lastName()));
     } catch (KeycloakOperationException conflictEx) {
       if (conflictEx.getErrorCode() != ErrorCode.EMAIL_ALREADY_EXISTS) {
         throw conflictEx;
@@ -724,13 +782,23 @@ public class AccountOperationServiceProvider implements AccountOperationService 
   }
 
   private Instant computeNextRetryAt(Instant now, int attemptCount) {
-    AspenOperationsProperties.RetryProperties retry = operationsProperties.retry();
-    if (attemptCount >= retry.maxAttempts()) {
+    if (attemptCount >= operationsProperties.retry().maxAttempts()) {
       return null;
     }
+    return now.plusMillis(Math.max(100L, computeBackoffDelayMs(attemptCount)));
+  }
+
+  /**
+   * Backoff exponentiel borné avec jitter aléatoire ({@code ASP-ID-INC-09-009}) : {@code
+   * initialInterval * multiplier^(attempt-1) * (1 ± jitterRatio)}. Extracted package-private pour
+   * les tests.
+   */
+  long computeBackoffDelayMs(int attemptCount) {
+    AspenOperationsProperties.RetryProperties retry = operationsProperties.retry();
     double factor = Math.pow(retry.multiplier(), Math.max(0, attemptCount - 1));
-    long delayMs = Math.round(retry.initialInterval() * factor);
-    return now.plusMillis(Math.max(100L, delayMs));
+    double baseDelay = retry.initialInterval() * factor;
+    double jitter = (ThreadLocalRandom.current().nextDouble() * 2.0 - 1.0) * retry.jitterRatio();
+    return Math.round(baseDelay * (1.0 + jitter));
   }
 
   @Override
@@ -743,38 +811,77 @@ public class AccountOperationServiceProvider implements AccountOperationService 
       String correlationId) {
     String cleanKey = resolveIdempotencyKey(idempotencyKey);
     Instant now = Instant.now(clock);
-    return transactionTemplate.execute(
-        status -> {
-          Optional<AccountOperation> existingOpt =
-              accountOperationRepository.findByOperationTypeAndIdempotencyKey(
-                  operationType, cleanKey);
-          if (existingOpt.isPresent()) {
-            AccountOperation existing = existingOpt.get();
+    try {
+      return transactionTemplate.execute(
+          status -> {
+            // Déduplication sous verrou (ASP-ID-INC-09-011) : un démarrage concurrent sur la
+            // même (operation_type, idempotency_key) ne peut ni doubler l'exécution distante
+            // ni être réclamé deux fois.
+            Optional<AccountOperation> existingOpt =
+                accountOperationRepository.findByOperationTypeAndIdempotencyKeyForUpdateSkipLocked(
+                    operationType.name(), cleanKey);
+            if (existingOpt.isPresent()) {
+              AccountOperation existing = existingOpt.get();
+              if (existing.getStatus() == OperationStatus.COMPLETED) {
+                return existing.getId();
+              }
+              if (existing.getStatus() == OperationStatus.PROCESSING) {
+                throw new ApiException(
+                    ErrorCode.INVALID_STATE_TRANSITION, "Operation is already being processed");
+              }
+              if (existing.getStatus() == OperationStatus.CANCELLED) {
+                throw new ApiException(
+                    ErrorCode.INVALID_STATE_TRANSITION, "Operation was cancelled");
+              }
+              existing.setStatus(OperationStatus.PROCESSING);
+              existing.setAttemptCount(existing.getAttemptCount() + 1);
+              existing.setUpdatedAt(now);
+              existing.setCorrelationId(correlationId);
+              return accountOperationRepository.save(existing).getId();
+            }
+            AccountOperation created =
+                accountOperationRepository.save(
+                    AccountOperation.builder()
+                        .userId(userId)
+                        .operationType(operationType)
+                        .targetSystem(targetSystem)
+                        .status(OperationStatus.PROCESSING)
+                        .attemptCount(1)
+                        .idempotencyKey(cleanKey)
+                        .requestHash(requestHash)
+                        .correlationId(correlationId)
+                        .createdAt(now)
+                        .updatedAt(now)
+                        .build());
+            return created.getId();
+          });
+    } catch (DataIntegrityViolationException race) {
+      // Insert concurrent perdu sur uq_account_operation_type_idempotency : relire et rejouer
+      // la règle de déduplication sur la ligne gagnante.
+      return transactionTemplate.execute(
+          status -> {
+            AccountOperation existing =
+                accountOperationRepository
+                    .findByOperationTypeAndIdempotencyKey(operationType, cleanKey)
+                    .orElseThrow(
+                        () ->
+                            new ApiException(
+                                ErrorCode.INTERNAL_ERROR,
+                                "Failed to resolve concurrent operation"));
             if (existing.getStatus() == OperationStatus.COMPLETED) {
               return existing.getId();
             }
+            if (existing.getStatus() == OperationStatus.PROCESSING) {
+              throw new ApiException(
+                  ErrorCode.INVALID_STATE_TRANSITION, "Operation is already being processed");
+            }
             existing.setStatus(OperationStatus.PROCESSING);
             existing.setAttemptCount(existing.getAttemptCount() + 1);
-            existing.setUpdatedAt(now);
+            existing.setUpdatedAt(Instant.now(clock));
             existing.setCorrelationId(correlationId);
             return accountOperationRepository.save(existing).getId();
-          }
-          AccountOperation created =
-              accountOperationRepository.save(
-                  AccountOperation.builder()
-                      .userId(userId)
-                      .operationType(operationType)
-                      .targetSystem(targetSystem)
-                      .status(OperationStatus.PROCESSING)
-                      .attemptCount(1)
-                      .idempotencyKey(cleanKey)
-                      .requestHash(requestHash)
-                      .correlationId(correlationId)
-                      .createdAt(now)
-                      .updatedAt(now)
-                      .build());
-          return created.getId();
-        });
+          });
+    }
   }
 
   @Override
@@ -822,6 +929,162 @@ public class AccountOperationServiceProvider implements AccountOperationService 
                     }));
   }
 
+  private static final int MAX_CLAIM_BATCH_SIZE = 100;
+
+  @Override
+  public List<AccountOperation> claimDueOperations(Instant now, int limit) {
+    int safeLimit = limit <= 0 ? 1 : Math.min(limit, MAX_CLAIM_BATCH_SIZE);
+    Instant effectiveNow = now != null ? now : Instant.now(clock);
+    return transactionTemplate.execute(
+        status -> {
+          List<AccountOperation> due =
+              accountOperationRepository.findDueFailedOperationsForUpdateSkipLocked(
+                  effectiveNow, safeLimit);
+          for (AccountOperation op : due) {
+            op.setStatus(OperationStatus.PROCESSING);
+            op.setAttemptCount(op.getAttemptCount() + 1);
+            op.setUpdatedAt(effectiveNow);
+            op.setNextRetryAt(null);
+          }
+          return accountOperationRepository.saveAll(due);
+        });
+  }
+
+  /**
+   * Worker Outbox planifié ({@code ASP-ID-INC-09-006/007/008}, {@code WP-ID-029}) : récupère les
+   * opérations {@code PROCESSING} abandonnées au-delà de la lease puis draine le lot d'opérations
+   * {@code FAILED} échues. Chaque opération est exécutée isolément — un échec unitaire est
+   * journalisé sans interrompre le lot.
+   */
+  @Scheduled(fixedDelayString = "${aspen.operations.worker.fixed-delay:PT15S}")
+  public void processDueOperations() {
+    AspenOperationsProperties.WorkerProperties worker = operationsProperties.worker();
+    if (worker == null || !worker.enabled()) {
+      return;
+    }
+    Instant now = Instant.now(clock);
+    try {
+      operationsBacklog.set(accountOperationRepository.countDueFailedOperations(now));
+    } catch (RuntimeException ex) {
+      log.warn("Failed to measure account operations backlog", ex);
+    }
+    try {
+      int recovered = recoverStaleProcessingOperations(now);
+      if (recovered > 0) {
+        log.warn("Recovered {} abandoned PROCESSING account operations", recovered);
+      }
+    } catch (RuntimeException ex) {
+      log.error("Stale PROCESSING recovery failed", ex);
+    }
+    List<AccountOperation> due;
+    try {
+      due = claimDueOperations(now, worker.batchSize());
+    } catch (RuntimeException ex) {
+      log.error("Failed to claim due account operations", ex);
+      return;
+    }
+    for (AccountOperation op : due) {
+      try {
+        dispatchClaimedOperation(
+            toClaimed(op),
+            "SYSTEM",
+            op.getCorrelationId() != null ? op.getCorrelationId() : "worker");
+        meterRegistry
+            .counter(
+                "aspen.account.operations.worker",
+                "operation_type",
+                op.getOperationType().name(),
+                "outcome",
+                "success")
+            .increment();
+      } catch (RuntimeException ex) {
+        meterRegistry
+            .counter(
+                "aspen.account.operations.worker",
+                "operation_type",
+                op.getOperationType().name(),
+                "outcome",
+                "failure")
+            .increment();
+        log.warn(
+            "Worker failed to process account operation id={} type={}",
+            op.getId(),
+            op.getOperationType(),
+            ex);
+      }
+    }
+  }
+
+  /**
+   * Récupère les opérations bloquées en {@code PROCESSING} depuis plus que la lease configurée :
+   * retour en {@code FAILED} avec backoff borné (ou échec définitif si les tentatives sont
+   * épuisées) — point d'entrée de la « récupération des opérations abandonnées » ({@code
+   * ASP-ID-INC-09-008}).
+   */
+  int recoverStaleProcessingOperations(Instant now) {
+    Instant staleBefore = now.minus(operationsProperties.worker().staleProcessingTimeout());
+    return transactionTemplate.execute(
+        status -> {
+          List<AccountOperation> stale =
+              accountOperationRepository.findStaleProcessingOperationsForUpdateSkipLocked(
+                  staleBefore, MAX_CLAIM_BATCH_SIZE);
+          for (AccountOperation op : stale) {
+            boolean retryable = op.getAttemptCount() < operationsProperties.retry().maxAttempts();
+            op.setStatus(OperationStatus.FAILED);
+            op.setNextRetryAt(
+                retryable
+                    ? now.plusMillis(Math.max(100L, computeBackoffDelayMs(op.getAttemptCount())))
+                    : null);
+            op.setLastErrorCode("LEASE_EXPIRED");
+            op.setLastErrorMessage(
+                "Operation abandoned in PROCESSING beyond worker lease; recovered for retry");
+            op.setUpdatedAt(now);
+          }
+          return accountOperationRepository.saveAll(stale).size();
+        });
+  }
+
+  private static final long OPERATION_PURGE_LOCK_KEY = 700_005L;
+
+  /**
+   * Purge planifiée des opérations Outbox terminales ({@code ASP-ID-INC-09-015}, {@code WP-ID-069})
+   * : {@code COMPLETED}/{@code CANCELLED} plus vieilles que {@code
+   * aspen.operations.retention.completed-retention} (défaut {@code P180D}), par lot borné sous
+   * verrou consultatif — les {@code FAILED}/{@code PENDING}/{@code PROCESSING} sont conservées.
+   */
+  @Scheduled(cron = "${aspen.operations.retention.purge-cron:0 30 3 * * *}")
+  public void purgeExpiredOperations() {
+    AspenOperationsProperties.RetentionProperties retention = operationsProperties.retention();
+    Instant cutoff = Instant.now(clock).minus(retention.completedRetention());
+    Integer deleted =
+        transactionTemplate.execute(
+            status -> {
+              Boolean acquired =
+                  accountOperationRepository.tryAdvisoryXactLock(OPERATION_PURGE_LOCK_KEY);
+              if (!Boolean.TRUE.equals(acquired)) {
+                return 0;
+              }
+              return accountOperationRepository.deleteTerminalOperationsOlderThan(
+                  cutoff, retention.purgeBatchSize());
+            });
+    if (deleted != null && deleted > 0) {
+      meterRegistry
+          .counter("aspen.operations.purged", "table", "account_operation")
+          .increment(deleted);
+      log.info("Purged {} terminal account operations older than {}", deleted, cutoff);
+    }
+  }
+
+  private static ClaimedOperation toClaimed(AccountOperation op) {
+    return new ClaimedOperation(
+        op.getId(),
+        op.getUserId(),
+        op.getOperationType(),
+        op.getTargetStatus(),
+        op.getAttemptCount(),
+        op.getCorrelationId());
+  }
+
   private Sort parseSort(String sortParam) {
     if (sortParam == null || sortParam.isBlank()) {
       return Sort.by(Sort.Direction.DESC, "createdAt");
@@ -846,16 +1109,7 @@ public class AccountOperationServiceProvider implements AccountOperationService 
   }
 
   private static String resolveIdempotencyKey(String headerValue) {
-    if (headerValue == null || headerValue.isBlank()) {
-      return "auto:" + UUID.randomUUID();
-    }
-    String clean = headerValue.strip();
-    if (clean.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
-      throw new ApiException(
-          ErrorCode.VALIDATION_ERROR,
-          "Idempotency-Key must not exceed " + MAX_IDEMPOTENCY_KEY_LENGTH + " characters");
-    }
-    return clean;
+    return IdempotencySupport.resolveKeyOrAuto(headerValue);
   }
 
   private static String computeRequestHash(UserIdentityCreateRequest request) {
@@ -863,16 +1117,12 @@ public class AccountOperationServiceProvider implements AccountOperationService 
         String.join(
             "|",
             request.email().strip().toLowerCase(Locale.ROOT),
+            (request.username() == null ? "" : request.username().strip().toLowerCase(Locale.ROOT)),
             request.firstName().strip(),
             request.lastName().strip(),
             request.phoneNumber() == null ? "" : request.phoneNumber().strip(),
             (request.accountType() != null ? request.accountType() : AccountType.STANDARD).name());
-    try {
-      MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      return HexFormat.of().formatHex(digest.digest(canonical.getBytes(StandardCharsets.UTF_8)));
-    } catch (NoSuchAlgorithmException ex) {
-      throw new IllegalStateException("SHA-256 unavailable", ex);
-    }
+    return IdempotencySupport.sha256Hex(canonical);
   }
 
   private static String truncate(String value, int maxLength) {

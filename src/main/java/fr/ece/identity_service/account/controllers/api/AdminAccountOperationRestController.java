@@ -31,7 +31,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /**
  * Contrôleur REST fin d'administration et de reprise des opérations interservices ({@code
- * /api/v1/admin/account-operations}, MVP-09).
+ * /api/v1/admin/account-operations}).
  */
 @RestController
 @RequestMapping("/api/v1/admin/account-operations")
@@ -44,7 +44,8 @@ public class AdminAccountOperationRestController {
   private final AccountOperationService accountOperationService;
 
   @GetMapping
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'ACCOUNT_OPERATION_READ')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).ACCOUNT_OPERATION_READ)")
   @Operation(summary = "Lister et filtrer les opérations interservices (pagination bornée)")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Page d'opérations interservices"),
@@ -74,7 +75,7 @@ public class AdminAccountOperationRestController {
 
   @PostMapping("/{id}/retry")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'ACCOUNT_OPERATION_RETRY', #id.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).ACCOUNT_OPERATION_RETRY, #id.toString())")
   @Operation(summary = "Relancer une opération récupérable en échec transitoire")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Opération rejouée avec succès"),

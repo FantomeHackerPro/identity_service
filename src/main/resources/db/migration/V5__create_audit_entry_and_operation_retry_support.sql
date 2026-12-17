@@ -1,4 +1,4 @@
--- Migration I5 : Table audit_entry (PRD §23 et §25) et colonne target_status sur account_operation
+-- Création de la table audit_entry et ajout de la colonne target_status sur account_operation
 
 CREATE TABLE audit_entry (
     id UUID PRIMARY KEY,

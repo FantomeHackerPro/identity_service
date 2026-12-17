@@ -22,7 +22,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Compétence déclarée d'un utilisateur ({@code user_skill}, `PRO-001`..`PRO-003`). */
+/** Compétence déclarée d'un utilisateur ({@code user_skill}). */
 @Entity
 @Table(
     name = "user_skill",

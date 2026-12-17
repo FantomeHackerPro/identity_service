@@ -84,7 +84,7 @@ public class UserIdentityRestController {
 
   @GetMapping("/identities/{id}")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'USER_READ', #id.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_READ, #id.toString())")
   @Operation(summary = "Consulter une identité tierce selon permission")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Identité trouvée"),
@@ -106,7 +106,8 @@ public class UserIdentityRestController {
   }
 
   @GetMapping("/admin/identities")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'USER_LIST')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).USER_LIST)")
   @Operation(summary = "Lister et filtrer les identités ASPEN (pagination bornée)")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Page d'identités ASPEN"),

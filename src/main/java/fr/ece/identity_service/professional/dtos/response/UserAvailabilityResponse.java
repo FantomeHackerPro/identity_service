@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/** Période de disponibilité professionnelle (`PRO-011`, `PRO-012`). */
+/** Période de disponibilité professionnelle. */
 public record UserAvailabilityResponse(
     UUID id,
     AvailabilityStatus status,

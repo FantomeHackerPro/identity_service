@@ -1,4 +1,4 @@
--- Migration I9 : Création des 10 tables du module professional et seed des référentiels (PRD §8.1, AGENTS §2, DEC-PRO-01)
+-- Création des 10 tables du module professional et seed des référentiels
 
 CREATE TABLE user_professional_profile (
     id UUID PRIMARY KEY,
@@ -221,7 +221,7 @@ CREATE TABLE user_professional_link (
 CREATE INDEX idx_user_prof_link_identity_active
     ON user_professional_link (user_identity_id, deleted_at, archived);
 
--- Seed catalogue initial des compétences (PRO-002)
+-- Seed du catalogue initial des compétences
 INSERT INTO skill (id, code, name, category, custom, created_at) VALUES
     ('11111111-1111-4111-8111-111111111001', 'JAVA', 'Java', 'BACKEND', FALSE, TIMESTAMPTZ '2026-12-06T00:00:00Z'),
     ('11111111-1111-4111-8111-111111111002', 'SPRING_BOOT', 'Spring Boot', 'BACKEND', FALSE, TIMESTAMPTZ '2026-12-06T00:00:00Z'),
@@ -234,7 +234,7 @@ INSERT INTO skill (id, code, name, category, custom, created_at) VALUES
     ('11111111-1111-4111-8111-111111111009', 'SECURITY', 'Application Security', 'SECURITY', FALSE, TIMESTAMPTZ '2026-12-06T00:00:00Z'),
     ('11111111-1111-4111-8111-111111111010', 'PROJECT_MANAGEMENT', 'Project Management', 'DELIVERY', FALSE, TIMESTAMPTZ '2026-12-06T00:00:00Z');
 
--- Seed catalogue des langues ISO-639 (PRO-008)
+-- Seed du catalogue des langues ISO 639
 INSERT INTO language (id, iso_code, name, created_at) VALUES
     ('22222222-2222-4222-8222-222222222001', 'fr', 'French', TIMESTAMPTZ '2026-12-06T00:00:00Z'),
     ('22222222-2222-4222-8222-222222222002', 'en', 'English', TIMESTAMPTZ '2026-12-06T00:00:00Z'),

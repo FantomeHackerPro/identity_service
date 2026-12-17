@@ -6,10 +6,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.UUID;
 
-/**
- * Certification professionnelle distinguant explicitement l'état déclaré de l'état vérifié
- * (`PRO-006`, `PRO-017`).
- */
+/** Certification professionnelle distinguant explicitement l'état déclaré de l'état vérifié. */
 public record CertificationResponse(
     UUID id,
     String name,

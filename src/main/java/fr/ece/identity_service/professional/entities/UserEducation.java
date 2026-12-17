@@ -19,7 +19,7 @@ import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-/** Diplôme ou formation ({@code user_education}, `PRO-007`). */
+/** Diplôme ou formation d'un utilisateur ({@code user_education}). */
 @Entity
 @Table(name = "user_education")
 @Getter

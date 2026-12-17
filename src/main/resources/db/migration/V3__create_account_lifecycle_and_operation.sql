@@ -1,4 +1,4 @@
--- Migration I2 : Création des tables account_lifecycle_history et account_operation (PRD §23 et §25)
+-- Création des tables account_lifecycle_history et account_operation
 
 CREATE TABLE account_lifecycle_history (
     id UUID PRIMARY KEY,

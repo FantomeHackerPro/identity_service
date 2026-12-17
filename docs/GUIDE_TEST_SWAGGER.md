@@ -1,6 +1,6 @@
 # Guide de Test Complet sur Swagger UI — ASPEN Identity Service
 
-Ce guide décrit **le scénario de bout en bout** pour tester l'ensemble des **78 endpoints REST** (`/api/v1`, socle `I0–I6` + `I7 session` + `I8 preferences` + `I9 professional` + `I10 storage` + `I11 directory`) dans Swagger UI (`http://localhost:8080/swagger-ui.html`), avec les prérequis, payloads exacts et résultats attendus à chaque étape.
+Ce guide décrit **le scénario de bout en bout** pour tester l'ensemble des **80 endpoints REST** (`/api/v1`, socle `I0–I6` + `I7 session` + `I8 preferences` + `I9 professional` + `I10 storage` + `I11 directory`) dans Swagger UI (`http://localhost:8080/swagger-ui.html`), avec les prérequis, payloads exacts et résultats attendus à chaque étape.
 
 ---
 
@@ -122,6 +122,16 @@ Le champ `access_token` retourné est validé à chaque requête par Identity Se
   - **Code HTTP** : `200 OK`
   - **JSON** : `status: "ACTIVE"`, `emailVerified: true`.
   - **Rejeu** : rappeler l'endpoint une seconde fois retourne `200 OK` de manière idempotente.
+
+### Scénario 2.3 — Renvoi du lien d'activation (`POST /api/v1/identities/{identityId}/activation/resend`)
+- **Prérequis** : identité encore `PENDING_VERIFICATION` et liée à Keycloak *(à exécuter avant le Scénario 2.2, ou sur une nouvelle identité)*.
+- **Authentification** : `JWT_ADMIN`
+- **Action** : `POST /api/v1/identities/{identityId}/activation/resend`
+- **Résultat attendu** :
+  - **Code HTTP** : `200 OK`
+  - **JSON** : `status: "PENDING_VERIFICATION"` — Keycloak renvoie le lien d'activation combiné (`VERIFY_EMAIL` + `UPDATE_PASSWORD`, validité `12h`).
+  - **Anti-abus** : un second appel immédiat (avant `aspen.account.activation-resend-cooldown`, défaut `5 min`) retourne `429 Too Many Requests` (`RATE_LIMIT_EXCEEDED`).
+  - **État invalide** : appelé sur une identité non `PENDING_VERIFICATION` (ex. `ACTIVE`), retourne `409 Conflict` (`INVALID_STATE_TRANSITION`).
 
 ---
 

@@ -56,10 +56,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Contrôleur REST fin du module {@code professional} sous {@code /api/v1/professional}
- * (`PRO-001`..`PRO-017`, PRD Nouvelles Fonctionnalités §8.2).
- */
+/** Contrôleur REST fin du module {@code professional} sous {@code /api/v1/professional}. */
 @RestController
 @RequestMapping("/api/v1/professional")
 @RequiredArgsConstructor
@@ -72,7 +69,8 @@ public class ProfessionalRestController {
   private final ProfessionalService professionalService;
 
   @GetMapping("/me")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Consulter son profil professionnel complet")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Profil professionnel"),
@@ -92,7 +90,8 @@ public class ProfessionalRestController {
   }
 
   @PutMapping("/me")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Créer ou remplacer les informations générales du profil professionnel")
   public ResponseEntity<UserProfessionalProfileResponse> replaceMyProfile(
       @AuthenticationPrincipal Jwt jwt,
@@ -104,7 +103,8 @@ public class ProfessionalRestController {
   }
 
   @PatchMapping("/me")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Modifier partiellement les informations générales du profil professionnel")
   public ResponseEntity<UserProfessionalProfileResponse> patchMyProfile(
       @AuthenticationPrincipal Jwt jwt,
@@ -116,14 +116,16 @@ public class ProfessionalRestController {
   }
 
   @GetMapping("/catalog/skills")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Lister le catalogue des compétences")
   public ResponseEntity<List<SkillCatalogResponse>> listSkillCatalog() {
     return ResponseEntity.ok(professionalService.listSkillCatalog());
   }
 
   @GetMapping("/me/skills")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Lister ses compétences déclarées")
   public ResponseEntity<List<UserSkillResponse>> listMySkills(
       @AuthenticationPrincipal Jwt jwt,
@@ -132,7 +134,8 @@ public class ProfessionalRestController {
   }
 
   @PostMapping("/me/skills")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Ajouter une compétence catalogue ou personnalisée")
   public ResponseEntity<UserSkillResponse> addMySkill(
       @AuthenticationPrincipal Jwt jwt,
@@ -145,7 +148,8 @@ public class ProfessionalRestController {
   }
 
   @PatchMapping("/me/skills/{skillId}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Modifier ou archiver une compétence")
   public ResponseEntity<UserSkillResponse> updateMySkill(
       @AuthenticationPrincipal Jwt jwt,
@@ -158,7 +162,8 @@ public class ProfessionalRestController {
   }
 
   @DeleteMapping("/me/skills/{skillId}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Supprimer logiquement une compétence")
   public ResponseEntity<Void> deleteMySkill(
       @AuthenticationPrincipal Jwt jwt,
@@ -170,7 +175,8 @@ public class ProfessionalRestController {
   }
 
   @GetMapping("/me/experiences")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Lister ses expériences professionnelles")
   public ResponseEntity<List<UserProfessionalExperienceResponse>> listMyExperiences(
       @AuthenticationPrincipal Jwt jwt,
@@ -180,7 +186,8 @@ public class ProfessionalRestController {
   }
 
   @PostMapping("/me/experiences")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Ajouter une expérience professionnelle")
   public ResponseEntity<UserProfessionalExperienceResponse> addMyExperience(
       @AuthenticationPrincipal Jwt jwt,
@@ -193,7 +200,8 @@ public class ProfessionalRestController {
   }
 
   @PatchMapping("/me/experiences/{id}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Modifier ou archiver une expérience professionnelle")
   public ResponseEntity<UserProfessionalExperienceResponse> updateMyExperience(
       @AuthenticationPrincipal Jwt jwt,
@@ -206,7 +214,8 @@ public class ProfessionalRestController {
   }
 
   @DeleteMapping("/me/experiences/{id}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Supprimer logiquement une expérience professionnelle")
   public ResponseEntity<Void> deleteMyExperience(
       @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, HttpServletRequest httpRequest) {
@@ -216,7 +225,8 @@ public class ProfessionalRestController {
   }
 
   @GetMapping("/me/certifications")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Lister ses certifications")
   public ResponseEntity<List<CertificationResponse>> listMyCertifications(
       @AuthenticationPrincipal Jwt jwt,
@@ -226,7 +236,8 @@ public class ProfessionalRestController {
   }
 
   @PostMapping("/me/certifications")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Déclarer une certification")
   public ResponseEntity<CertificationResponse> addMyCertification(
       @AuthenticationPrincipal Jwt jwt,
@@ -239,7 +250,8 @@ public class ProfessionalRestController {
   }
 
   @PatchMapping("/me/certifications/{id}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Modifier ou archiver une certification")
   public ResponseEntity<CertificationResponse> updateMyCertification(
       @AuthenticationPrincipal Jwt jwt,
@@ -252,7 +264,8 @@ public class ProfessionalRestController {
   }
 
   @DeleteMapping("/me/certifications/{id}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Supprimer logiquement une certification")
   public ResponseEntity<Void> deleteMyCertification(
       @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, HttpServletRequest httpRequest) {
@@ -263,7 +276,7 @@ public class ProfessionalRestController {
 
   @PostMapping("/users/{userId}/certifications/{certificationId}/verification")
   @PreAuthorize(
-      "@securityDecisionService.hasPermission(authentication, 'CERTIFICATION_VERIFY', #certificationId.toString())")
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).CERTIFICATION_VERIFY, #certificationId.toString())")
   @Operation(summary = "Vérification administrative d'une certification utilisateur")
   @ApiResponses({
     @ApiResponse(responseCode = "200", description = "Statut de vérification mis à jour"),
@@ -292,7 +305,8 @@ public class ProfessionalRestController {
   }
 
   @GetMapping("/me/educations")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Lister ses diplômes et formations")
   public ResponseEntity<List<UserEducationResponse>> listMyEducations(
       @AuthenticationPrincipal Jwt jwt,
@@ -302,7 +316,8 @@ public class ProfessionalRestController {
   }
 
   @PostMapping("/me/educations")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Ajouter un diplôme ou une formation")
   public ResponseEntity<UserEducationResponse> addMyEducation(
       @AuthenticationPrincipal Jwt jwt,
@@ -315,7 +330,8 @@ public class ProfessionalRestController {
   }
 
   @PatchMapping("/me/educations/{id}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Modifier ou archiver une formation")
   public ResponseEntity<UserEducationResponse> updateMyEducation(
       @AuthenticationPrincipal Jwt jwt,
@@ -328,7 +344,8 @@ public class ProfessionalRestController {
   }
 
   @DeleteMapping("/me/educations/{id}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Supprimer logiquement une formation")
   public ResponseEntity<Void> deleteMyEducation(
       @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, HttpServletRequest httpRequest) {
@@ -338,14 +355,16 @@ public class ProfessionalRestController {
   }
 
   @GetMapping("/catalog/languages")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Lister le catalogue des langues")
   public ResponseEntity<List<LanguageCatalogResponse>> listLanguageCatalog() {
     return ResponseEntity.ok(professionalService.listLanguageCatalog());
   }
 
   @GetMapping("/me/languages")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Lister ses langues maîtrisées")
   public ResponseEntity<List<UserLanguageResponse>> listMyLanguages(
       @AuthenticationPrincipal Jwt jwt,
@@ -355,7 +374,8 @@ public class ProfessionalRestController {
   }
 
   @PostMapping("/me/languages")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Ajouter une langue maîtrisée")
   public ResponseEntity<UserLanguageResponse> addMyLanguage(
       @AuthenticationPrincipal Jwt jwt,
@@ -368,7 +388,8 @@ public class ProfessionalRestController {
   }
 
   @PatchMapping("/me/languages/{languageId}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Modifier ou archiver une langue maîtrisée")
   public ResponseEntity<UserLanguageResponse> updateMyLanguage(
       @AuthenticationPrincipal Jwt jwt,
@@ -384,7 +405,8 @@ public class ProfessionalRestController {
   }
 
   @DeleteMapping("/me/languages/{languageId}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Supprimer logiquement une langue")
   public ResponseEntity<Void> deleteMyLanguage(
       @AuthenticationPrincipal Jwt jwt,
@@ -396,7 +418,8 @@ public class ProfessionalRestController {
   }
 
   @GetMapping("/me/availability")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Consulter sa disponibilité professionnelle courante")
   public ResponseEntity<UserAvailabilityResponse> getMyCurrentAvailability(
       @AuthenticationPrincipal Jwt jwt) {
@@ -404,7 +427,8 @@ public class ProfessionalRestController {
   }
 
   @PutMapping("/me/availability")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Définir une nouvelle disponibilité professionnelle (archive l'historique)")
   public ResponseEntity<UserAvailabilityResponse> putMyAvailability(
       @AuthenticationPrincipal Jwt jwt,
@@ -416,7 +440,8 @@ public class ProfessionalRestController {
   }
 
   @GetMapping("/me/availability/history")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Consulter l'historique complet de ses disponibilités")
   public ResponseEntity<List<UserAvailabilityResponse>> listMyAvailabilityHistory(
       @AuthenticationPrincipal Jwt jwt) {
@@ -424,7 +449,8 @@ public class ProfessionalRestController {
   }
 
   @GetMapping("/me/links")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_READ_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_READ_OWN)")
   @Operation(summary = "Lister ses liens professionnels externes")
   public ResponseEntity<List<UserProfessionalLinkResponse>> listMyLinks(
       @AuthenticationPrincipal Jwt jwt,
@@ -433,7 +459,8 @@ public class ProfessionalRestController {
   }
 
   @PostMapping("/me/links")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Ajouter un lien professionnel externe (HTTP/HTTPS)")
   public ResponseEntity<UserProfessionalLinkResponse> addMyLink(
       @AuthenticationPrincipal Jwt jwt,
@@ -446,7 +473,8 @@ public class ProfessionalRestController {
   }
 
   @PatchMapping("/me/links/{id}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Modifier ou archiver un lien professionnel")
   public ResponseEntity<UserProfessionalLinkResponse> updateMyLink(
       @AuthenticationPrincipal Jwt jwt,
@@ -459,7 +487,8 @@ public class ProfessionalRestController {
   }
 
   @DeleteMapping("/me/links/{id}")
-  @PreAuthorize("@securityDecisionService.hasPermission(authentication, 'PROFESSIONAL_WRITE_OWN')")
+  @PreAuthorize(
+      "@securityDecisionService.hasPermission(authentication, T(fr.ece.identity_service.integration.security.PermissionCode).PROFESSIONAL_WRITE_OWN)")
   @Operation(summary = "Supprimer logiquement un lien professionnel")
   public ResponseEntity<Void> deleteMyLink(
       @AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, HttpServletRequest httpRequest) {

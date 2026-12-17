@@ -5,7 +5,7 @@ import fr.ece.identity_service.integration.objectstorage.dtos.response.Presigned
 import fr.ece.identity_service.integration.objectstorage.dtos.response.PresignedUploadResponse;
 import fr.ece.identity_service.integration.objectstorage.dtos.response.StoredObjectMetadata;
 
-/** Interface vers le service externe Object Storage (`DEC-STO-01`, aucun binaire en base). */
+/** Interface vers le service externe Object Storage (aucun binaire en base). */
 public interface ObjectStorageService {
 
   PresignedUploadResponse createPresignedUpload(PresignedUploadRequest request);

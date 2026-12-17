@@ -9,6 +9,7 @@ import fr.ece.identity_service.audit.dtos.request.AuditRecordCommand;
 import fr.ece.identity_service.audit.services.AuditService;
 import fr.ece.identity_service.configs.exception.ApiException;
 import fr.ece.identity_service.configs.exception.ErrorCode;
+import fr.ece.identity_service.configs.idempotency.IdempotencySupport;
 import fr.ece.identity_service.configs.properties.AspenAccountProperties;
 import fr.ece.identity_service.configs.properties.AspenOperationsProperties;
 import fr.ece.identity_service.configs.security.SessionLifecycleHook;
@@ -24,12 +25,8 @@ import fr.ece.identity_service.keycloak.services.KeycloakAdminService;
 import fr.ece.identity_service.keycloak.services.KeycloakOperationException;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
-import java.nio.charset.StandardCharsets;
-import java.security.MessageDigest;
-import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
-import java.util.HexFormat;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -40,14 +37,12 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionTemplate;
 
 /**
- * Implémentation de la machine à états du cycle de vie (`IDM-FR-020..024`, `DEC-CONF-07`) sans
- * appel réseau dans une transaction SQL (`DEC-006`).
+ * Implémentation de la machine à états du cycle de vie, sans appel réseau dans une transaction SQL.
  */
 @Slf4j
 @Service
 public class AccountLifecycleServiceProvider implements AccountLifecycleService {
 
-  private static final int MAX_IDEMPOTENCY_KEY_LENGTH = 150;
   private static final int MAX_REASON_LENGTH = 500;
   private static final int MAX_ERROR_MESSAGE_LENGTH = 500;
 
@@ -249,6 +244,38 @@ public class AccountLifecycleServiceProvider implements AccountLifecycleService 
       throw new ApiException(ErrorCode.INTERNAL_ERROR, "Failed to create lifecycle operation");
     }
 
+    Instant deletedAtValue = targetStatus == AccountStatus.DELETED ? Instant.now(clock) : null;
+
+    // Security-First (ASP-ID-INC-12-010, WP-ID-032) : pour toute transition restrictive
+    // (non-ACTIVE), la restriction durable locale — statut du compte + historique — est
+    // persistée AVANT les révocations distantes. Si l'appel Keycloak échoue ensuite, le
+    // compte reste bloqué côté Identity (ActiveAccountChecker) et l'opération FAILED reste
+    // rejouable ; la réactivation n'a pas de révocation et conserve l'ordre historique.
+    final UserIdentityResponse preTransitioned;
+    if (targetStatus == AccountStatus.ACTIVE) {
+      preTransitioned = null;
+    } else {
+      preTransitioned =
+          transactionTemplate.execute(
+              status -> {
+                Instant txNow = Instant.now(clock);
+                UserIdentityResponse transitioned =
+                    userIdentityService.applyLifecycleTransition(
+                        identityId, targetStatus, deletedAtValue);
+                accountLifecycleHistoryRepository.save(
+                    AccountLifecycleHistory.builder()
+                        .userId(identityId)
+                        .previousStatus(current.status())
+                        .newStatus(targetStatus)
+                        .reason(cleanReason)
+                        .changedBy(actor)
+                        .changedAt(txNow)
+                        .correlationId(correlationId)
+                        .build());
+                return transitioned;
+              });
+    }
+
     if (current.keycloakUserId() != null && !current.keycloakUserId().isBlank()) {
       try {
         if (targetStatus == AccountStatus.ACTIVE) {
@@ -286,24 +313,28 @@ public class AccountLifecycleServiceProvider implements AccountLifecycleService 
       }
     }
 
-    Instant deletedAtValue = targetStatus == AccountStatus.DELETED ? Instant.now(clock) : null;
     UserIdentityResponse updated =
         transactionTemplate.execute(
             status -> {
               UserIdentityResponse transitioned =
-                  userIdentityService.applyLifecycleTransition(
-                      identityId, targetStatus, deletedAtValue);
+                  preTransitioned != null
+                      ? preTransitioned
+                      : userIdentityService.applyLifecycleTransition(
+                          identityId, targetStatus, deletedAtValue);
+              if (preTransitioned == null) {
+                Instant txNow = Instant.now(clock);
+                accountLifecycleHistoryRepository.save(
+                    AccountLifecycleHistory.builder()
+                        .userId(identityId)
+                        .previousStatus(current.status())
+                        .newStatus(targetStatus)
+                        .reason(cleanReason)
+                        .changedBy(actor)
+                        .changedAt(txNow)
+                        .correlationId(correlationId)
+                        .build());
+              }
               Instant txNow = Instant.now(clock);
-              accountLifecycleHistoryRepository.save(
-                  AccountLifecycleHistory.builder()
-                      .userId(identityId)
-                      .previousStatus(current.status())
-                      .newStatus(targetStatus)
-                      .reason(cleanReason)
-                      .changedBy(actor)
-                      .changedAt(txNow)
-                      .correlationId(correlationId)
-                      .build());
               AccountOperation op =
                   accountOperationRepository.findById(operation.getId()).orElseThrow();
               op.setStatus(OperationStatus.COMPLETED);
@@ -429,28 +460,14 @@ public class AccountLifecycleServiceProvider implements AccountLifecycleService 
   }
 
   private static String resolveIdempotencyKey(String headerValue) {
-    if (headerValue == null || headerValue.isBlank()) {
-      return "auto:" + UUID.randomUUID();
-    }
-    String clean = headerValue.strip();
-    if (clean.length() > MAX_IDEMPOTENCY_KEY_LENGTH) {
-      throw new ApiException(
-          ErrorCode.VALIDATION_ERROR,
-          "Idempotency-Key must not exceed " + MAX_IDEMPOTENCY_KEY_LENGTH + " characters");
-    }
-    return clean;
+    return IdempotencySupport.resolveKeyOrAuto(headerValue);
   }
 
   private static String computeRequestHash(
       UUID identityId, AccountStatus targetStatus, String reason) {
     String canonical =
         identityId + "|" + targetStatus.name() + "|" + (reason != null ? reason : "");
-    try {
-      MessageDigest digest = MessageDigest.getInstance("SHA-256");
-      return HexFormat.of().formatHex(digest.digest(canonical.getBytes(StandardCharsets.UTF_8)));
-    } catch (NoSuchAlgorithmException ex) {
-      throw new IllegalStateException("SHA-256 unavailable", ex);
-    }
+    return IdempotencySupport.sha256Hex(canonical);
   }
 
   private static String auditActionFor(AccountStatus targetStatus) {

@@ -34,6 +34,7 @@ import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.storage.entities.ProfileFile;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.util.List;
 import org.flywaydb.core.Flyway;
@@ -62,6 +63,7 @@ class ProfileFileRepositoryIntegrationTest extends AbstractPostgresIntegrationTe
   @Autowired private SessionEventRepository sessionEventRepository;
   @Autowired private UserSessionRepository userSessionRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private UserContactRepository userContactRepository;
@@ -85,7 +87,7 @@ class ProfileFileRepositoryIntegrationTest extends AbstractPostgresIntegrationTe
     userPreferencesRepository.deleteAll();
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -104,6 +106,7 @@ class ProfileFileRepositoryIntegrationTest extends AbstractPostgresIntegrationTe
             UserIdentity.builder()
                 .keycloakUserId("kc-sto-repo")
                 .email("sto.repo@aspen.dev")
+                .username("sto.repo")
                 .emailVerified(true)
                 .firstName("Sto")
                 .lastName("Repo")

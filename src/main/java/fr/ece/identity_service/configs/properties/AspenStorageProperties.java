@@ -7,8 +7,8 @@ import java.util.Map;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
- * Propriétés externalisées du module {@code storage} (`DEC-STO-02`, `STO-004`, `STO-010`,
- * `STO-014`).
+ * Propriétés externalisées du module {@code storage} : durées de vie des URLs, tailles maximales et
+ * types MIME/extensions autorisés par catégorie.
  */
 @ConfigurationProperties(prefix = "aspen.storage")
 public record AspenStorageProperties(

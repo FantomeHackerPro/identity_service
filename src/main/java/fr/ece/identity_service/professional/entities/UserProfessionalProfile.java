@@ -20,7 +20,7 @@ import lombok.Setter;
 import org.hibernate.annotations.JdbcTypeCode;
 import org.hibernate.type.SqlTypes;
 
-/** Informations générales du profil professionnel (`user_professional_profile`, §8.1). */
+/** Informations générales du profil professionnel ({@code user_professional_profile}). */
 @Entity
 @Table(name = "user_professional_profile")
 @Getter

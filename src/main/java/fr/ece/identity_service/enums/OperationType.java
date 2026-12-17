@@ -1,6 +1,6 @@
 package fr.ece.identity_service.enums;
 
-/** Types d'opérations interservices suivies dans {@code account_operation} (PRD §23). */
+/** Types d'opérations interservices suivies dans {@code account_operation}. */
 public enum OperationType {
   CREATE_IDENTITY,
   LINK_KEYCLOAK,
@@ -10,5 +10,6 @@ public enum OperationType {
   DISABLE_KEYCLOAK,
   ENABLE_KEYCLOAK,
   FILE_UPLOAD_INIT,
-  FILE_DELETE
+  FILE_DELETE,
+  RESEND_ACTIVATION
 }

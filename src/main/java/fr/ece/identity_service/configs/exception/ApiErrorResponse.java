@@ -3,7 +3,7 @@ package fr.ece.identity_service.configs.exception;
 import java.time.Instant;
 
 /**
- * Format centralisé et stable des réponses d'erreur HTTP JSON (PRD §20 et §28).
+ * Format centralisé et stable des réponses d'erreur HTTP JSON.
  *
  * @param timestamp horodatage UTC ISO-8601
  * @param status code HTTP numérique

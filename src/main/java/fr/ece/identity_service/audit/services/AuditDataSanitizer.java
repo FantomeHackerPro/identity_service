@@ -9,8 +9,8 @@ import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
 
 /**
- * Composant d'expurgation d'audit (`workflow_audi_integration.markdown` §1) : liste blanche stricte
- * de champs autorisés complétée par une liste noire en filet de sécurité et masquage des secrets.
+ * Composant d'expurgation d'audit : liste blanche stricte de champs autorisés complétée par une
+ * liste noire en filet de sécurité et masquage des secrets.
  */
 @Component
 public class AuditDataSanitizer {
@@ -72,7 +72,12 @@ public class AuditDataSanitizer {
           "credential",
           "apikey",
           "api_key",
-          "refresh");
+          "refresh",
+          "cookie",
+          "private_key",
+          "privatekey",
+          "passphrase",
+          "otp");
 
   private static final Pattern BEARER_OR_JWT_PATTERN =
       Pattern.compile(
