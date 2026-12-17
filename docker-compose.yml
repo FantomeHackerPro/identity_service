@@ -36,10 +36,10 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-identity_db}
       DB_USERNAME: ${DB_USERNAME:-aspen_identity}
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in local environment or .env}
-      KEYCLOAK_BASE_URL: ${KEYCLOAK_BASE_URL:-http://host.docker.internal:8081}
+      KEYCLOAK_BASE_URL: ${KEYCLOAK_BASE_URL:-http://host.docker.internal:8080}
       KEYCLOAK_REALM: ${KEYCLOAK_REALM:-aspen}
-      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://host.docker.internal:8081/realms/aspen}
-      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://host.docker.internal:8081/realms/aspen/protocol/openid-connect/certs}
+      KEYCLOAK_ISSUER_URI: ${KEYCLOAK_ISSUER_URI:-http://host.docker.internal:8080/realms/aspen}
+      KEYCLOAK_JWK_SET_URI: ${KEYCLOAK_JWK_SET_URI:-http://host.docker.internal:8080/realms/aspen/protocol/openid-connect/certs}
       KEYCLOAK_ADMIN_CLIENT_ID: ${KEYCLOAK_ADMIN_CLIENT_ID:-}
       KEYCLOAK_ADMIN_CLIENT_SECRET: ${KEYCLOAK_ADMIN_CLIENT_SECRET:-}
       SERVICE_AUTH_CLIENT_SECRET: ${SERVICE_AUTH_CLIENT_SECRET:-}
@@ -49,7 +49,7 @@ services:
       postgres:
         condition: service_healthy
     ports:
-      - "127.0.0.1:8080:8080"
+      - "127.0.0.1:8082:8080"
     read_only: true
     tmpfs:
       - /tmp

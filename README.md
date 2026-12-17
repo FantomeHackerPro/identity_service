@@ -2,7 +2,7 @@
 
 Microservice Spring Boot de gestion des identités applicatives ASPEN, de leur cycle de vie, des coordonnées, des sessions Keycloak, des préférences/visibilités, du profil professionnel, du stockage de fichiers, de l'annuaire contextuel, de l'audit métier et de l'orchestration avec **Keycloak**, **Security Service**, **PM Service**, **Notification Service** et **Object Storage**.
 
-> **État d'avancement** : socle MVP + modules `session`, `preferences`, `professional`, `storage` et `directory` **livrés** (`188/188` tests verts, `80` endpoints REST).
+> **État d'avancement** : socle MVP + modules `session`, `preferences`, `professional`, `storage` et `directory` **livrés** (`442/442` tests verts via `.\mvnw.cmd verify`, port local `8082`).
 
 ---
 
@@ -45,16 +45,40 @@ $env:SPRING_PROFILES_ACTIVE="local"
 ```
 
 > Aucun profil Spring n'est activé implicitement (`RG-ID-INC-01-001`) : `SPRING_PROFILES_ACTIVE` doit être défini explicitement (`local`, `test`, `prod`).
-> Les migrations Flyway (`V1` → `V10`, 20 tables + seed des catalogues `skill` et `language`) s'appliquent automatiquement au démarrage sur `identity_db`.
+> Les migrations Flyway (`V1` → `V22`, 24 tables + seed des catalogues `skill` et `language`) s'appliquent automatiquement au démarrage sur `identity_db`.
 
 ### 4. Vérifier les endpoints locaux
 
 | Ressource | URL locale | Accès |
 |---|---|---|
-| **Health check** | `http://localhost:8080/actuator/health` | Public (`show-details: never`) |
-| **Swagger UI** *(profil `local`)* | `http://localhost:8080/swagger-ui.html` | Public en `local` uniquement |
-| **OpenAPI JSON** | `http://localhost:8080/api-docs` | Public en `local`, JWT requis en `prod` |
-| **Métriques Prometheus** | `http://localhost:8080/actuator/prometheus` | Authentifié par Bearer JWT |
+| **Health check** | `http://localhost:8082/actuator/health` | Public (`show-details: never`) |
+| **Swagger UI** *(profil `local`)* | `http://localhost:8082/swagger-ui.html` | Public en `local` uniquement |
+| **OpenAPI JSON** | `http://localhost:8082/api-docs` | Public en `local`, JWT requis en `prod` |
+| **Métriques Prometheus** | `http://localhost:8082/actuator/prometheus` | Authentifié par Bearer JWT |
+
+### 5. Démo MVP — comptes fictifs & référence stable (`ID-M05` / `ID-M07`)
+
+Stack locale attendue : **Keycloak `8080`**, **Security `8081`**, **Identity `8082`**, **PM `8083`**.
+
+Trois comptes fictifs (aucune PII réelle, aucun secret versionné), **préparés hors caméra** dans le realm Keycloak `aspen` :
+
+| Compte | Rôle démo |
+|---|---|
+| `owner` | Owner d'une organisation de démonstration |
+| `member` | Membre de la même organisation, sans droit de création de projet |
+| `external` | Utilisateur externe, sans appartenance |
+
+Association à une identité ASPEN par la **voie contrôlée et idempotente** `POST /api/v1/identities` (permission `USER_CREATE`, en-tête `Idempotency-Key` unique) — une même clé ne crée **jamais** de doublon :
+
+```powershell
+$token = "<access_token Keycloak (aud aspen-identity-api)>"
+Invoke-RestMethod -Method Post -Uri "http://localhost:8082/api/v1/identities" `
+  -Headers @{ Authorization = "Bearer $token"; "Idempotency-Key" = "<uuid-stable>" } `
+  -ContentType "application/json" `
+  -Body '{"email":"owner@example.invalid","firstName":"Owner","lastName":"Demo"}'
+```
+
+**Référence stable à consommer par le PM Service (`ID-M07`)** : le champ `id` (UUID ASPEN) renvoyé par `GET /api/v1/identities/me`. PM stocke cet `id` une fois — aucun appel Identity à chaque requête et aucun accès direct à la base Identity.
 
 ---
 
@@ -67,8 +91,8 @@ Lancer l'ensemble de la chaîne (formatage Spotless, tests unitaires Mockito, in
 ```
 
 Résultat vérifié :
-- **106/106 tests verts** (`0` échec, `0` erreur, `0` ignoré)
-- **Couverture JaCoCo** (`173` classes) : `target/site/jacoco/index.html` (`79,9 %` lignes / `54,0 %` branches)
+- **442/442 tests verts** (`0` échec, `0` erreur, `0` ignoré)
+- **Couverture JaCoCo** : rapport `target/site/jacoco/index.html` (seuils bloquants en `verify`, `ASP-ID-INC-19-010`)
 - **Package exécutable** : `target/identity-service-0.1.0-SNAPSHOT.jar`
 
 Exécuter le JAR en production :

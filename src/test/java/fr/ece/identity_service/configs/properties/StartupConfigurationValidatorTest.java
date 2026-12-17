@@ -289,7 +289,7 @@ class StartupConfigurationValidatorTest {
     assertThat(props.getProperty("aspen.integrations.keycloak.admin.client-secret"))
         .isEqualTo("${KEYCLOAK_ADMIN_CLIENT_SECRET:}");
     assertThat(props.getProperty("server.port")).contains("SERVER_PORT");
-    assertThat(props.getProperty("aspen.integrations.keycloak.base-url")).contains("8081");
+    assertThat(props.getProperty("aspen.integrations.keycloak.base-url")).contains("8080");
   }
 
   private static MockEnvironment baseEnvironment() {
