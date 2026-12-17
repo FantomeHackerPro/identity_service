@@ -87,7 +87,8 @@ class AccountLifecycleServiceProviderTest {
                 true,
                 Duration.ofDays(30),
                 Duration.ofHours(12),
-                Duration.ofMinutes(5)),
+                Duration.ofMinutes(5),
+                null),
             new AspenOperationsProperties(
                 new AspenOperationsProperties.RetryProperties(3, 1000L, 2.0d), null),
             Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
@@ -243,6 +244,7 @@ class AccountLifecycleServiceProviderTest {
         "kc-1",
         "user@example.com",
         "user",
+        null,
         null,
         true,
         "User",

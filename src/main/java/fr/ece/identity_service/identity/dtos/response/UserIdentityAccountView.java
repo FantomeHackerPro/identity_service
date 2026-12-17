@@ -15,6 +15,7 @@ public record UserIdentityAccountView(
     String email,
     String username,
     String pendingEmail,
+    Instant pendingEmailExpiresAt,
     boolean emailVerified,
     String firstName,
     String lastName,

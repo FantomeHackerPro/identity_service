@@ -100,7 +100,8 @@ class AccountOperationServiceProviderTest {
                 true,
                 Duration.ofDays(30),
                 Duration.ofHours(12),
-                Duration.ofMinutes(5)),
+                Duration.ofMinutes(5),
+                null),
             Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
   }
 
@@ -122,7 +123,8 @@ class AccountOperationServiceProviderTest {
             true,
             Duration.ofDays(30),
             Duration.ofHours(12),
-            Duration.ofMinutes(5)),
+            Duration.ofMinutes(5),
+            null),
         Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
   }
 
@@ -170,6 +172,7 @@ class AccountOperationServiceProviderTest {
             null,
             "alice@example.com",
             "alice",
+            null,
             null,
             false,
             "Alice",
@@ -579,6 +582,7 @@ class AccountOperationServiceProviderTest {
                 "worker@example.com",
                 "worker",
                 null,
+                null,
                 true,
                 "Worker",
                 "User",
@@ -646,6 +650,7 @@ class AccountOperationServiceProviderTest {
                 "kc-ok",
                 "ok@example.com",
                 "ok",
+                null,
                 null,
                 true,
                 "Ok",

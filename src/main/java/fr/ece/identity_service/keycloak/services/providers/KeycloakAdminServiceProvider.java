@@ -256,16 +256,11 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
 
   @Override
   public void initiateEmailChange(String keycloakUserId, String newEmail) {
+    // ASP-ID-INC-13-011 / RG-ID-INC-13-015 : le changement d'email ne doit pas modifier le
+    // username (identifiant de login indépendant, INC-07-003..006).
     Map<String, Object> payload =
         Map.of(
-            "username",
-            newEmail,
-            "email",
-            newEmail,
-            "emailVerified",
-            false,
-            "requiredActions",
-            List.of("VERIFY_EMAIL"));
+            "email", newEmail, "emailVerified", false, "requiredActions", List.of("VERIFY_EMAIL"));
 
     executeWithAdminToken(
         "initiate_email_change",

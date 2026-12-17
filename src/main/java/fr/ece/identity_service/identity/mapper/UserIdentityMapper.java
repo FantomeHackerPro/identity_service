@@ -15,6 +15,7 @@ public interface UserIdentityMapper {
   @Mapping(target = "keycloakUserId", ignore = true)
   @Mapping(target = "username", ignore = true)
   @Mapping(target = "pendingEmail", ignore = true)
+  @Mapping(target = "pendingEmailExpiresAt", ignore = true)
   @Mapping(target = "emailVerified", ignore = true)
   @Mapping(target = "status", ignore = true)
   @Mapping(target = "accountType", ignore = true)

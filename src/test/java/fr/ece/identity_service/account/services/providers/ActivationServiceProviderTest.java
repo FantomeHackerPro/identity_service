@@ -83,7 +83,8 @@ class ActivationServiceProviderTest {
                 true,
                 Duration.ofDays(30),
                 Duration.ofHours(12),
-                Duration.ofMinutes(5)),
+                Duration.ofMinutes(5),
+                null),
             new io.micrometer.core.instrument.simple.SimpleMeterRegistry(),
             Clock.fixed(FIXED_NOW, ZoneOffset.UTC));
   }
@@ -147,6 +148,7 @@ class ActivationServiceProviderTest {
                 "bob@example.com",
                 "bob",
                 null,
+                null,
                 true,
                 "Bob",
                 "Doe",
@@ -189,6 +191,7 @@ class ActivationServiceProviderTest {
         keycloakUserId,
         "alice@example.com",
         "alice",
+        null,
         null,
         false,
         "Alice",

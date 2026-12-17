@@ -33,6 +33,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.HexFormat;
@@ -378,6 +379,128 @@ class EmailChangeServiceProviderTest {
 
     verify(keycloakAdminService, times(1)).findById(SUBJECT);
     verify(userIdentityService, times(1)).applyVerifiedEmailChange(IDENTITY_ID, "new@example.com");
+    verify(keycloakAdminService, times(1)).revokeSessions(SUBJECT);
+  }
+
+  @Test
+  void shouldRejectConfirmWhenPendingEmailChangeIsExpired() {
+    UserIdentityAccountView expiredView =
+        accountView("old@example.com", "new@example.com", FIXED_NOW.minus(Duration.ofMinutes(1)));
+
+    when(userIdentityService.getActiveAccountViewByKeycloakSubject(SUBJECT))
+        .thenReturn(expiredView);
+
+    assertThatThrownBy(() -> provider.confirmEmailChange(SUBJECT, null, "corr-expired"))
+        .isInstanceOf(ApiException.class)
+        .satisfies(
+            ex ->
+                assertThat(((ApiException) ex).getErrorCode())
+                    .isEqualTo(ErrorCode.INVALID_STATE_TRANSITION));
+
+    verify(userIdentityService).clearPendingEmailChange(IDENTITY_ID);
+    verify(keycloakAdminService, never()).findById(any());
+    verify(accountOperationRepository, never()).saveAndFlush(any());
+  }
+
+  @Test
+  void shouldAllowNewInitiateWhenPendingEmailChangeIsExpired() {
+    UUID opId = UUID.randomUUID();
+    UserIdentityAccountView expiredView =
+        accountView("old@example.com", "new@example.com", FIXED_NOW.minus(Duration.ofMinutes(1)));
+    UserIdentityResponse markedResponse =
+        identityResponse("old@example.com", "new@example.com", true, null);
+
+    when(userIdentityService.getActiveAccountViewByKeycloakSubject(SUBJECT))
+        .thenReturn(expiredView);
+    when(userIdentityService.existsByNormalizedEmail("new@example.com")).thenReturn(false);
+    when(accountOperationRepository.saveAndFlush(any(AccountOperation.class)))
+        .thenAnswer(
+            inv -> {
+              AccountOperation op = inv.getArgument(0);
+              if (op.getId() == null) {
+                op.setId(opId);
+              }
+              return op;
+            });
+    AccountOperation claimedOp =
+        AccountOperation.builder()
+            .id(opId)
+            .userId(IDENTITY_ID)
+            .operationType(OperationType.CHANGE_EMAIL)
+            .targetSystem(TargetSystem.KEYCLOAK)
+            .status(OperationStatus.PROCESSING)
+            .attemptCount(1)
+            .build();
+    when(accountOperationRepository.findById(opId)).thenReturn(Optional.of(claimedOp));
+    when(userIdentityService.markPendingEmail(IDENTITY_ID, "new@example.com"))
+        .thenReturn(markedResponse);
+
+    UserIdentityResponse result =
+        provider.initiateEmailChange(
+            SUBJECT,
+            new UserIdentityEmailChangeRequest("new@example.com"),
+            null,
+            "corr-expired-retry");
+
+    assertThat(result.pendingEmail()).isEqualTo("new@example.com");
+    assertThat(result.operationId()).isEqualTo(opId);
+    verify(keycloakAdminService, times(1)).initiateEmailChange(SUBJECT, "new@example.com");
+    verify(userIdentityService, times(1)).markPendingEmail(IDENTITY_ID, "new@example.com");
+  }
+
+  @Test
+  void shouldConfirmEmailChangeEvenWhenSessionRevocationFails() {
+    UUID opId = UUID.randomUUID();
+    UserIdentityAccountView withPending = accountView("old@example.com", "new@example.com");
+    UserIdentityAccountView afterCleared = accountView("new@example.com", null);
+    UserIdentityResponse applied = identityResponse("new@example.com", null, true, null);
+
+    AccountOperation storedOp =
+        AccountOperation.builder()
+            .id(opId)
+            .userId(IDENTITY_ID)
+            .operationType(OperationType.VERIFY_EMAIL_SYNC)
+            .targetSystem(TargetSystem.KEYCLOAK)
+            .status(OperationStatus.PROCESSING)
+            .attemptCount(1)
+            .idempotencyKey("user:" + IDENTITY_ID + ":confirm-revoke-fail")
+            .requestHash(sha256(IDENTITY_ID + "|VERIFY_EMAIL_SYNC"))
+            .build();
+
+    when(userIdentityService.getActiveAccountViewByKeycloakSubject(SUBJECT))
+        .thenReturn(withPending)
+        .thenReturn(afterCleared);
+    when(accountOperationRepository.findByOperationTypeAndIdempotencyKey(
+            OperationType.VERIFY_EMAIL_SYNC, "user:" + IDENTITY_ID + ":confirm-revoke-fail"))
+        .thenReturn(Optional.empty())
+        .thenReturn(Optional.empty())
+        .thenReturn(Optional.of(storedOp));
+    when(accountOperationRepository.saveAndFlush(any(AccountOperation.class)))
+        .thenAnswer(
+            inv -> {
+              AccountOperation op = inv.getArgument(0);
+              if (op.getId() == null) {
+                op.setId(opId);
+              }
+              return op;
+            });
+    when(accountOperationRepository.findById(opId)).thenReturn(Optional.of(storedOp));
+    when(keycloakAdminService.findById(SUBJECT))
+        .thenReturn(
+            Optional.of(
+                new KeycloakUserRepresentation(
+                    SUBJECT, "user1", "new@example.com", true, true, "Alice", "Doe", Map.of())));
+    when(userIdentityService.applyVerifiedEmailChange(IDENTITY_ID, "new@example.com"))
+        .thenReturn(applied);
+    doThrow(new RuntimeException("keycloak down"))
+        .when(keycloakAdminService)
+        .revokeSessions(SUBJECT);
+
+    UserIdentityResponse confirmed =
+        provider.confirmEmailChange(SUBJECT, "confirm-revoke-fail", "corr-revoke-fail");
+
+    assertThat(confirmed.email()).isEqualTo("new@example.com");
+    verify(keycloakAdminService, times(1)).revokeSessions(SUBJECT);
   }
 
   @Test
@@ -426,12 +549,19 @@ class EmailChangeServiceProviderTest {
   }
 
   private static UserIdentityAccountView accountView(String email, String pendingEmail) {
+    return accountView(
+        email, pendingEmail, pendingEmail == null ? null : FIXED_NOW.plus(Duration.ofHours(1)));
+  }
+
+  private static UserIdentityAccountView accountView(
+      String email, String pendingEmail, Instant pendingEmailExpiresAt) {
     return new UserIdentityAccountView(
         IDENTITY_ID,
         SUBJECT,
         email,
         "alice",
         pendingEmail,
+        pendingEmailExpiresAt,
         true,
         "Alice",
         "Doe",

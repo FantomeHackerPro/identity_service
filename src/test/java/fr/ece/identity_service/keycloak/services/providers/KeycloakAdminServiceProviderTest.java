@@ -207,6 +207,34 @@ class KeycloakAdminServiceProviderTest {
   }
 
   @Test
+  void shouldInitiateEmailChangeWithoutOverwritingUsername() {
+    wireMock.stubFor(
+        WireMock.post(urlEqualTo("/realms/aspen/protocol/openid-connect/token"))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody("{\"access_token\":\"kc-secret-tok\",\"expires_in\":300}")));
+
+    wireMock.stubFor(
+        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-1"))
+            .withRequestBody(matchingJsonPath("$.email", equalTo("new@example.com")))
+            .withRequestBody(matchingJsonPath("$.emailVerified", equalTo("false")))
+            .withRequestBody(matchingJsonPath("$.requiredActions[0]", equalTo("VERIFY_EMAIL")))
+            .withRequestBody(WireMock.notMatching(".*username.*"))
+            .willReturn(aResponse().withStatus(204)));
+
+    wireMock.stubFor(
+        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-1/send-verify-email"))
+            .willReturn(aResponse().withStatus(204)));
+
+    provider.initiateEmailChange("kc-1", "new@example.com");
+
+    wireMock.verify(
+        WireMock.putRequestedFor(urlEqualTo("/admin/realms/aspen/users/kc-1"))
+            .withRequestBody(WireMock.notMatching(".*username.*")));
+  }
+
+  @Test
   void shouldClassifyTransientErrorsAndConflictsWithoutLeakingSecrets() {
     wireMock.stubFor(
         WireMock.post(urlEqualTo("/realms/aspen/protocol/openid-connect/token"))

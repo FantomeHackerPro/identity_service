@@ -1024,3 +1024,19 @@
 | **Compilation / tests** | **PASS** | `SensitiveOperationsGateTest` 5/5 ; `mvnw verify` BUILD SUCCESS |
 
 **Traçabilité** : `ASP-ID-INC-13-001/002` → `IMPLEMENTED` ; `RG-ID-INC-13-001/002` → `IMPLEMENTED` ; `CA-ID-INC-13-001/003` → `VALIDATED`, `CA-ID-INC-13-002` → `PARTIALLY_IMPLEMENTED`. `WP-ID-034` `DONE` (périmètre formalisation `INC-13-001/002` ; `INC-13-003..009` restent `NOT_IMPLEMENTED`, soumis à `POC-AD-ADV-01..12`). `DEC-IMPL-43` **ACTÉ**.
+
+## 58. `WP-ID-039` — Corriger le changement d'email (`LOT-ID-13`, `INC-13-010..016`, `2026-12-17`)
+
+| Contrôle | Statut réel | Résultat observé |
+|---|---|---|
+| **`INC-13-010` pas de remplacement prématuré** | **PASS** | `pending_email` conservé jusqu'à confirmation Keycloak vérifiée (IT `emailChangeShouldKeepCurrentEmailUntilVerifiedInKeycloak`) |
+| **`INC-13-011` email découplé du username** | **PASS** | Payload `PUT /users/{id}` = `email` + `emailVerified=false` + `VERIFY_EMAIL` uniquement — `username` retiré (`RG-13-015`) ; `KeycloakAdminServiceProviderTest.shouldInitiateEmailChangeWithoutOverwritingUsername` + IT `verify(0, …username…)` |
+| **`INC-13-012` nouvelle adresse vérifiée avant remplacement** | **PASS** | `confirmEmailChange` exige `emailVerified=true` + email Keycloak concordant + unicité re-vérifiée (`applyVerifiedEmailChange` → `EMAIL_ALREADY_EXISTS`) ; IT confirm-avant-vérif → `409` |
+| **`INC-13-013` idempotence** | **PASS** | `Idempotency-Key` scopé + `requestHash` SHA-256 + garde `pendingEmail` ; `EmailChangeServiceProviderTest` 10/10 (rejeu, conflit hash, retry transitoire, doublon) |
+| **`INC-13-014` expiration/annulation** | **PASS** | Migration `V22` `pending_email_expires_at` + `aspen.account.email-change-validity` (`PT12H`) ; confirm expiré → `INVALID_STATE_TRANSITION` + purge ; ré-initiation possible ; lignes pré-V22 sans expiration traitées expirées (fail-safe) |
+| **`INC-13-015` notification utilisateur** | **NOT_IMPLEMENTED** | Aucun contrat d'envoi Notification (`DEV-AI-11`) → `OPEN-DEC-10` ; `ASP-ID-INC-13-015` reste `NOT_IMPLEMENTED`, `CA-13-017` `NOT_ASSESSED` |
+| **`INC-13-016` réévaluation des sessions** | **PASS** | `revokeSessions` (logout global Keycloak) best-effort post-commit après `applyVerifiedEmailChange` — échec loggé + métrique `revoke_failed`, jamais bloquant ; session-liveness `DEC-IMPL-41` réévalue chaque appel protégé ; IT vérifie `POST /users/{id}/logout` |
+| **`CA-13-011/012/013/014/015/016/018`** | **VALIDATED** | Ancien email préservé, non vérifié refusé, collision traitée, username préservé, répétition sans duplication, expiré refusé, sessions réévaluées |
+| **Compilation / tests** | **PASS** | `EmailChangeServiceProviderTest` 10/10 (+3), `KeycloakAdminServiceProviderTest` 10/10 (+1), `ProfileAndEmailChangeIntegrationTest` 3/3 (V22 appliquée, assertions expires_at/username/logout) ; `mvnw verify` BUILD SUCCESS |
+
+**Traçabilité** : `ASP-ID-INC-13-011/012/013/014/016` → `IMPLEMENTED` (`013` promu de `IMPLEMENTED_PENDING_DOCKER_IT`), `ASP-ID-INC-13-015` → `NOT_IMPLEMENTED` (`OPEN-DEC-10`) ; `RG-ID-INC-13-014/015/016` → `IMPLEMENTED` ; `CA-ID-INC-13-011..016/018` → `VALIDATED`. `WP-ID-039` `DONE`. `DEC-IMPL-44` **ACTÉ**.

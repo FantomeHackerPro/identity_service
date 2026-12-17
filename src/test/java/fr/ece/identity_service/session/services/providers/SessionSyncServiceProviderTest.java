@@ -1236,6 +1236,7 @@ class SessionSyncServiceProviderTest {
         "sync@aspen.dev",
         "sync.user",
         null,
+        null,
         true,
         "Sync",
         "User",

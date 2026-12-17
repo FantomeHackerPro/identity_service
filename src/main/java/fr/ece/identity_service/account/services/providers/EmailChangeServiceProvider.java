@@ -86,7 +86,9 @@ public class EmailChangeServiceProvider implements EmailChangeService {
           ErrorCode.INVALID_STATE_TRANSITION,
           "New email must be different from current active email");
     }
-    if (!idempotency.explicit() && normalizedNewEmail.equals(identity.pendingEmail())) {
+    if (!idempotency.explicit()
+        && normalizedNewEmail.equals(identity.pendingEmail())
+        && !isPendingEmailExpired(identity)) {
       log.info(
           "Email change already pending for identityId={}, skipping duplicate call", identity.id());
       return userIdentityService.getByKeycloakSubject(keycloakSubject);
@@ -198,6 +200,11 @@ public class EmailChangeServiceProvider implements EmailChangeService {
     if (identity.pendingEmail() == null || identity.pendingEmail().isBlank()) {
       throw new ApiException(ErrorCode.INVALID_STATE_TRANSITION, "No pending email change found");
     }
+    if (isPendingEmailExpired(identity)) {
+      userIdentityService.clearPendingEmailChange(identity.id());
+      throw new ApiException(
+          ErrorCode.INVALID_STATE_TRANSITION, "Pending email change has expired");
+    }
 
     ClaimOutcome claimOutcome =
         claimOrCreateOperation(
@@ -286,12 +293,34 @@ public class EmailChangeServiceProvider implements EmailChangeService {
       meterRegistry
           .counter("aspen.identity.email.changes", "stage", "confirm", "outcome", "success")
           .increment();
+      revokeSessionsAfterEmailChange(identity.keycloakUserId());
       return updated;
     } catch (RuntimeException ex) {
       markOperationFailedSafely(
           operation.getId(), "LOCAL_PERSISTENCE_ERROR", ex.getMessage(), true);
       throw ex;
     }
+  }
+
+  /**
+   * Réévalue les sessions après un changement d'email confirmé ({@code ASP-ID-INC-13-016}, {@code
+   * DEC-IMPL-44}) : logout Keycloak global, best-effort hors transaction — un échec de révocation
+   * ne doit pas faire échouer la confirmation déjà commitée.
+   */
+  private void revokeSessionsAfterEmailChange(String keycloakUserId) {
+    try {
+      keycloakAdminService.revokeSessions(keycloakUserId);
+    } catch (RuntimeException ex) {
+      log.warn("Could not revoke Keycloak sessions after email change: {}", ex.getMessage());
+      meterRegistry
+          .counter("aspen.identity.email.changes", "stage", "confirm", "outcome", "revoke_failed")
+          .increment();
+    }
+  }
+
+  private boolean isPendingEmailExpired(UserIdentityAccountView identity) {
+    Instant expiresAt = identity.pendingEmailExpiresAt();
+    return expiresAt == null || !expiresAt.isAfter(Instant.now(clock));
   }
 
   private Optional<UserIdentityResponse> findReplayForInitiate(

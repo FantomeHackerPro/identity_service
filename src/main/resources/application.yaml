@@ -251,6 +251,8 @@ aspen:
     # Parcours d'activation (ASP-ID-INC-07-011..014) — hypothèses par défaut externalisées.
     activation-link-validity: ${ACCOUNT_ACTIVATION_LINK_VALIDITY:PT12H}
     activation-resend-cooldown: ${ACCOUNT_ACTIVATION_RESEND_COOLDOWN:PT5M}
+    # Validité d'une demande de changement d'email en attente (ASP-ID-INC-13-014 / WP-ID-039).
+    email-change-validity: ${ACCOUNT_EMAIL_CHANGE_VALIDITY:PT12H}
 
   identity:
     # Username indépendant de l'email (ASP-ID-INC-07-003..006) — hypothèses par défaut externalisées.

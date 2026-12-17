@@ -635,3 +635,14 @@
 - **`SensitiveOperationsGateTest`** (5 tests) : endpoint réel + permission/module alignés, clés uniques, criticité↔fraîcheur, doc complète + enregistrée `TESTS_CONTRACTUELS.md`, **toute écriture `/api/v1/admin/` classée sensible**, ancres CRITICAL.
 - **Portée** : formalisation uniquement — émission/consommation des challenges différée à `WP-ID-035..037` (`POC-AD-ADV-01..12` Keycloak réel).
 - **Preuves** : `SensitiveOperationsGateTest` 5/5 ; `mvnw verify` BUILD SUCCESS.
+
+## WP-ID-039 — Corriger le changement d'email (LOT-ID-13, INC-13-010..016, DEC-IMPL-44)
+
+- **`INC-13-011` FIX** : `KeycloakAdminServiceProvider.initiateEmailChange` n'envoie plus `username` dans le payload `PUT /admin/realms/{realm}/users/{id}` — email + `emailVerified=false` + `VERIFY_EMAIL` uniquement ; le username de login Keycloak est préservé (`RG-13-015`, `CA-13-014`).
+- **`INC-13-014` EXTEND** : migration `V22__add_pending_email_expires_at.sql` (`pending_email_expires_at TIMESTAMPTZ`) + `AspenAccountProperties.emailChangeValidity` (`aspen.account.email-change-validity`, défaut `PT12H`, env `ACCOUNT_EMAIL_CHANGE_VALIDITY`) ; `UserIdentity`/`UserIdentityAccountView`/`UserIdentityServiceProvider.markPendingEmail` posent l'expiration ; `EmailChangeServiceProvider.isPendingEmailExpired` — confirm expiré → `clearPendingEmailChange` + `INVALID_STATE_TRANSITION`, ré-initiation autorisée (annulation par supersession) ; lignes sans expiration (pré-V22) traitées expirées (fail-safe).
+- **`INC-13-016` EXTEND** : `revokeSessionsAfterEmailChange` post-commit best-effort (`POST /users/{id}/logout`) après `applyVerifiedEmailChange` — échec loggé + compteur `aspen.identity.email.changes{outcome=revoke_failed}`, jamais bloquant.
+- **`INC-13-015`** : notification non implémentable sans contrat d'envoi → `OPEN-DEC-10`, exigence `NOT_IMPLEMENTED`.
+- **Tests** : `EmailChangeServiceProviderTest` 7→10 (confirm expiré refusé+purgé, ré-initiation sur pending expiré, confirm OK malgré échec révocation) ; `KeycloakAdminServiceProviderTest` 9→10 (payload sans `username`) ; `ProfileAndEmailChangeIntegrationTest` renforcé (expires_at persisté, zéro `username` observé, logout vérifié).
+- **Catalogues** : `UserAttributeCatalogue` → `attributs-utilisateur-v1.3` (+`pendingEmailExpiresAt`, `SYSTEM`/`NONE`) ; `FlywayMigrationTest` 21→22 migrations + colonne V22.
+- **Registres** : `INC-13-010..014/016` `IMPLEMENTED`, `015` `NOT_IMPLEMENTED` ; `RG-13-014/015/016` `IMPLEMENTED` ; `CA-13-011..016/018` `VALIDATED` ; `WP-ID-039` `DONE`, `nextRecommendedWorkPackage` → `WP-ID-040`.
+- **Preuves** : `mvnw verify` BUILD SUCCESS (cf. VALIDATION_REPORT §58).

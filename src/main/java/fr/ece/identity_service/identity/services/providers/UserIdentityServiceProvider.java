@@ -5,6 +5,7 @@ import fr.ece.identity_service.audit.services.AuditService;
 import fr.ece.identity_service.configs.exception.ApiException;
 import fr.ece.identity_service.configs.exception.ErrorCode;
 import fr.ece.identity_service.configs.identity.ContactNormalizer;
+import fr.ece.identity_service.configs.properties.AspenAccountProperties;
 import fr.ece.identity_service.configs.properties.AspenUsernameProperties;
 import fr.ece.identity_service.configs.security.ActiveAccountChecker;
 import fr.ece.identity_service.configs.web.PageResponse;
@@ -56,6 +57,7 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
   private final KeycloakAdminService keycloakAdminService;
   private final TransactionTemplate transactionTemplate;
   private final MeterRegistry meterRegistry;
+  private final AspenAccountProperties accountProperties;
 
   @Override
   @Transactional
@@ -464,8 +466,23 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
     }
     String clean = ContactNormalizer.normalizeEmail(normalizedPendingEmail);
     identity.setPendingEmail(clean);
+    identity.setPendingEmailExpiresAt(
+        Instant.now(clock).plus(accountProperties.emailChangeValidity()));
     identity.setUpdatedAt(Instant.now(clock));
     return userIdentityMapper.toResponse(userIdentityRepository.saveAndFlush(identity));
+  }
+
+  @Override
+  @Transactional
+  public void clearPendingEmailChange(UUID identityId) {
+    UserIdentity identity = findIdentityOrThrow(identityId);
+    if (identity.getPendingEmail() == null && identity.getPendingEmailExpiresAt() == null) {
+      return;
+    }
+    identity.setPendingEmail(null);
+    identity.setPendingEmailExpiresAt(null);
+    identity.setUpdatedAt(Instant.now(clock));
+    userIdentityRepository.saveAndFlush(identity);
   }
 
   @Override
@@ -481,6 +498,7 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
     }
     identity.setEmail(clean);
     identity.setPendingEmail(null);
+    identity.setPendingEmailExpiresAt(null);
     identity.setEmailVerified(true);
     identity.setUpdatedAt(Instant.now(clock));
     try {

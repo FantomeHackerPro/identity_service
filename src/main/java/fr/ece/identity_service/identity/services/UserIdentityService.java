@@ -104,6 +104,12 @@ public interface UserIdentityService {
   /** Applique le changement d'email une fois la nouvelle adresse vérifiée dans Keycloak. */
   UserIdentityResponse applyVerifiedEmailChange(UUID identityId, String normalizedNewEmail);
 
+  /**
+   * Annule une demande de changement d'email en attente (expiration ou abandon) sans toucher à
+   * l'email actif ({@code ASP-ID-INC-13-014}).
+   */
+  void clearPendingEmailChange(UUID identityId);
+
   /** Indique si le sujet Keycloak correspond à un compte local non {@code ACTIVE}. */
   boolean isAccountBlockedBySubject(String keycloakUserId);
 }

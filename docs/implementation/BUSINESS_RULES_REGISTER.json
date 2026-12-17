@@ -1622,7 +1622,8 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-039 : pending_email conserve jusqu'a verification Keycloak confirmee ; email actif inchange avant confirm (IT ProfileAndEmailChangeIntegrationTest)"
   },
   {
     "id": "RG-ID-INC-13-015",
@@ -1632,7 +1633,8 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-039 : payload initiateEmailChange sans 'username' ; username Keycloak preserve (KeycloakAdminServiceProviderTest + IT)"
   },
   {
     "id": "RG-ID-INC-13-016",
@@ -1642,7 +1644,8 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-039 : existsByNormalizedEmail a l'initiation + existsByEmail re-verifie dans applyVerifiedEmailChange ; collision -> EMAIL_ALREADY_EXISTS"
   },
   {
     "id": "RG-ID-INC-13-017",

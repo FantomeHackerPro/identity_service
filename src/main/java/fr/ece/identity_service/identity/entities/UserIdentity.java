@@ -47,6 +47,9 @@ public class UserIdentity {
   @Column(name = "pending_email", length = 320)
   private String pendingEmail;
 
+  @Column(name = "pending_email_expires_at")
+  private Instant pendingEmailExpiresAt;
+
   @Column(name = "email_verified", nullable = false)
   private boolean emailVerified;
 

@@ -2731,9 +2731,9 @@
     "domain": "account/configs",
     "prdTreatment": "FIX",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "FIX",
-    "evidence": "Assessed at lot level (LOT-ID-13 / account/configs); static inspection pending individual test mapping"
+    "evidence": "WP-ID-039 (DEC-IMPL-44) : initiateEmailChange n'envoie plus 'username' dans le payload PUT /users/{id} (email + emailVerified=false + VERIFY_EMAIL uniquement) — username de login preserve (RG-13-015, CA-13-014) ; KeycloakAdminServiceProviderTest.shouldInitiateEmailChangeWithoutOverwritingUsername + IT notMatching('.*username.*')"
   },
   {
     "id": "ASP-ID-INC-13-012",
@@ -2747,9 +2747,9 @@
     "domain": "account/configs",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-13 / account/configs); static inspection pending individual test mapping"
+    "evidence": "WP-ID-039 : confirmEmailChange exige emailVerified=true + email Keycloak == pendingEmail + unicite re-verifiee dans applyVerifiedEmailChange (existsByEmail -> EMAIL_ALREADY_EXISTS) ; ProfileAndEmailChangeIntegrationTest + EmailChangeServiceProviderTest"
   },
   {
     "id": "ASP-ID-INC-13-013",
@@ -2763,9 +2763,9 @@
     "domain": "account/configs",
     "prdTreatment": "FIX",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "IMPLEMENTED_PENDING_DOCKER_IT",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "VERIFY_INTEGRATION",
-    "evidence": "EmailChangeServiceProvider implements scoped Idempotency-Key + SHA-256 requestHash replay/conflict/retry + pendingEmail duplicate guard; EmailChangeServiceProviderTest 7/7 PASS (IT pending Docker)"
+    "evidence": "WP-ID-039 : Idempotency-Key scope + SHA-256 requestHash + pendingEmail duplicate guard + rejeu COMPLETE ; EmailChangeServiceProviderTest 10/10 + ProfileAndEmailChangeIntegrationTest PASS (Testcontainers)"
   },
   {
     "id": "ASP-ID-INC-13-014",
@@ -2779,9 +2779,9 @@
     "domain": "account/configs",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-13 / account/configs); static inspection pending individual test mapping"
+    "evidence": "WP-ID-039 (DEC-IMPL-44) : migration V22 pending_email_expires_at TIMESTAMPTZ + aspen.account.email-change-validity (defaut PT12H) ; markPendingEmail pose l'expiration ; confirm refuse et purge une demande expiree (INVALID_STATE_TRANSITION) ; nouvelle initiation possible apres expiration ; tests unitaires + IT"
   },
   {
     "id": "ASP-ID-INC-13-015",
@@ -2797,7 +2797,7 @@
     "documentaryStatus": "DRAFT_FOR_REVIEW",
     "validationStatus": "NOT_IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-13 / account/configs); static inspection pending individual test mapping"
+    "evidence": "WP-ID-039 : notification utilisateur non implementable sans contrat d'envoi Notification (NotificationPreferenceService = sync de preferences) -> OPEN-DEC-10 ; reste NOT_IMPLEMENTED"
   },
   {
     "id": "ASP-ID-INC-13-016",
@@ -2811,9 +2811,9 @@
     "domain": "account/configs",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-13 / account/configs); static inspection pending individual test mapping"
+    "evidence": "WP-ID-039 (DEC-IMPL-44) : revokeSessions(keycloakUserId) best-effort post-commit apres applyVerifiedEmailChange (logout global Keycloak), echec logge+metrique sans faire echouer la confirmation ; session-liveness DEC-IMPL-41 reevalue chaque appel"
   },
   {
     "id": "ASP-ID-INC-13-017",

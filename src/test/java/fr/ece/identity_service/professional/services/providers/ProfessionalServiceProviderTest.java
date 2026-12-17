@@ -314,6 +314,7 @@ class ProfessionalServiceProviderTest {
         "pro@aspen.dev",
         "pro",
         null,
+        null,
         true,
         "Pro",
         "Tester",

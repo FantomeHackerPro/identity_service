@@ -10,7 +10,8 @@ public record AspenAccountProperties(
     boolean emailVerificationRequired,
     Duration deletionGracePeriod,
     Duration activationLinkValidity,
-    Duration activationResendCooldown) {
+    Duration activationResendCooldown,
+    Duration emailChangeValidity) {
 
   public AspenAccountProperties {
     defaultStatus =
@@ -29,5 +30,11 @@ public record AspenAccountProperties(
         activationResendCooldown != null && !activationResendCooldown.isNegative()
             ? activationResendCooldown
             : Duration.ofMinutes(5);
+    emailChangeValidity =
+        emailChangeValidity != null
+                && !emailChangeValidity.isNegative()
+                && !emailChangeValidity.isZero()
+            ? emailChangeValidity
+            : Duration.ofHours(12);
   }
 }

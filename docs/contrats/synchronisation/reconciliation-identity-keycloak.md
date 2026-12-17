@@ -35,7 +35,7 @@ Unicité `(run_id, user_identity_id, attribute)` : une divergence par attribut p
 
 ## 2. Périmètre de comparaison (`11-004`)
 
-Seuls les attributs **répliqués** du catalogue `attributs-utilisateur-v1.2` sont comparés, selon leur source d'autorité `IDENTITY_DB` :
+Seuls les attributs **répliqués** du catalogue `attributs-utilisateur-v1.3` sont comparés, selon leur source d'autorité `IDENTITY_DB` :
 
 | Attribut | Sévérité | Politique | Correction automatique |
 |---|---|---|---|

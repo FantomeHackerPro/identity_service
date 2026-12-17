@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import fr.ece.identity_service.audit.services.AuditService;
 import fr.ece.identity_service.configs.exception.ApiException;
 import fr.ece.identity_service.configs.exception.ErrorCode;
+import fr.ece.identity_service.configs.properties.AspenAccountProperties;
 import fr.ece.identity_service.configs.properties.AspenUsernameProperties;
 import fr.ece.identity_service.configs.web.PageResponse;
 import fr.ece.identity_service.enums.AccountStatus;
@@ -88,7 +89,14 @@ class UserIdentityServiceProviderTest {
                 List.of("admin", "root", "system"), 3, 64, "^[a-z0-9][a-z0-9._-]{2,63}$", 5),
             keycloakAdminService,
             txTemplate,
-            new SimpleMeterRegistry());
+            new SimpleMeterRegistry(),
+            new AspenAccountProperties(
+                "PENDING_VERIFICATION",
+                true,
+                java.time.Duration.ofDays(30),
+                java.time.Duration.ofHours(12),
+                java.time.Duration.ofMinutes(5),
+                java.time.Duration.ofHours(12)));
   }
 
   @Test

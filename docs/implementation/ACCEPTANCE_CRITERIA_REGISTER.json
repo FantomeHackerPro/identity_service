@@ -1575,7 +1575,7 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-13-012",
@@ -1585,7 +1585,7 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-13-013",
@@ -1595,7 +1595,7 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-13-014",
@@ -1605,7 +1605,7 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-13-015",
@@ -1615,7 +1615,7 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-13-016",
@@ -1625,7 +1625,7 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-13-017",
@@ -1645,7 +1645,7 @@
     "lot": "LOT-ID-13",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-13-019",

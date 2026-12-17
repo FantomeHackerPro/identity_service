@@ -48,6 +48,7 @@ class FlywayMigrationTest extends AbstractPostgresIntegrationTest {
           "user_identity.version",
           "user_identity.keycloak_sync_status",
           "user_identity.keycloak_profile_synced_at",
+          "user_identity.pending_email_expires_at",
           "user_contact.version",
           "inbox_event.payload",
           "inbox_event.next_attempt_at",
@@ -73,12 +74,12 @@ class FlywayMigrationTest extends AbstractPostgresIntegrationTest {
   void allMigrationsAppliedInOrderWithoutFailure() {
     MigrationInfo[] applied = flyway.info().applied();
 
-    assertThat(applied).hasSize(21);
+    assertThat(applied).hasSize(22);
     assertThat(applied)
         .extracting(info -> info.getVersion().getVersion())
         .containsExactly(
             "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16",
-            "17", "18", "19", "20", "21");
+            "17", "18", "19", "20", "21", "22");
     assertThat(applied)
         .allSatisfy(info -> assertThat(info.getState()).isEqualTo(MigrationState.SUCCESS));
   }

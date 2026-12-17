@@ -1,6 +1,6 @@
-# Catalogue versionné des attributs utilisateur — `attributs-utilisateur-v1.2`
+# Catalogue versionné des attributs utilisateur — `attributs-utilisateur-v1.3`
 
-> **Version** : `attributs-utilisateur-v1.2` (`WP-ID-013`/`WP-ID-014`/`WP-ID-019`, `ASP-ID-INC-08-001..013`, `LOT-ID-08`, `INC-02`)
+> **Version** : `attributs-utilisateur-v1.3` (`WP-ID-013`/`WP-ID-014`/`WP-ID-019`/`WP-ID-039`, `ASP-ID-INC-08-001..013`, `LOT-ID-08`, `INC-02`)
 > **Portée** : attributs utilisateur persistés par le module `identity` (`user_identity`, `user_contact`). Les modules `professional`, `preferences`, `storage`, `session`, `audit` relèvent d'incréments dédiés et sont hors périmètre de ce catalogue.
 > **Référentiel machine** : `configs/identity/UserAttributeCatalogue.java` (constantes synchronisées, gate test `UserAttributeCatalogueGateTest`).
 
@@ -77,6 +77,7 @@ La visibilité (`readAccess`, puis affinement par `user_field_visibility` pour l
 | `email` | `email` | `IDENTITY_DB` | `REPLICATE_ON_PROVISIONING` | `SELF_OR_PERMISSION` | `NONE` | `PERSONAL` |
 | `username` | `username` | `IDENTITY_DB` | `REPLICATE_ON_PROVISIONING` | `SELF_OR_PERMISSION` | `NONE` | `PERSONAL` |
 | `pendingEmail` | `pending_email` | `IDENTITY_DB` | `NOT_REPLICATED` | `SELF_OR_PERMISSION` | `SELF_SERVICE` | `PERSONAL` |
+| `pendingEmailExpiresAt` | `pending_email_expires_at` | `SYSTEM` | `NOT_REPLICATED` | `NONE` | `NONE` | `SENSITIVE` |
 | `emailVerified` | `email_verified` | `IDENTITY_DB` | `NOT_REPLICATED` | `SELF_OR_PERMISSION` | `NONE` | `PERSONAL` |
 | `firstName` | `first_name` | `IDENTITY_DB` | `REPLICATE_ON_WRITE` | `SELF_OR_PERMISSION` | `SELF_SERVICE` | `PERSONAL` |
 | `lastName` | `last_name` | `IDENTITY_DB` | `REPLICATE_ON_WRITE` | `SELF_OR_PERMISSION` | `SELF_SERVICE` | `PERSONAL` |
@@ -134,3 +135,4 @@ La visibilité (`readAccess`, puis affinement par `user_field_visibility` pour l
 | `attributs-utilisateur-v1.0` | 2026-12-16 | `WP-ID-013` | Création initiale : `user_identity` (17 attributs) + `user_contact` (8 attributs), autorités et politiques de réplication. |
 | `attributs-utilisateur-v1.1` | 2026-12-16 | `WP-ID-014` | Ajout des droits `readAccess`/`writeAccess` par attribut (`08-005..007`) ; whitelist self-service `{firstName, lastName, phoneNumber, pendingEmail}` ; matrice visibilité ≠ modification. |
 | `attributs-utilisateur-v1.2` | 2026-12-16 | `WP-ID-019` | `firstName`/`lastName` → `REPLICATE_ON_WRITE` (`08-008`) ; attributs `keycloak_sync_status`/`keycloak_profile_synced_at`/`user_contact.version` ; §7 validation harmonisée, normalisation, vérifié/déclaratif, concurrence (`08-004`/`08-009`/`08-011`/`08-012`/`08-013`). |
+| `attributs-utilisateur-v1.3` | 2026-12-17 | `WP-ID-039` | Attribut `pendingEmailExpiresAt` (`pending_email_expires_at`, `V22`) — horodatage d'expiration de la demande de changement d'email (`INC-13-014`), `SYSTEM`/`NONE`/`NONE`/`SENSITIVE`. |

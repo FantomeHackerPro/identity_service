@@ -5,7 +5,7 @@ import java.util.List;
 /**
  * Référentiel machine du catalogue versionné des attributs utilisateur ({@code WP-ID-013/014},
  * {@code ASP-ID-INC-08-001..007`, {@code LOT-ID-08}). Source documentaire :
- * {@code docs/contrats/attributs/catalogue-attributs-utilisateur.md} ({@code attributs-utilisateur-v1.1}).
+ * {@code docs/contrats/attributs/catalogue-attributs-utilisateur.md} ({@code attributs-utilisateur-v1.3}).
  *
  * <p>Chaque attribut persisté de {@code user_identity} et {@code user_contact} y figure avec sa
  * source d'autorité unique, sa politique de réplication sélective vers Keycloak et ses droits
@@ -15,7 +15,7 @@ public final class UserAttributeCatalogue {
 
   private UserAttributeCatalogue() {}
 
-  public static final String CATALOGUE_VERSION = "attributs-utilisateur-v1.2";
+  public static final String CATALOGUE_VERSION = "attributs-utilisateur-v1.3";
   public static final String CATALOGUE_DOCUMENT =
       "docs/contrats/attributs/catalogue-attributs-utilisateur.md";
 
@@ -160,6 +160,15 @@ public final class UserAttributeCatalogue {
               AttributeReadAccess.SELF_OR_PERMISSION,
               AttributeWriteAccess.SELF_SERVICE,
               AttributeSensitivity.PERSONAL),
+          entry(
+              "pendingEmailExpiresAt",
+              "user_identity",
+              "pending_email_expires_at",
+              AttributeAuthority.SYSTEM,
+              ReplicationPolicy.NOT_REPLICATED,
+              AttributeReadAccess.NONE,
+              AttributeWriteAccess.NONE,
+              AttributeSensitivity.SENSITIVE),
           entry(
               "emailVerified",
               "user_identity",

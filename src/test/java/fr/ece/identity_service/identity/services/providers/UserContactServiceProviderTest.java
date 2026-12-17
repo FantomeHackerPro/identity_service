@@ -155,6 +155,7 @@ class UserContactServiceProviderTest {
         "alice@example.com",
         "alice",
         null,
+        null,
         true,
         "Alice",
         "Doe",

@@ -2,7 +2,9 @@ package fr.ece.identity_service.identity.controllers.api;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.matching;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -324,6 +326,7 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
         WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-email-user"))
             .withRequestBody(matchingJsonPath("$.email", equalTo("new.mail@example.com")))
             .withRequestBody(matchingJsonPath("$.emailVerified", equalTo("false")))
+            .withRequestBody(WireMock.notMatching(".*username.*"))
             .willReturn(aResponse().withStatus(204)));
     keycloakServer.stubFor(
         WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-email-user/send-verify-email"))
@@ -343,6 +346,16 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
     keycloakServer.verify(
         1,
         putRequestedFor(urlEqualTo("/admin/realms/aspen/users/kc-email-user/send-verify-email")));
+    keycloakServer.verify(
+        0,
+        putRequestedFor(urlEqualTo("/admin/realms/aspen/users/kc-email-user"))
+            .withRequestBody(matching(".*username.*")));
+
+    UserIdentity pending =
+        userIdentityRepository.findByKeycloakUserId("kc-email-user").orElseThrow();
+    assertThat(pending.getPendingEmail()).isEqualTo("new.mail@example.com");
+    assertThat(pending.getPendingEmailExpiresAt()).isNotNull();
+    assertThat(pending.getPendingEmailExpiresAt()).isAfter(Instant.now());
 
     // Confirm before Keycloak verifies -> 409
     keycloakServer.stubFor(
@@ -368,6 +381,9 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
                     .withHeader("Content-Type", "application/json")
                     .withBody(
                         "{\"id\":\"kc-email-user\",\"email\":\"new.mail@example.com\",\"emailVerified\":true,\"enabled\":true}")));
+    keycloakServer.stubFor(
+        WireMock.post(urlEqualTo("/admin/realms/aspen/users/kc-email-user/logout"))
+            .willReturn(aResponse().withStatus(204)));
 
     mockMvc
         .perform(
@@ -382,6 +398,10 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
         userIdentityRepository.findByKeycloakUserId("kc-email-user").orElseThrow();
     assertThat(updated.getEmail()).isEqualTo("new.mail@example.com");
     assertThat(updated.getPendingEmail()).isNull();
+    assertThat(updated.getPendingEmailExpiresAt()).isNull();
+
+    keycloakServer.verify(
+        1, postRequestedFor(urlEqualTo("/admin/realms/aspen/users/kc-email-user/logout")));
   }
 
   private String signToken(String subject) throws Exception {
