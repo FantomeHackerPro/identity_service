@@ -22,7 +22,7 @@ public final class EndpointSecurityCatalog {
       String requiredPolicyOrPermission,
       String ownerModule) {}
 
-  /** Catalogue complet des 90 opérations REST métier/admin/internes par méthode HTTP et chemin. */
+  /** Catalogue complet des 91 opérations REST métier/admin/internes par méthode HTTP et chemin. */
   public static final List<EndpointEntry> REST_ENDPOINTS =
       List.of(
           // --- account ---

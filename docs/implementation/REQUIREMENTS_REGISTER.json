@@ -5755,9 +5755,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-063 : docs/contrats/appels-sortants.md (outbound-resilience-v1.0) — OutboundCallExecutor mutualise retry/backoff/bulkhead/circuit/metrics pour clients interservices ; exception Keycloak admin documentee §3 ; FrontendCompatibilityGateTest verifie intercepteurs"
   },
   {
     "id": "ASP-ID-INC-18-053",
@@ -5771,9 +5771,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-063 : CorrelationIdFilter (entree, sanitise+MDC+reponse) + CorrelationIdPropagationInterceptor sur TOUS les clients sortants (security/PM/notif/storage/service-auth/keycloak-admin WP-ID-063) ; traceId dans erreurs + account_operation.correlationId ; appels-sortants.md §4"
   },
   {
     "id": "ASP-ID-INC-18-054",
@@ -5787,9 +5787,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-063 : docs/contrats/suivi-operations-async.md (async-ops-v1.0) — cycle OperationStatus, endpoints admin list/retry, champs AccountOperationResponse, regles consommateur ; FrontendCompatibilityGateTest"
   },
   {
     "id": "ASP-ID-INC-18-055",
@@ -5803,9 +5803,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-063 : docs/contrats/openapi-versioning.md (openapi-v1.0) — /api/v1 URI + info.version semver aspen.service.version, compat ascendante, Deprecation/Sunset RFC 8594/9745, barrieres de detection"
   },
   {
     "id": "ASP-ID-INC-18-056",
@@ -5819,9 +5819,9 @@
     "domain": "configs/controllers",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-18 / configs/controllers); static inspection pending individual test mapping"
+    "evidence": "WP-ID-063 : docs/contrats/frontend-compatibilite.md — inventaire 68 routes consommees par aspen-frontend §1 par producteur (account/identity/preferences/session/professional/storage/directory) + TESTS_CONTRACTUELS.md §1 producteur/consommateur ; FrontendCompatibilityGateTest"
   },
   {
     "id": "ASP-ID-INC-18-057",

@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-12-16",
+  "generatedAt": "2026-12-17",
   "currentPhase": "INC-03_DONE",
-  "nextRecommendedWorkPackage": "WP-ID-063",
+  "nextRecommendedWorkPackage": "WP-ID-034",
   "awaitingPlanApproval": false,
   "baseline": {
     "javaVersion": "25",
@@ -410,7 +410,8 @@
       "id": "WP-ID-063",
       "title": "Préserver la compatibilité Frontend",
       "priority": "P1",
-      "status": "NOT_STARTED"
+      "status": "DONE",
+      "evidence": "frontend-compatibilite.md (68 routes) + suivi-operations-async.md + openapi-versioning.md + appels-sortants.md + FrontendCompatibilityGateTest 6/6 + vitest identity 10/10 ; 430/430 tests"
     },
     {
       "id": "WP-ID-064",

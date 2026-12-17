@@ -618,3 +618,12 @@
 - **`GAP-SESS-02`** : `KeycloakAdminService.listAdminEvents` (`/admin-events`) + `KeycloakAdminEventRepresentation` ; `SessionSyncServiceProvider.ingestAdminRevocationEvents` traduit `users/{id}/logout`, `DELETE users/{id}` et `DELETE users/{id}/sessions/{sid}` en `REVOKED` via `SessionServiceProvider.revokeSessionsFromAdminEvent` (transaction courte, `SESSION_REVOKED`/`ADMIN_ACTION`, garde anti-événement périmé).
 - **Tests** : `SessionLivenessServiceProviderTest` (8), `SessionSyncServiceProviderTest` 25→29 (admin logout/session-delete/ignore/inconnu), `SecurityDecisionServiceProviderTest` recâblé, `EndpointClassificationGateTest` 90→91 routes ; correction test flaky `shouldPaginateEventWindowAndPersistCompleteCheckpoint` (dates dérivées de `FIXED_NOW`, plus de `LocalDate.now()`).
 - **Preuves** : `mvnw verify` BUILD SUCCESS, **424/424** tests, Spotless, JaCoCo vert ; exécution réelle observée (`identity-run*.log` : `401 Session is not active or not yet synchronized`).
+
+## WP-ID-063 — Préserver la compatibilité Frontend (INC-18-051..056)
+- **`docs/contrats/frontend-compatibilite.md`** (`frontend-contract-v1.0`) : inventaire figé des **68 routes** consommées par `aspen-frontend/src/services/identity/client.ts` (par producteur), contrat d'erreurs, pointeurs async/versionnement/challenges.
+- **`docs/contrats/suivi-operations-async.md`** (`async-ops-v1.0`) : cycle `OperationStatus`, endpoints admin consultation/reprise, champs `AccountOperationResponse`, règles consommateur (pas de retry client).
+- **`docs/contrats/openapi-versioning.md`** (`openapi-v1.0`) : double versionnement `/api/v1` + `info.version` semver, compat ascendante, dépréciation RFC 8594/9745, barrières de détection.
+- **`docs/contrats/appels-sortants.md`** (`outbound-resilience-v1.0`) : `OutboundCallExecutor` mutualisé, table des intercepteurs par client, exception documentée Keycloak Admin (`DEC-IMPL-42`).
+- **Code** : `CorrelationIdPropagationInterceptor` ajouté au `RestClient` Keycloak Admin (propagation `X-Correlation-Id` uniforme) ; commentaire catalogue 90→91.
+- **`FrontendCompatibilityGateTest`** (6 tests) : routes consommées ⊆ `EndpointSecurityCatalog`, docs plateforme enregistrées dans `TESTS_CONTRACTUELS.md`, endpoints async catalogués, règles OpenAPI/outbound, intercepteurs sur les 6 clients sortants.
+- **Preuves** : `FrontendCompatibilityGateTest` 6/6 ; `vitest run src/services/identity/client.test.ts` **10/10** (frontend) ; `mvnw verify` BUILD SUCCESS.

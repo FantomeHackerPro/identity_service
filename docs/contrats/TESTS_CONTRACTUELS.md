@@ -14,6 +14,10 @@ et sa traçabilité. Tout nouveau contrat DOIT être enregistré ici
 | Interfaces internes `/api/v1/internal/**` | `contrats/interfaces-internes.md` | `InternalPermissionsRestControllerTest`, `InternalSessionEventRestControllerTest` | `InternalInterfacesGateTest` |
 | DTO & conventions | `API_CONVENTIONS.md` | `ApiConventionsGateTest` (4) | idem |
 | Schémas événementiels | `contrats/evenements/registre-schemas-evenements.md` | `SessionSyncServiceProviderTest.shouldRejectRetryWhenContractVersionIsIncompatible`, `EventSchemaGateTest` (4) | `EventSchemaGateTest` |
+| Compatibilité Frontend | `frontend-compatibilite.md` | `FrontendCompatibilityGateTest` (routes consommées ⊆ catalogue) | `FrontendCompatibilityGateTest`, `EndpointClassificationGateTest` |
+| Opérations async (consommateur) | `suivi-operations-async.md` | `FrontendCompatibilityGateTest`, `AccountOperationServiceProviderTest` | `FrontendCompatibilityGateTest` |
+| OpenAPI versionné | `openapi-versioning.md` | `ObservabilityAndOpenApiIntegrationTest` (`/api-docs`), `FrontendCompatibilityGateTest` | `FrontendCompatibilityGateTest` |
+| Appels sortants (résilience/corrélation) | `appels-sortants.md` | `OutboundCallExecutorProviderTest`, `FrontendCompatibilityGateTest` (intercepteurs) | `FrontendCompatibilityGateTest` |
 
 ## 2. Contrats consommateur (ce service appelle)
 

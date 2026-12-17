@@ -17,7 +17,7 @@
 - **JDK** : `C:\Program Files\Java\jdk-25` (Java 25).
 - **Maven** : `3.10.1` via wrapper.
 - **Docker / Testcontainers** : `docker` opérationnel (`Server Version 29.9.3`, `postgres:16-alpine` via Ryuk) — le blocage sandbox `\\.\pipe\docker_engine` est **levé**.
-- **`mvnw verify`** : **PASS** (`BUILD SUCCESS`, `~05:30 min`, `2026-12-17`) — `424/424` tests (`0` échec), Spotless, JaCoCo vert. Livré depuis : `WP-ID-064` (tests contractuels, `DEC-IMPL-41` session-check `sid` + sondes `GET /api/v1/sessions/me/liveness`, `GAP-SESS-02` révocations admin Keycloak via `/admin-events`).
+- **`mvnw verify`** : **PASS** (`BUILD SUCCESS`, `2026-12-17`) — `430/430` tests (`0` échec), Spotless, JaCoCo vert. Livré depuis : `WP-ID-064` (tests contractuels), correctifs L5 (`DEC-IMPL-41` session-check `sid` + `GET /api/v1/sessions/me/liveness`, `GAP-SESS-02` révocations admin Keycloak), **`WP-ID-063`** compatibilité Frontend (`frontend-compatibilite.md` 68 routes + `async-ops-v1.0` + `openapi-v1.0` + `outbound-resilience-v1.0` + `FrontendCompatibilityGateTest`, `DEC-IMPL-42`).
 - **Couverture JaCoCo** : Instruction `83,93 %`, Branche `60,45 %`, Ligne `83,99 %` (`target/site/jacoco/jacoco.csv`).
 
 ## 3. Écarts prioritaires déjà localisés

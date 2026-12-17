@@ -988,3 +988,23 @@
 | **Compilation / tests** | **PASS** | `mvnw verify` BUILD SUCCESS, **424/424** tests, Spotless, JaCoCo seuils verts ; test flaky `shouldPaginateEventWindowAndPersistCompleteCheckpoint` corrigé (dates sur `FIXED_NOW`) |
 
 **Traçabilité** : `DEC-IMPL-41` **ACTÉ** ; écarts `GAP-SESS-01/02` résorbés. Effet de bord assumé : `hasPermission` lève `401` (et non `false`) sur JWT sans `sid` actif — cohérent avec le refus fail-closed.
+
+## 56. `WP-ID-063` — compatibilité Frontend (`INC-18-051..056`, `CA-18-051..056`, `2026-12-17`)
+
+| Contrôle | Statut réel | Résultat observé |
+|---|---|---|
+| **`18-051` idempotence mutualisée** | **PASS** | `IdempotencySupport` (déjà `IMPLEMENTED`) + `async-ops-v1.0` §5 (pas de retry client sur mutations) |
+| **`18-052` résilience mutualisée** | **PASS** | `appels-sortants.md` (`outbound-resilience-v1.0`) : `OutboundCallExecutor` unique pour clients interservices ; exception Keycloak admin documentée et arbitree (`DEC-IMPL-42`) ; gate vérifie intercepteurs sur 6 clients |
+| **`18-053` corrélation/traçage** | **PASS** | `CorrelationIdFilter` entrée + propagation `X-Correlation-Id` sur **tous** les clients sortants (Keycloak admin inclus, `WP-ID-063`) ; `traceId` erreurs + `account_operation.correlationId` |
+| **`18-054` suivi opérations async** | **PASS** | `suivi-operations-async.md` (`async-ops-v1.0`) : cycle de vie, endpoints admin, champs, règles ; gate vérifie endpoints/statuts contre le catalogue |
+| **`18-055` OpenAPI versionné** | **PASS** | `openapi-versioning.md` (`openapi-v1.0`) : `/api/v1` + `info.version` semver, compat ascendante, dépréciation RFC 8594/9745, 4 barrières de détection |
+| **`18-056` contrats par producteur** | **PASS** | `frontend-compatibilite.md` : inventaire 68 routes par module ; `TESTS_CONTRACTUELS.md` §1 producteur/consommateur exhaustif (gate) |
+| **`CA-18-051` OpenAPI disponible** | **PASS** | `/api-docs` + `info.version` ; `ObservabilityAndOpenApiIntegrationTest` |
+| **`CA-18-052` contrats versionnés Git** | **PASS** | 4 docs `frontend-contract-v1.0`/`async-ops-v1.0`/`openapi-v1.0`/`outbound-resilience-v1.0` + registre contractuel gate |
+| **`CA-18-053` types TS compatibles** | **PASS** | `vitest run src/services/identity/client.test.ts` **10/10** ; parseurs frontière alignés DTO ; routes ⊆ catalogue (gate) |
+| **`CA-18-054` parcours préservés** | **PASS** | Inventaire frontend §1 intégralement présent au catalogue — aucune route consommée retirée/renommée (preuve contractuelle, E2E non rejoué) |
+| **`CA-18-055` challenges frontend** | **PARTIAL** | Aucun endpoint challenge/step-up exposé (`WP-ID-034..038` en attente `POC-AD-ADV`) ; `401`/`403` traités sec — à revalider à la livraison INC-04 |
+| **`CA-18-056` async suivies** | **PASS** | `async-ops-v1.0` publié ; frontend consomme `admin/account-operations` list+retry ; statuts documentés |
+| **Compilation / tests** | **PASS** | `mvnw verify` BUILD SUCCESS, **430/430** tests (`FrontendCompatibilityGateTest` 6), Spotless, JaCoCo seuils verts |
+
+**Traçabilité** : `ASP-ID-INC-18-051..056` → `IMPLEMENTED` ; `CA-18-051..054/056` → `VALIDATED`, `CA-18-055` → `PARTIALLY_IMPLEMENTED` (attente INC-04). `WP-ID-063` `DONE`.

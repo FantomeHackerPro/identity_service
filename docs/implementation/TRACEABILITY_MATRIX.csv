@@ -104,3 +104,4 @@ CONTRACT-SECURITY-CLIENT,CONTRACT,LOT-ID-18,INC-06,P1,integration/security,EXTEN
 CONTRACT-KEYCLOAK,CONTRACT,LOT-ID-18,INC-06,P1,keycloak,EXTEND,VALIDATED,VERIFY,docs/contrats/keycloak/realm-referentiel.md + synchronisation/* — KeycloakAdminServiceProviderTest WireMock
 CONTRACT-JWT,CONTRACT,LOT-ID-18,INC-06,P0,configs/security,EXTEND,VALIDATED,VERIFY,docs/contrats/jwt-validation-contract.md — AudienceJwtValidator/JwtClaimsValidator/JwtHeaderValidator tests
 CONTRACT-AUDIT,CONTRACT,LOT-ID-18,INC-06,P1,audit,EXTEND,VALIDATED,VERIFY,docs/contrats/audit/catalogue-actions-audit.md — AuditIntegrityGateTest + append-only V21
+CONTRACT-FRONTEND,CONTRACT,LOT-ID-18,INC-06,P1,configs/security,EXTEND,VALIDATED,VERIFY,"docs/contrats/frontend-compatibilite.md (68 routes consommees) + suivi-operations-async.md + openapi-versioning.md + appels-sortants.md — FrontendCompatibilityGateTest 6/6; vitest identity client 10/10"

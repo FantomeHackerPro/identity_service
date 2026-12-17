@@ -3485,7 +3485,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "mvnw verify : /api-docs expose (ObservabilityAndOpenApiIntegrationTest), openapi-versioning.md (openapi-v1.0), EndpointClassificationGateTest 91 routes"
   },
   {
     "id": "CA-ID-INC-18-052",
@@ -3495,7 +3496,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "docs/contrats/* versionnes dans Git (async-ops-v1.0, openapi-v1.0, outbound-resilience-v1.0, frontend-contract-v1.0) + ContractTestsGateTest exhaustivite registre"
   },
   {
     "id": "CA-ID-INC-18-053",
@@ -3505,7 +3507,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "frontend client.test.ts 10/10 (parseurs frontiere) + types manuels alignes DTO ; FrontendCompatibilityGateTest prouve routes consommees ⊆ catalogue backend"
   },
   {
     "id": "CA-ID-INC-18-054",
@@ -3515,7 +3518,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "FrontendCompatibilityGateTest : inventaire frontend-compatibilite.md §1 (68 routes) entierement present dans EndpointSecurityCatalog — aucune route consommee retiree/renommee ; E2E non rejoue (hors perimetre WP)"
   },
   {
     "id": "CA-ID-INC-18-055",
@@ -3525,7 +3529,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "evidence": "aucun endpoint challenge/step-up expose (WP-ID-034..038 depend POC-AD-ADV Keycloak) ; frontend-compatibilite.md §4 : 401/403 traites sec, pas de parcours improvisé — a revalider quand INC-04 livre"
   },
   {
     "id": "CA-ID-INC-18-056",
@@ -3535,7 +3540,8 @@
     "lot": "LOT-ID-18",
     "increment": "INC-06",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED",
+    "evidence": "async-ops-v1.0 publie (statuts, endpoints admin, champs, regles pas de retry client) + frontend consomme GET/POST admin/account-operations + gate"
   },
   {
     "id": "CA-ID-INC-18-057",

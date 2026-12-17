@@ -3,6 +3,7 @@ package fr.ece.identity_service.keycloak.services.providers;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import fr.ece.identity_service.configs.exception.ErrorCode;
 import fr.ece.identity_service.configs.properties.AspenIntegrationsProperties;
+import fr.ece.identity_service.configs.web.CorrelationIdPropagationInterceptor;
 import fr.ece.identity_service.configs.web.RestClientSupport;
 import fr.ece.identity_service.keycloak.dtos.request.KeycloakCreateUserRequest;
 import fr.ece.identity_service.keycloak.dtos.response.KeycloakAdminEventRepresentation;
@@ -66,7 +67,8 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
         RestClientSupport.buildRestClient(
             integrationsProperties.keycloak().baseUrl(),
             integrationsProperties.keycloak().connectionTimeout(),
-            integrationsProperties.keycloak().readTimeout()),
+            integrationsProperties.keycloak().readTimeout(),
+            List.of(new CorrelationIdPropagationInterceptor())),
         integrationsProperties.keycloak(),
         clock,
         meterRegistry);
