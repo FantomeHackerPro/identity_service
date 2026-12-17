@@ -7,7 +7,7 @@
   <java.version>25</java.version><maven.compiler.release>25</maven.compiler.release>
   <mapstruct.version>1.6.3</mapstruct.version><lombok.version>1.18.48</lombok.version>
   <springdoc.version>3.2.1</springdoc.version><jacoco.version>0.8.14</jacoco.version>
-  <spotless.version>2.44.5</spotless.version><maven-compiler-plugin.version>3.14.1</maven-compiler-plugin.version>
+  <spotless.version>2.44.5</spotless.version><maven-compiler-plugin.version>3.16.0</maven-compiler-plugin.version>
   <wiremock.version>3.13.0</wiremock.version>
   <cyclonedx.version>2.9.3</cyclonedx.version><dependency-check.version>13.0.0</dependency-check.version>
   <git-commit-id.version>10.0.2</git-commit-id.version>
