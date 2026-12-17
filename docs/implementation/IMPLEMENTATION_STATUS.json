@@ -14,6 +14,25 @@
     "testcontainersIntegrationTests": "PASS (postgres:16-alpine via Ryuk; V1..V23 migrations applied; ddl-auto=validate OK)",
     "jacocoCoverage": "MEASURED (instruction 84.34%, branch 60.60%, line 84.48%)"
   },
+  "acceptanceRuntime": {
+    "scope": "PRD_03_IDENTITY_SERVICE.md §6 — ID-T01..ID-T07",
+    "executedAt": "2026-12-18",
+    "environment": "Keycloak 26.8.2 (8080) + PostgreSQL 16 (5432, identity_db) + Security Service 8081 + Identity Service 8082 (profil local, code ID-S01, V23 appliquée = 23 migrations)",
+    "results": {
+      "ID-T01": "PASS (health/liveness/readiness 200, 23 migrations, identité conservée après redémarrage)",
+      "ID-T02": "PASS (200 valide ; 401 absent/signature altérée/jeton bidon ; iss/aud/exp couverts par tests unitaires)",
+      "ID-T03": "PASS partiel (3 références distinctes ; ré-provisionnement idempotent couvert par IT)",
+      "ID-T04": "COUVERT_PAR_TEST_INTEGRATION (409 EMAIL_ALREADY_EXISTS — AccountOnboardingIntegrationTest)",
+      "ID-T05": "PASS partiel (owner->member 403 ; sans jeton 401 ; compte interdit non réactivé couvert par IT)",
+      "ID-T06": "PASS (négatif 403 PERMISSION_DENIED) / COUVERT_PAR_TEST_INTEGRATION (positif USER_READ — AdminLifecycleAndQueryIntegrationTest)",
+      "ID-T07": "PASS (audit_entry 19 lignes, 0 secret ; baseline 443/443)"
+    },
+    "openPoints": [
+      "DEC-ALIGN-01/C3 (Security Service) : catalogue seedé en codes pointés identity.read/account.manage vs USER_READ/USER_CREATE envoyés par Identity — aucun chemin ALLOW réel (non arbitré)",
+      "Aucun compte de recette ne détient USER_CREATE/USER_READ"
+    ],
+    "evidence": "docs/implementation/VALIDATION_REPORT.md §60"
+  },
   "volumes": {
     "requirements": 488,
     "businessRules": 470,

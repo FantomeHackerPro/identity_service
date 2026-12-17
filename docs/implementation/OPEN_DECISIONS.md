@@ -20,7 +20,7 @@
 | Référence `DECISIONS.md` | Sujet | Bloque quel incrément |
 |---|---|---|
 | `DEC-INT-SEC-04` / `DEC-KCB-01` | Valeur littérale finale de `KEYCLOAK_AUDIENCE` par environnement (`aspen-identity-api` vs `aspen-identity-service`) | `INC-01` (`WP-ID-005`), Recette |
-| `DEC-INT-SEC-02` / `OPEN-05` | Alignement final des 31 codes `PermissionCode` (`UPPER_SNAKE`) sur le catalogue réel du Security Service | `INC-01` (`WP-ID-007`), Recette |
+| `DEC-INT-SEC-02` / `OPEN-05` | Alignement final des 31 codes `PermissionCode` (`UPPER_SNAKE`) sur le catalogue réel du Security Service. **Preuve runtime `2026-12-18`** : le catalogue seedé du Security Service (`securirty-service` `V3__seed_permissions.sql`) utilise la notation pointée (`identity.read`, `account.manage`) et n'expose aucune correspondance `USER_READ`/`USER_CREATE` ; tout `POST /api/v1/authorization/decisions` avec `action=USER_*` aboutit donc à `DENY` (équivaut à `DEC-ALIGN-01` / conflit `C3` côté Security). | `INC-01` (`WP-ID-007`), **Recette MVP** (chemins positifs `ID-T03`/`ID-T04`/`ID-T06`) |
 | `DEC-INT-SEC-10` | Exécution du lot de tests contre une instance **Security Service réelle** (aucune URL/instance fournie) | `INC-01` / `INC-07` (`WP-ID-067`) |
 | `DEC-KCB-03` / `KCB-007` | Configuration effective du realm Keycloak (`aspen-identity-admin` avec `manage-users` seul, PKCE S256, `access-token-lifespan`, rotation) | `INC-01` (`WP-ID-002`) |
 | `POC-AD-ADV-01..12` | Validation expérimentale sur Keycloak réel (`auth_time`, `acr`, `amr`, Step-Up, Account Console, First Broker Login Flow Google, WebAuthn) | `INC-04` (`WP-ID-034..047`) |
