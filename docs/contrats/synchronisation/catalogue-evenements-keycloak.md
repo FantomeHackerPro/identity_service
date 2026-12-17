@@ -1,4 +1,4 @@
-# Catalogue des événements Keycloak — `evenements-keycloak-v1.1`
+# Catalogue des événements Keycloak — `evenements-keycloak-v1.2`
 
 > Contrat événementiel versionné ASPEN (`ASP-ID-INC-10-001` catalogue, `ASP-ID-INC-10-002`
 > contrat versionné, `WP-ID-025`). Source machine : `KeycloakEventCatalogue` +
@@ -24,9 +24,15 @@
 | `USER_SESSION_CREATE` | `SESSION_CREATED` | événement seul |
 | `USER_SESSION_DELETE` | `SESSION_REVOKED` | `user_session` → `REVOKED`/`ended_at` si session connue (révocation — `ASP-ID-INC-12-005`) |
 | `REMOVE_SESSION` | `SESSION_REVOKED` | `user_session` → `REVOKED`/`ended_at` si session connue |
+| `UPDATE_PASSWORD` | `CREDENTIAL_UPDATED` | **toutes** les `user_session` `ACTIVE` de l'utilisateur → `REVOKED`/`ended_at` (`ASP-ID-INC-14-017`, `DEC-IMPL-45`) ; `session_event.session_id = NULL` |
+| `UPDATE_CREDENTIAL` | `CREDENTIAL_UPDATED` | idem `UPDATE_PASSWORD` |
 
+- `CREDENTIAL_UPDATED` est un événement **au niveau utilisateur** : il ignore le `sessionId`
+  éventuel porté par l'événement et révoque l'intégralité des sessions `ACTIVE` — y compris la
+  session à l'origine du changement de credential. Le watermark `last_event_at` protège chaque
+  session contre un événement credential plus ancien que son dernier événement appliqué.
 - Comparaison **insensible à la casse et aux espaces** (`strip` + `toUpperCase(Locale.ROOT)`).
-- Tout autre type (`REGISTER`, `UPDATE_PASSWORD`, événements admin, etc.) est **ignoré**.
+- Tout autre type (`REGISTER`, événements admin, etc.) est **ignoré**.
 - `SessionEventType.SESSION_SYNCED` / `SESSION_REVOCATION_FAILED` / `SESSION_STATE_UNKNOWN`
   sont des types **internes** (réconciliation, hooks) — jamais produits par ce catalogue.
 

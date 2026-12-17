@@ -1675,7 +1675,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED"
   },
   {
     "id": "CA-ID-INC-14-002",
@@ -1685,7 +1685,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED"
   },
   {
     "id": "CA-ID-INC-14-003",
@@ -1695,7 +1695,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED"
   },
   {
     "id": "CA-ID-INC-14-004",
@@ -1705,7 +1705,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED"
   },
   {
     "id": "CA-ID-INC-14-005",
@@ -1715,7 +1715,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED"
   },
   {
     "id": "CA-ID-INC-14-006",
@@ -1725,7 +1725,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED"
   },
   {
     "id": "CA-ID-INC-14-007",
@@ -1845,7 +1845,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-14-019",
@@ -1875,7 +1875,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "PARTIALLY_IMPLEMENTED"
   },
   {
     "id": "CA-ID-INC-14-022",
@@ -1885,7 +1885,7 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "VALIDATED"
   },
   {
     "id": "CA-ID-INC-15-001",

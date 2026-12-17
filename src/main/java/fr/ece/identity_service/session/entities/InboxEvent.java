@@ -78,7 +78,7 @@ public class InboxEvent {
 
   /**
    * Snapshot normalisé de l'événement au moment de la réception ({@code ASP-ID-INC-10-016}, {@code
-   * WP-ID-031}) — champs sûrs du contrat {@code evenements-keycloak-v1.1} (type, userId Keycloak,
+   * WP-ID-031}) — champs sûrs du contrat {@code evenements-keycloak-v1.2} (type, userId Keycloak,
    * sessionId, occurredAt, ip, userAgent, result, métadonnées bornées) ; {@code null} pour les
    * réceptions antérieures à {@code V15}, non rejouables.
    */

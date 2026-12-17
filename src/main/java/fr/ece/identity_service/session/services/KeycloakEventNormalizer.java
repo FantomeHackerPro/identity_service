@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 /**
  * Normaliseur d'événements Keycloak ({@code ASP-ID-INC-10-001/002}, {@code WP-ID-025}) : convertit
  * la représentation Admin {@code /events} en événement normalisé {@link NormalizedEvent} selon le
- * catalogue {@link KeycloakEventCatalogue} (contrat {@code evenements-keycloak-v1.1}). Retourne
+ * catalogue {@link KeycloakEventCatalogue} (contrat {@code evenements-keycloak-v1.2}). Retourne
  * {@code null} pour les événements non consommés ou incomplets (type inconnu, {@code userId}
  * absent) — l'appelant les ignore sans les persister.
  */
@@ -111,7 +111,7 @@ public class KeycloakEventNormalizer {
   }
 
   /**
-   * Événement Keycloak normalisé selon {@code evenements-keycloak-v1.1}. {@code ipAddress} reste
+   * Événement Keycloak normalisé selon {@code evenements-keycloak-v1.2}. {@code ipAddress} reste
    * brute (parsing {@code InetAddress} laissé à l'appelant).
    */
   public record NormalizedEvent(

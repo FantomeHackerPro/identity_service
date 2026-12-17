@@ -1040,3 +1040,20 @@
 | **Compilation / tests** | **PASS** | `EmailChangeServiceProviderTest` 10/10 (+3), `KeycloakAdminServiceProviderTest` 10/10 (+1), `ProfileAndEmailChangeIntegrationTest` 3/3 (V22 appliquée, assertions expires_at/username/logout) ; `mvnw verify` BUILD SUCCESS |
 
 **Traçabilité** : `ASP-ID-INC-13-011/012/013/014/016` → `IMPLEMENTED` (`013` promu de `IMPLEMENTED_PENDING_DOCKER_IT`), `ASP-ID-INC-13-015` → `NOT_IMPLEMENTED` (`OPEN-DEC-10`) ; `RG-ID-INC-13-014/015/016` → `IMPLEMENTED` ; `CA-ID-INC-13-011..016/018` → `VALIDATED`. `WP-ID-039` `DONE`. `DEC-IMPL-44` **ACTÉ**.
+
+## 59. `WP-ID-040` — Récupération native (`LOT-ID-14`, `INC-14-001..006/016/017/019/020`, `2026-12-17`)
+
+| Contrôle | Statut réel | Résultat observé |
+|---|---|---|
+| **`INC-14-001/016` récupération native déléguée** | **PASS** | Contrat `recuperation-native-v1.0` acté (`DEC-IMPL-45`) : aucun endpoint `/api/v1/**` recovery dans `EndpointSecurityCatalog` ; aucun credential manipulé par Identity (`DEV-AI-12`, `RG-ID-INC-14-015`) ; validation live `POC-AD-ADV` |
+| **`INC-14-002` validité liens 15 min** | **EXTERNAL_DEPENDENCY** | Realm `actionTokenGeneratedByUserLifespan=300s` — plus strict que 15 min, documenté `realm-referentiel` v1.1 §6 ; validation métier en recette |
+| **`INC-14-003/004` anti-énumération / rate-limit** | **EXTERNAL_DEPENDENCY** | `bruteForceProtected=true`, `failureFactor=5` (realm) + flux natif anti-énumération ; non mockable → `POC-AD-ADV` |
+| **`INC-14-005` MFA préservé** | **EXTERNAL_DEPENDENCY** | `otpPolicyType=totp` — credential MFA indépendant du password ; recette `POC-AD-ADV` |
+| **`INC-14-006` moyens alternatifs** | **NOT_IMPLEMENTED** | Aucun moyen préenregistré → `OPEN-DEC-11`, à arbitrer avant `WP-ID-041` |
+| **`INC-14-017` révocation sessions post-récupération** | **PASS** | `UPDATE_PASSWORD`/`UPDATE_CREDENTIAL` → `CREDENTIAL_UPDATED` (`evenements-keycloak-v1.2`) → `revokeAllActiveSessions` : toutes `ACTIVE` → `REVOKED` (`ended_at=occurredAt`, `session_id=NULL`) ; watermark `last_event_at` ; `SessionSyncServiceProviderTest` 2 tests dédiés |
+| **`INC-14-019` notification** | **EXTERNAL_DEPENDENCY** | Email natif Keycloak via `smtpServer` realm ; contrat Notification Identity `OPEN-DEC-10` inchangé |
+| **`INC-14-020` échecs partiels/reprises** | **EXTERNAL_DEPENDENCY** | Lien à usage unique + expiration (natif) ; rejeu Inbox `retryInboxEvent`/`drainDueInboxEvents` côté événement |
+| **`CA-14-018/022`** | **VALIDATED** | Sessions révoquées selon politique (testée) ; historique sans secrets (snapshot payload `RG-10-012`) |
+| **Compilation / tests** | **PASS** | `KeycloakEventNormalizerTest` 9/9 (+1), `SessionSyncServiceProviderTest` 31/31 (+2) ; `KeycloakGovernanceGateTest` vert (`keycloak-realm-v1.1`) ; `mvnw verify` BUILD SUCCESS |
+
+**Traçabilité** : `ASP-ID-INC-14-001/016/017` → `IMPLEMENTED`, `002..005/019/020` → `EXTERNAL_DEPENDENCY`, `006` → `NOT_IMPLEMENTED` (`OPEN-DEC-11`) ; `CA-ID-INC-14-018/022` → `VALIDATED`, `001..006/021` → `PARTIALLY_IMPLEMENTED`. `WP-ID-040` `DONE`. `DEC-IMPL-45` **ACTÉ**.

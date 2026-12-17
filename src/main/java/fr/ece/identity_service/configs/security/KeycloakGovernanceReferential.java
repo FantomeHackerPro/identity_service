@@ -16,7 +16,7 @@ public final class KeycloakGovernanceReferential {
   private KeycloakGovernanceReferential() {}
 
   /** Version du référentiel de gouvernance realm {@code aspen}. */
-  public static final String REFERENTIAL_VERSION = "keycloak-realm-v1.0";
+  public static final String REFERENTIAL_VERSION = "keycloak-realm-v1.1";
 
   /** Document de référence versionné du realm et du catalogue clients. */
   public static final String REFERENTIAL_DOCUMENT = "docs/contrats/keycloak/realm-referentiel.md";

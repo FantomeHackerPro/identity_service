@@ -288,7 +288,7 @@ class StartupConfigurationValidatorTest {
     assertThat(props.getProperty("spring.datasource.password")).isEqualTo("${DB_PASSWORD:}");
     assertThat(props.getProperty("aspen.integrations.keycloak.admin.client-secret"))
         .isEqualTo("${KEYCLOAK_ADMIN_CLIENT_SECRET:}");
-    assertThat(props.getProperty("server.port")).contains("8080");
+    assertThat(props.getProperty("server.port")).contains("SERVER_PORT");
     assertThat(props.getProperty("aspen.integrations.keycloak.base-url")).contains("8081");
   }
 

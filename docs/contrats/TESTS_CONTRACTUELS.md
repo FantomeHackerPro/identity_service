@@ -19,6 +19,7 @@ et sa traçabilité. Tout nouveau contrat DOIT être enregistré ici
 | Opérations async (consommateur) | `suivi-operations-async.md` | `FrontendCompatibilityGateTest`, `AccountOperationServiceProviderTest` | `FrontendCompatibilityGateTest` |
 | OpenAPI versionné | `openapi-versioning.md` | `ObservabilityAndOpenApiIntegrationTest` (`/api-docs`), `FrontendCompatibilityGateTest` | `FrontendCompatibilityGateTest` |
 | Appels sortants (résilience/corrélation) | `appels-sortants.md` | `OutboundCallExecutorProviderTest`, `FrontendCompatibilityGateTest` (intercepteurs) | `FrontendCompatibilityGateTest` |
+| Récupération native mot de passe | `recuperation-native-v1.0.md` | `KeycloakEventNormalizerTest.shouldMapCredentialEventsToCredentialUpdated`, `SessionSyncServiceProviderTest.shouldRevokeAllActiveSessionsOnCredentialUpdate` / `shouldNotRevokeNewerSessionOnStaleCredentialUpdate` | `FrontendCompatibilityGateTest` (aucune route recovery) |
 
 ## 2. Contrats consommateur (ce service appelle)
 

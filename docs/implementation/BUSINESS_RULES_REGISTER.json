@@ -1695,7 +1695,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040 : recuperation-native-v1.0 + DEC-IMPL-45 — flux 100% natif Keycloak, aucun endpoint Identity"
   },
   {
     "id": "RG-ID-INC-14-002",
@@ -1705,7 +1706,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040 : anti-enumeration = comportement natif flux reset credentials ; realm-referentiel v1.1 ; recette POC-AD-ADV"
   },
   {
     "id": "RG-ID-INC-14-003",
@@ -1715,7 +1717,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040 : actionTokenGeneratedByUserLifespan=300s (<15min) documente realm-referentiel v1.1 ; recette POC-AD-ADV"
   },
   {
     "id": "RG-ID-INC-14-004",
@@ -1735,7 +1738,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040 : bruteForceProtected=true failureFactor=5 (realm-referentiel v1.1) ; recette POC-AD-ADV"
   },
   {
     "id": "RG-ID-INC-14-006",
@@ -1745,7 +1749,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040 : otpPolicyType=totp — MFA preserve par reset password natif ; recette POC-AD-ADV"
   },
   {
     "id": "RG-ID-INC-14-007",
@@ -1835,7 +1840,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040 : DEV-AI-12 — Identity ne definit ni ne stocke aucun secret d authentification"
   },
   {
     "id": "RG-ID-INC-14-016",
@@ -1845,7 +1851,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040 : evenements-keycloak-v1.2 — UPDATE_PASSWORD/UPDATE_CREDENTIAL consommes post-confirmation Keycloak"
   },
   {
     "id": "RG-ID-INC-14-017",
@@ -1855,7 +1862,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040/DEC-IMPL-45 : CREDENTIAL_UPDATED -> revokeAllActiveSessions (politique toutes sessions)"
   },
   {
     "id": "RG-ID-INC-14-018",
@@ -1905,7 +1913,8 @@
     "lot": "LOT-ID-14",
     "increment": "INC-04",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_ASSESSED"
+    "validationStatus": "IMPLEMENTED",
+    "evidence": "WP-ID-040 : snapshot payload Inbox sans secrets (RG-10-012) ; aucun credential transitant par Identity"
   },
   {
     "id": "RG-ID-INC-15-001",

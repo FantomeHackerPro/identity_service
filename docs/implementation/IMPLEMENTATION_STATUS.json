@@ -1,7 +1,7 @@
 {
   "generatedAt": "2026-12-17",
   "currentPhase": "INC-03_DONE",
-  "nextRecommendedWorkPackage": "WP-ID-040",
+  "nextRecommendedWorkPackage": "WP-ID-041",
   "awaitingPlanApproval": false,
   "baseline": {
     "javaVersion": "25",
@@ -269,7 +269,8 @@
       "id": "WP-ID-040",
       "title": "Intégrer la récupération native",
       "priority": "P1",
-      "status": "NOT_STARTED"
+      "status": "DONE",
+      "evidence": "WP-ID-040 (DEC-IMPL-45): recuperation-native-v1.0 — flux 100% Keycloak natif ; INC-14-017 IMPLEMENTED: UPDATE_PASSWORD/UPDATE_CREDENTIAL -> CREDENTIAL_UPDATED (evenements-keycloak-v1.2) -> revokeAllActiveSessions (toutes ACTIVE REVOKED, session_id NULL, watermark anti-stale) ; INC-14-001/016 IMPLEMENTED ; INC-14-002..005/019/020 EXTERNAL_DEPENDENCY (realm-referentiel v1.1, POC-AD-ADV) ; INC-14-006 NOT_IMPLEMENTED -> OPEN-DEC-11 ; realm-referentiel v1.1 + TESTS_CONTRACTUELS"
     },
     {
       "id": "WP-ID-041",

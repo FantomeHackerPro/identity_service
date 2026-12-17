@@ -1007,6 +1007,113 @@ class SessionSyncServiceProviderTest {
     when(inboxEventRepository.save(any(InboxEvent.class))).thenAnswer(inv -> inv.getArgument(0));
   }
 
+  @Test
+  void shouldRevokeAllActiveSessionsOnCredentialUpdate() {
+    // INC-14-017 (WP-ID-040, DEC-IMPL-45) : UPDATE_PASSWORD révoque TOUTES les sessions ACTIVE
+    // de l'utilisateur, y compris celle portée par l'événement ; les sessions déjà terminées
+    // ne sont pas touchées ; session_event porte session_id NULL + type CREDENTIAL_UPDATED.
+    UUID identityId = UUID.randomUUID();
+    Instant startedAt = FIXED_NOW.minusSeconds(3600);
+    Instant occurredAt = FIXED_NOW.minusSeconds(30);
+    UserSession activeA = activeSession(identityId, "kc-sess-a", startedAt);
+    UserSession activeB = activeSession(identityId, "kc-sess-b", startedAt);
+    UserSession terminated = activeSession(identityId, "kc-sess-old", startedAt);
+    terminated.setStatus(fr.ece.identity_service.session.entities.SessionStatus.TERMINATED);
+    terminated.setEndedAt(startedAt.plusSeconds(60));
+
+    InboxEvent receipt = newReceipt("evt-pwd-change");
+    stubInboxReceipt(receipt);
+    when(userIdentityService.findAccountViewByKeycloakSubject("kc-sub-1"))
+        .thenReturn(Optional.of(accountView(identityId)));
+    when(userSessionRepository.findByUserIdentityIdAndStatusIn(
+            eq(identityId),
+            eq(List.of(fr.ece.identity_service.session.entities.SessionStatus.ACTIVE))))
+        .thenReturn(List.of(activeA, activeB));
+    when(userSessionRepository.save(any(UserSession.class))).thenAnswer(inv -> inv.getArgument(0));
+    when(sessionEventRepository.existsByExternalEventId("evt-pwd-change")).thenReturn(false);
+    when(sessionEventRepository.saveAndFlush(any(SessionEvent.class)))
+        .thenAnswer(inv -> inv.getArgument(0));
+
+    boolean ingested =
+        provider.ingestSingleEvent(
+            kcEvent(
+                "evt-pwd-change",
+                occurredAt.toEpochMilli(),
+                "UPDATE_PASSWORD",
+                "kc-sub-1",
+                "kc-sess-a"));
+
+    assertThat(ingested).isTrue();
+    for (UserSession session : List.of(activeA, activeB)) {
+      assertThat(session.getStatus())
+          .isEqualTo(fr.ece.identity_service.session.entities.SessionStatus.REVOKED);
+      assertThat(session.getEndedAt()).isEqualTo(occurredAt);
+      assertThat(session.getLastEventAt()).isEqualTo(occurredAt);
+    }
+    assertThat(terminated.getStatus())
+        .isEqualTo(fr.ece.identity_service.session.entities.SessionStatus.TERMINATED);
+    verify(userSessionRepository, never()).findByKeycloakSessionId(any());
+
+    org.mockito.ArgumentCaptor<SessionEvent> eventCaptor =
+        org.mockito.ArgumentCaptor.forClass(SessionEvent.class);
+    verify(sessionEventRepository).saveAndFlush(eventCaptor.capture());
+    SessionEvent persisted = eventCaptor.getValue();
+    assertThat(persisted.getEventType())
+        .isEqualTo(fr.ece.identity_service.session.entities.SessionEventType.CREDENTIAL_UPDATED);
+    assertThat(persisted.getSessionId()).isNull();
+    assertThat(persisted.getUserIdentityId()).isEqualTo(identityId);
+  }
+
+  @Test
+  void shouldNotRevokeNewerSessionOnStaleCredentialUpdate() {
+    // Watermark last_event_at : un UPDATE_PASSWORD plus ancien que le dernier événement appliqué
+    // d'une session ne la révoque pas (même règle STALE_EVENT que les événements unitaire).
+    UUID identityId = UUID.randomUUID();
+    Instant startedAt = FIXED_NOW.minusSeconds(3600);
+    UserSession fresh = activeSession(identityId, "kc-sess-fresh", startedAt);
+    fresh.setLastEventAt(FIXED_NOW); // postérieur à l'UPDATE_PASSWORD (FIXED_NOW - 60)
+
+    InboxEvent receipt = newReceipt("evt-pwd-stale");
+    stubInboxReceipt(receipt);
+    when(userIdentityService.findAccountViewByKeycloakSubject("kc-sub-1"))
+        .thenReturn(Optional.of(accountView(identityId)));
+    when(userSessionRepository.findByUserIdentityIdAndStatusIn(
+            eq(identityId),
+            eq(List.of(fr.ece.identity_service.session.entities.SessionStatus.ACTIVE))))
+        .thenReturn(List.of(fresh));
+    when(sessionEventRepository.existsByExternalEventId("evt-pwd-stale")).thenReturn(false);
+    when(sessionEventRepository.saveAndFlush(any(SessionEvent.class)))
+        .thenAnswer(inv -> inv.getArgument(0));
+
+    boolean ingested =
+        provider.ingestSingleEvent(
+            kcEvent(
+                "evt-pwd-stale",
+                FIXED_NOW.minusSeconds(60).toEpochMilli(),
+                "UPDATE_PASSWORD",
+                "kc-sub-1",
+                "kc-sess-fresh"));
+
+    assertThat(ingested).isTrue();
+    assertThat(fresh.getStatus())
+        .isEqualTo(fr.ece.identity_service.session.entities.SessionStatus.ACTIVE);
+    verify(userSessionRepository, never()).save(any(UserSession.class));
+  }
+
+  private static UserSession activeSession(UUID identityId, String kcSessionId, Instant at) {
+    return UserSession.builder()
+        .id(UUID.randomUUID())
+        .keycloakSessionId(kcSessionId)
+        .userIdentityId(identityId)
+        .startedAt(at)
+        .status(fr.ece.identity_service.session.entities.SessionStatus.ACTIVE)
+        .lastSeenAt(at)
+        .lastEventAt(at)
+        .createdAt(at)
+        .updatedAt(at)
+        .build();
+  }
+
   private static java.util.Map<String, Object> retryPayload() {
     java.util.Map<String, Object> payload = new java.util.HashMap<>();
     payload.put("rawType", "LOGIN");

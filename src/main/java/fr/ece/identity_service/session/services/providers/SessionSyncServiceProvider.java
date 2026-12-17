@@ -433,7 +433,7 @@ public class SessionSyncServiceProvider implements SessionSyncService {
 
   /**
    * Point d'entrée SPI ({@code ASP-ID-INC-10-006}, {@code WP-ID-026}) : chaque événement traverse
-   * le même pipeline Inbox que le polling — normalisation {@code evenements-keycloak-v1.0},
+   * le même pipeline Inbox que le polling — normalisation {@code evenements-keycloak-v1.2},
    * réception durable dédupliquée, traitement, acquittement. Les doublons SPI/polling sont
    * neutralisés par {@code dedup_key} ({@code RG-ID-INC-10-006}).
    */
@@ -725,7 +725,7 @@ public class SessionSyncServiceProvider implements SessionSyncService {
 
   /**
    * Snapshot normalisé persisté à la réception ({@code V15}, aucun secret — {@code
-   * RG-ID-INC-10-012}) : champs du contrat {@code evenements-keycloak-v1.0} nécessaires au rejeu.
+   * RG-ID-INC-10-012}) : champs du contrat {@code evenements-keycloak-v1.2} nécessaires au rejeu.
    */
   private static Map<String, Object> payloadMap(
       KeycloakEventNormalizer.NormalizedEvent normalized) {
@@ -885,10 +885,15 @@ public class SessionSyncServiceProvider implements SessionSyncService {
       InetAddress ip,
       String userAgent,
       Instant now) {
+    SessionEventType type = normalized.type();
+    // INC-14-017 (WP-ID-040, DEC-IMPL-45) : credential modifié → révocation de TOUTES les
+    // sessions ACTIVE de l'utilisateur, indépendamment du sessionId porté par l'événement.
+    if (type == SessionEventType.CREDENTIAL_UPDATED) {
+      return revokeAllActiveSessions(identityId, occurredAt, now);
+    }
     if (normalized.sessionId() == null) {
       return new SessionUpsert(null, false, false);
     }
-    SessionEventType type = normalized.type();
     boolean activating =
         type == SessionEventType.SESSION_CREATED
             || (type == SessionEventType.LOGIN
@@ -956,6 +961,35 @@ public class SessionSyncServiceProvider implements SessionSyncService {
     }
     session.setUpdatedAt(now);
     return new SessionUpsert(userSessionRepository.saveAndFlush(session).getId(), true, false);
+  }
+
+  /**
+   * INC-14-017 (WP-ID-040, {@code DEC-IMPL-45}) : un événement credential Keycloak ({@code
+   * UPDATE_PASSWORD}/{@code UPDATE_CREDENTIAL}) révoque <b>toutes</b> les sessions {@code ACTIVE}
+   * de l'utilisateur — y compris la session à l'origine du changement — pour imposer une
+   * ré-authentification complète après rotation du secret. Les sessions déjà {@code
+   * TERMINATED}/{@code REVOKED}/{@code EXPIRED} ne sont pas touchées ; le watermark {@code
+   * last_event_at} protège chaque session contre un événement credential plus ancien que son
+   * dernier événement appliqué (même règle {@code STALE_EVENT}). Le {@code session_event} associé
+   * porte {@code session_id = NULL} (événement au niveau utilisateur).
+   */
+  private SessionUpsert revokeAllActiveSessions(UUID identityId, Instant occurredAt, Instant now) {
+    List<UserSession> activeSessions =
+        userSessionRepository.findByUserIdentityIdAndStatusIn(
+            identityId, List.of(SessionStatus.ACTIVE));
+    int revoked = 0;
+    for (UserSession session : activeSessions) {
+      if (isStale(session, occurredAt)) {
+        continue;
+      }
+      session.setStatus(SessionStatus.REVOKED);
+      session.setEndedAt(occurredAt);
+      session.setLastEventAt(occurredAt);
+      session.setUpdatedAt(now);
+      userSessionRepository.save(session);
+      revoked++;
+    }
+    return new SessionUpsert(null, revoked > 0, false);
   }
 
   private static boolean isStale(UserSession session, Instant occurredAt) {

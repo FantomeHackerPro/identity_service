@@ -8,7 +8,7 @@
 
 | Composant | Localisation | Rôle |
 |---|---|---|
-| Event Listener SPI (`keycloak-event-listener`) | **provider jar Keycloak** (artefact déployé dans `providers/` du serveur Keycloak — hors de ce dépôt, voir §6) | Capture les événements realm, filtre le catalogue `evenements-keycloak-v1.1`, pousse par lots HTTPS vers Identity |
+| Event Listener SPI (`keycloak-event-listener`) | **provider jar Keycloak** (artefact déployé dans `providers/` du serveur Keycloak — hors de ce dépôt, voir §6) | Capture les événements realm, filtre le catalogue `evenements-keycloak-v1.2`, pousse par lots HTTPS vers Identity |
 | `InternalSessionEventRestController` | Identity Service (`session/controllers/api`) | Endpoint interne `POST /api/v1/internal/session-events` — auth service, ingestion Inbox |
 | `SessionSyncService.ingestPushedEvents` | Identity Service | Pipeline Inbox identique au polling (`WP-ID-024`/`025`) |
 | Polling Admin `GET /events` | Identity Service (`SessionSyncServiceProvider`) | Voie de secours — **doublons neutralisés** par `dedup_key` (`RG-ID-INC-10-006`) |
@@ -19,7 +19,7 @@
   `{"events": [ <KeycloakUserEventRepresentation>, ... ]}` — **au plus 200 événements** par appel.
 - Chaque événement reprend la forme Admin `GET /events` : `id`, `time` (epoch ms), `type`,
   `realmId`, `clientId`, `userId`, `sessionId`, `ipAddress`, `error`, `details`.
-- Seuls les types du catalogue `evenements-keycloak-v1.1` sont poussés ; les autres sont filtrés
+- Seuls les types du catalogue `evenements-keycloak-v1.2` sont poussés ; les autres sont filtrés
   côté SPI (économie de bande passante — le serveur ignorerait de toute façon).
 - **Aucun secret** dans le payload : ni token, ni `Authorization`, ni credential (`RG-ID-INC-10-012`).
 

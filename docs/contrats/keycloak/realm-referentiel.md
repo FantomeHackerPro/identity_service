@@ -1,6 +1,6 @@
 # Référentiel de gouvernance Keycloak — Realm `aspen`
 
-> **Version** : `keycloak-realm-v1.0` (`KeycloakGovernanceReferential.REFERENTIAL_VERSION`)
+> **Version** : `keycloak-realm-v1.1` (`KeycloakGovernanceReferential.REFERENTIAL_VERSION`)
 > **Périmètre** : `ASP-ID-INC-01-006..012`, `RG-ID-INC-01-007..010` — gouvernance, catalogue clients, politiques différenciées, URI de redirection/origines, moindre privilège, détection d'écarts et contrôles de conformité.
 > **Règle de traçabilité (`RG-ID-INC-01-010`)** : toute modification du realm `aspen` ou de la configuration Identity correspondante DOIT être reflétée dans ce document (nouvelle version mineure) et dans `docs/DECISIONS.md`.
 
@@ -54,7 +54,35 @@
 
 Procédure de réconciliation : exporter la config realm (`GET /admin/realms/aspen` partiel), comparer aux §2–§4, mettre à jour ce document avec incrément de version, tracer dans `docs/DECISIONS.md`.
 
-## 6. Traçabilité des modifications (`RG-ID-INC-01-010`)
+## 6. Récupération de mot de passe native (`LOT-ID-14`/`INC-14`, `WP-ID-040`)
 
-- Version du référentiel : `keycloak-realm-v1.0`.
+Flux `reset credentials` **entièrement natif Keycloak** — contrat détaillé :
+[`recuperation-native-v1.0.md`](file:///d:/ECE/FGP/Aspen/identity-service/docs/contrats/recuperation-native-v1.0.md).
+
+| Paramètre realm | Valeur de référence (`realm_full.json`) | Exigence |
+|---|---|---|
+| `resetPasswordAllowed` | `true` | `ASP-ID-INC-14-001` |
+| `resetCredentialsFlow` | `reset credentials` | `ASP-ID-INC-14-001` |
+| `actionTokenGeneratedByUserLifespan` | `300` s — plus strict que les 15 min exigées (`INC-14-002`) ; divergence documentée, validation métier en recette | `ASP-ID-INC-14-002` |
+| `accessCodeLifespanUserAction` | `300` s | `ASP-ID-INC-14-002` |
+| `bruteForceProtected` / `failureFactor` / `waitIncrementSeconds` | `true` / `5` / `60` s | `ASP-ID-INC-14-003/004` |
+| `smtpServer` | configuré (Mailpit en dev ; relais SMTP par environnement en dehors local) | `ASP-ID-INC-14-016/019` |
+| `passwordPolicy` | `length(12)` + `upperCase/lowerCase/digits/specialChars(1)` + `passwordHistory(5)` | politique realm (référentiel credentials) |
+| `otpPolicyType` | `totp` — le credential MFA est indépendant du password et survit au reset (`INC-14-005`) | `ASP-ID-INC-14-005` |
+| `eventsEnabled` / `adminEventsEnabled` | `true` / `true` — émission de `UPDATE_PASSWORD`/`UPDATE_CREDENTIAL` consommée par Identity (`evenements-keycloak-v1.2`) | `ASP-ID-INC-14-017` |
+
+- **Anti-énumération** (`INC-14-003`) : le flux natif répond de manière indistinguable pour un
+  compte inconnu — comportement Keycloak, vérifié en recette (`POC-AD-ADV`), non mockable.
+- **MFA préservé** (`INC-14-005`) : le reset password ne touche ni le credential TOTP ni les
+  sessions MFA — vérifié en recette.
+- **Post-reset** : Identity révoque toutes les sessions `ACTIVE` sur événement
+  `UPDATE_PASSWORD`/`UPDATE_CREDENTIAL` (`CREDENTIAL_UPDATED`, `DEC-IMPL-45`).
+- **Échecs partiels et reprises** (`INC-14-020`) : le flux natif Keycloak gère expiration et
+  usage unique du lien ; côté Identity, le traitement de l'événement `UPDATE_PASSWORD` passe
+  par le pipeline Inbox avec rejeu (`retryInboxEvent`/`drainDueInboxEvents`, backoff borné).
+
+## 7. Traçabilité des modifications (`RG-ID-INC-01-010`)
+
+- Version du référentiel : `keycloak-realm-v1.1`.
 - Historique : `v1.0` — création (WP-ID-002) : invariants realm, catalogue 4 catégories clients, politiques différenciées, règles redirect/CORS, contrôles de conformité automatisés.
+- `v1.1` — `WP-ID-040` : ajout §6 récupération native (paramètres realm constatés dans `realm_full.json`, contrat `recuperation-native-v1.0`).

@@ -64,21 +64,22 @@
 
 | Contrat | Version | WP |
 |---|---|---|
-| `keycloak-realm` (gouvernance realm) | `keycloak-realm-v1.0` | `WP-ID-002` |
+| `keycloak-realm` (gouvernance realm) | `keycloak-realm-v1.1` | `WP-ID-002/040` |
 | `attributs-utilisateur` | `attributs-utilisateur-v1.2` | `WP-ID-013/014/019` |
 | `sync-outbox` (`account_operation`) | `sync-outbox-v1.5` | `WP-ID-022/023/028/029/032/069/070` |
 | `inbox-evenements` | `inbox-events-v1.3` | `WP-ID-024/030/031` + reports `10-009/010` |
-| `catalogue-evenements-keycloak` | `evenements-keycloak-v1.1` | `WP-ID-025` + audit `INC-03` |
+| `catalogue-evenements-keycloak` | `evenements-keycloak-v1.2` | `WP-ID-025` + audit `INC-03` + `WP-ID-040` (`CREDENTIAL_UPDATED`) |
 | `event-listener-spi` | `event-listener-spi-v1.0` | `WP-ID-026` |
 | `polling-checkpoints` | `polling-checkpoints-v1.0` | `WP-ID-027` |
 | `reconciliation-identity-keycloak` | `reconciliation-v1.1` | `LOT-ID-11` phases 1–2 |
+| `recuperation-native` | `recuperation-native-v1.0` | `WP-ID-040` |
 
 ## 4. Écarts et dépendances résiduels (non couverts par les preuves)
 
 | Écart | Statut | Dépendance |
 |---|---|---|
-| `INC-04` opérations sensibles / Step-Up (`WP-ID-034..038`) | `NOT_STARTED` | `POC-AD-ADV-01..12` Keycloak réel (`RISK-05`) |
-| `INC-13/14/15/16` (récupération, MFA, fédération, contournements) | majoritairement `NOT_IMPLEMENTED` | increments non démarrés |
+| `INC-04` challenges / Step-Up (`WP-ID-035..038`) — `WP-ID-034`/`039`/`040` `DONE` | `NOT_STARTED` | `POC-AD-ADV-01..12` Keycloak réel (`RISK-05`) ; `INC-14-006` → `OPEN-DEC-11` |
+| `INC-14` suite (assistée/critique `WP-ID-041/042`, MFA `WP-ID-043..045`, fédération `WP-ID-046`, contournements `WP-ID-047`) ; `INC-13` soldé hors `015` (`OPEN-DEC-10`) ; `INC-14-001..006/016/017/019/020` traités `WP-ID-040` | majoritairement `NOT_IMPLEMENTED` | increments non démarrés + `POC-AD-ADV` |
 | `INC-17` cycle de vie complet (suspension, suppression, restauration) | `PARTIALLY_IMPLEMENTED` | `WP-ID-047..057` non démarrés |
 | `INC-19-051/052` OpenTelemetry/W3C | `PARTIALLY_IMPLEMENTED` | dépendance `DEV-AI-07` + collecteur OTLP |
 | `INC-20` durcissement ops (CI/CD, Docker, sauvegardes, SLO) | majoritairement `NOT_IMPLEMENTED` | `WP-ID-073..080` non démarrés |

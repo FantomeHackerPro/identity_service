@@ -34,7 +34,18 @@ class KeycloakEventNormalizerTest {
       assertThat(normalized.type()).isEqualTo(entry.getValue());
       assertThat(normalized.rawType()).isEqualTo(entry.getKey());
     }
-    assertThat(KeycloakEventCatalogue.KEYCLOAK_TYPE_TO_SESSION_EVENT_TYPE).hasSize(7);
+    assertThat(KeycloakEventCatalogue.KEYCLOAK_TYPE_TO_SESSION_EVENT_TYPE).hasSize(9);
+  }
+
+  @Test
+  void shouldMapCredentialEventsToCredentialUpdated() {
+    // INC-14-017 (WP-ID-040) : UPDATE_PASSWORD / UPDATE_CREDENTIAL → CREDENTIAL_UPDATED,
+    // déclencheur de la révocation de toutes les sessions ACTIVE (DEC-IMPL-45).
+    assertThat(NORMALIZER.normalize(event("UPDATE_PASSWORD")).type())
+        .isEqualTo(SessionEventType.CREDENTIAL_UPDATED);
+    assertThat(NORMALIZER.normalize(event("update_credential")).type())
+        .isEqualTo(SessionEventType.CREDENTIAL_UPDATED);
+    assertThat(KeycloakEventCatalogue.isConsumed("UPDATE_PASSWORD")).isTrue();
   }
 
   @Test
@@ -186,7 +197,7 @@ class KeycloakEventNormalizerTest {
     assertThat(Files.exists(doc)).isTrue();
     String content = Files.readString(doc);
     assertThat(content).contains(KeycloakEventCatalogue.CATALOGUE_VERSION);
-    assertThat(content).contains("evenements-keycloak-v1.1");
+    assertThat(content).contains("evenements-keycloak-v1.2");
     assertThat(content).contains("TERMINATED");
   }
 

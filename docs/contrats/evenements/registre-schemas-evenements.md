@@ -8,7 +8,7 @@ une **version sémantique de document** (`<nom>-v<MAJEUR>.<mineur>`) et une
 
 | Contrat | Version | Document | Source machine | Transport |
 |---|---|---|---|---|
-| Événements Keycloak (catalogue) | `evenements-keycloak-v1.1` | `synchronisation/catalogue-evenements-keycloak.md` | `KeycloakEventCatalogue.CATALOGUE_VERSION` + `KEYCLOAK_TYPE_TO_SESSION_EVENT_TYPE` | Admin API polling + SPI push |
+| Événements Keycloak (catalogue) | `evenements-keycloak-v1.2` | `synchronisation/catalogue-evenements-keycloak.md` | `KeycloakEventCatalogue.CATALOGUE_VERSION` + `KEYCLOAK_TYPE_TO_SESSION_EVENT_TYPE` | Admin API polling + SPI push |
 | Inbox événements entrants | `inbox-events-v1.4` | `synchronisation/inbox-evenements.md` | `InboxEvent`/`InboxEventStatus` (V12/V15/V18) | `inbox_event` (PostgreSQL) |
 | Outbox opérations de sync | `sync-outbox-v1.5` | `synchronisation/account-operation-outbox.md` | `OperationType` + `OperationStatus` + `idempotency_key` | `account_operation` (PostgreSQL) |
 | Event Listener SPI | `event-listener-spi-v1.0` | `synchronisation/event-listener-spi.md` | `POST /api/v1/internal/session-events` (`SessionEventsIngestRequest`) | HTTP interne |

@@ -45,7 +45,7 @@ Garanties :
 
 ## 3. Snapshot `payload` & rejeu administrateur (`10-016`, `WP-ID-031`, migration `V15`)
 
-- **`inbox_event.payload` (jsonb, nullable)** : snapshot des champs normalisés du contrat `evenements-keycloak-v1.1` persisté à la réception (`rawType`, `type`, `userId` Keycloak, `sessionId`, `clientId`, `occurredAt`, `ipAddress`, `userAgent`, `result`, `metadata` bornée). **Aucun secret** (`RG-ID-INC-10-012`) — seules les données déjà assainies par `KeycloakEventNormalizer`. `null` pour les lignes antérieures à `V15` : consultables, non rejouables.
+- **`inbox_event.payload` (jsonb, nullable)** : snapshot des champs normalisés du contrat `evenements-keycloak-v1.2` persisté à la réception (`rawType`, `type`, `userId` Keycloak, `sessionId`, `clientId`, `occurredAt`, `ipAddress`, `userAgent`, `result`, `metadata` bornée). **Aucun secret** (`RG-ID-INC-10-012`) — seules les données déjà assainies par `KeycloakEventNormalizer`. `null` pour les lignes antérieures à `V15` : consultables, non rejouables.
 - **`contractVersion`** (`v1.4`, `WP-ID-062`) : version du contrat producteur (`evenements-keycloak-vX.Y`) persistée dans le snapshot ; un **majeur différent** rend le snapshot non rejouable (`INVALID_STATE_TRANSITION`) — absent = compatibilité historique.
 - **Administration contrôlée** (`RG-ID-INC-10-013`) :
   - `GET /api/v1/admin/inbox-events` — liste paginée bornée (`size` ≤ 100), filtres `status`/`from`/`to`, tri borné (`createdAt|updatedAt|status|eventType|attemptCount|receivedAt`) — permission `INBOX_EVENT_READ`.
@@ -63,7 +63,7 @@ Garanties :
 
 | Exigence | Statut | Suite |
 |---|---|---|
-| `10-001/002` catalogue + contrat événementiel versionné | `IMPLEMENTED` | `WP-ID-025` : `catalogue-evenements-keycloak.md` (`evenements-keycloak-v1.1`) + `KeycloakEventCatalogue`/`KeycloakEventNormalizer` |
+| `10-001/002` catalogue + contrat événementiel versionné | `IMPLEMENTED` | `WP-ID-025` : `catalogue-evenements-keycloak.md` (`evenements-keycloak-v1.2`) + `KeycloakEventCatalogue`/`KeycloakEventNormalizer` |
 | `10-003` SPI listener | `PARTIALLY_IMPLEMENTED` (contrat `event-listener-spi-v1.0` + endpoint reçus ; jar provider Keycloak = artefact externe documenté §6) | `WP-ID-026` |
 | `10-006` interface interne sécurisée de réception | `IMPLEMENTED` | `WP-ID-026` : `POST /api/v1/internal/session-events` + `InternalServiceAuthGuard` (allowlist + scopes) + IT |
 | `10-009` traitement async dédié | `IMPLEMENTED` | `V18` + worker `processDueInboxEvents` (§3bis) |

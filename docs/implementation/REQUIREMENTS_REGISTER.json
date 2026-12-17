@@ -2891,9 +2891,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "EXTERNAL_DEPENDENCY",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "VERIFY",
-    "evidence": "Standard password reset delegated to Keycloak"
+    "evidence": "WP-ID-040: recuperation-native-v1.0 + DEC-IMPL-45 — délégation native actée, aucun endpoint Identity; validation live POC-AD-ADV"
   },
   {
     "id": "ASP-ID-INC-14-002",
@@ -2907,9 +2907,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "EXTERNAL_DEPENDENCY",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: realm actionTokenGeneratedByUserLifespan=300s (plus strict que 15min) documente realm-referentiel v1.1; validation recette POC-AD-ADV"
   },
   {
     "id": "ASP-ID-INC-14-003",
@@ -2923,9 +2923,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "EXTERNAL_DEPENDENCY",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: anti-enumeration = comportement natif flux reset credentials Keycloak; recette POC-AD-ADV"
   },
   {
     "id": "ASP-ID-INC-14-004",
@@ -2939,9 +2939,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "EXTERNAL_DEPENDENCY",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: bruteForceProtected=true failureFactor=5 documente realm-referentiel v1.1; recette POC-AD-ADV"
   },
   {
     "id": "ASP-ID-INC-14-005",
@@ -2955,9 +2955,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "VERIFY",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "PARTIALLY_IMPLEMENTED",
+    "validationStatus": "EXTERNAL_DEPENDENCY",
     "recommendedAction": "VERIFY",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: MFA (totp) preserve par le flux natif reset password; recette POC-AD-ADV"
   },
   {
     "id": "ASP-ID-INC-14-006",
@@ -2973,7 +2973,7 @@
     "documentaryStatus": "DRAFT_FOR_REVIEW",
     "validationStatus": "NOT_IMPLEMENTED",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: aucun moyen alternatif preenregistre; OPEN-DEC-11 — a arbitrer avant WP-ID-041"
   },
   {
     "id": "ASP-ID-INC-14-007",
@@ -3131,9 +3131,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: modifications d identifiants confiees a Keycloak (aucun endpoint Identity, DEV-AI-12); UPDATE_PASSWORD consomme evenements-keycloak-v1.2"
   },
   {
     "id": "ASP-ID-INC-14-017",
@@ -3147,9 +3147,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "EXTEND",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "IMPLEMENTED",
     "recommendedAction": "EXTEND",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: UPDATE_PASSWORD/UPDATE_CREDENTIAL -> CREDENTIAL_UPDATED -> revocation toutes sessions ACTIVE (DEC-IMPL-45); tests SessionSyncServiceProviderTest"
   },
   {
     "id": "ASP-ID-INC-14-018",
@@ -3179,9 +3179,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "EXTERNAL_DEPENDENCY",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: notification = email natif Keycloak SMTP realm; contrat Notification Identity OPEN-DEC-10"
   },
   {
     "id": "ASP-ID-INC-14-020",
@@ -3195,9 +3195,9 @@
     "domain": "account/keycloak",
     "prdTreatment": "BUILD",
     "documentaryStatus": "DRAFT_FOR_REVIEW",
-    "validationStatus": "NOT_IMPLEMENTED",
+    "validationStatus": "EXTERNAL_DEPENDENCY",
     "recommendedAction": "BUILD",
-    "evidence": "Assessed at lot level (LOT-ID-14 / account/keycloak); static inspection pending individual test mapping"
+    "evidence": "WP-ID-040: echecs partiels/reprises = flux natif (lien usage unique+expiration) + rejeu Inbox Identity"
   },
   {
     "id": "ASP-ID-INC-14-021",
