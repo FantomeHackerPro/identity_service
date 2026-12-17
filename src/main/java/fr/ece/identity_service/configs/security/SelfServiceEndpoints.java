@@ -12,7 +12,8 @@ import java.util.Set;
  *
  * <p>Ces chemins correspondent aux opérations « sur le compte de l'utilisateur lui-même ». Identity
  * reste propriétaire du statut du compte (contrôle du statut assuré côté service) et ne délègue
- * jamais la mise à jour du compte au Security Service.
+ * jamais la mise à jour du compte au Security Service. Toute modification doit rester alignée avec
+ * {@link EndpointSecurityCatalog}.
  */
 public final class SelfServiceEndpoints {
 

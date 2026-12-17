@@ -49,3 +49,22 @@
 - Config externalisée (`local`/`test`/`prod`), secrets hors Git, `.env` non versionné. Actuator protégé + Micrometer.
 - Ordre des annotation processors : `lombok` → `lombok-mapstruct-binding` → `mapstruct-processor`.
 - Un incrément à la fois (`I0` → `I6` livrés ; `I7` → `I11` dans l'ordre validé) : (1) plan court + attendre « go », (2) implémenter + tester (JUnit 5/Mockito, Testcontainers PostgreSQL, WireMock, Spring Security Test, JaCoCo, Spotless), (3) `mvn verify` vert obligatoire, (4) maj `docs/INDEX.md` et `docs/DECISIONS.md` + récapitulatif.
+
+## 7. Référentiel persistant incrémental (`docs/implementation/`) & Reprise de session
+- **Sources incrémentales actives** : `docs/ASPEN_Identity_PRD.pdf` (`DRAFT_FOR_REVIEW`), `docs/Referentiel.xlsx` (`488` exigences, `470` règles, `468` critères, `80` WP), et les `19` fichiers de suivi dans `docs/implementation/`.
+- **Protocole obligatoire à chaque nouvelle session** :
+  1. Lire `AGENTS.md`.
+  2. Lire `docs/implementation/CURRENT_CONTEXT.md`.
+  3. Consulter `docs/implementation/IMPLEMENTATION_STATUS.json` et `docs/implementation/OPEN_DECISIONS.md`.
+  4. Vérifier les empreintes dans `docs/implementation/SOURCE_MANIFEST.json` et réindexer uniquement les éléments nouveaux ou modifiés.
+  5. Charger uniquement le contexte de l'unité de travail (`WP-ID-*`) ciblée sans recharger l'intégralité du PRD PDF.
+- **Clôture d'une unité de travail (`WP-ID-*`)** : mettre à jour `TRACEABILITY_MATRIX.csv`, `REQUIREMENTS_REGISTER.json`, `TEST_MATRIX.csv`, `VALIDATION_REPORT.md`, `IMPLEMENTATION_STATUS.json`, `DEVELOPMENT_LOG.md` et `CURRENT_CONTEXT.md`. Ne déclarer `DONE` qu'avec preuves d'exécution réelles.
+
+## 8. Gouvernance IA (`DEV-AI-01..20`) & Préservation du patrimoine (`PRESERVE_VERIFY`)
+- **Politique d'évolution** : `PRESERVE_EXTEND` · refactorisation ciblée uniquement (`TARGETED`) · migrations `EXPAND_CONTRACT` à partir de `V10__...` (jamais modifier `V1`–`V9`) · `REUSE_FIRST` · `FAIL_CLOSED`.
+- **Règles impératives (`DEV-AI`)** :
+  - Inspecter le code existant avant toute implémentation (`DEV-AI-01`) ; réutiliser classes, services, repositories et migrations compatibles sans recréer l'existant (`DEV-AI-02`, `DEV-AI-03`) ; respecter les modules actuels (`DEV-AI-04`).
+  - Ne pas modifier `V1`–`V9` (`DEV-AI-05`), ne pas supprimer un endpoint sans stratégie de compatibilité (`DEV-AI-06`), ne pas ajouter de dépendance technique sans justification (`DEV-AI-07`).
+  - Ne jamais contourner les contrôles de sécurité pour faire passer un test (`DEV-AI-08`), ne jamais stocker de secrets dans le code/configs (`DEV-AI-09`), ne jamais accéder aux bases d'autres microservices ni inventer leurs contrats (`DEV-AI-10`, `DEV-AI-11`), ne pas concurrencer Keycloak sur les credentials (`DEV-AI-12`).
+  - Traiter les paramètres `TBD` et contradictions documentaires comme points ouverts dans `docs/implementation/OPEN_DECISIONS.md` (`DEV-AI-13`, `DEV-AI-14`, `DEV-AI-18`).
+  - Tout incrément inclut ses tests unitaires/intégration/non-régression, la mise à jour OpenAPI et la preuve de validation (`DEV-AI-15`, `DEV-AI-16`, `DEV-AI-17`, `DEV-AI-19`, `DEV-AI-20`).

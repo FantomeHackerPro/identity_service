@@ -7,7 +7,20 @@ import fr.ece.identity_service.identity.dtos.response.UserIdentityResponse;
 public interface EmailChangeService {
 
   UserIdentityResponse initiateEmailChange(
-      String keycloakSubject, UserIdentityEmailChangeRequest request, String correlationId);
+      String keycloakSubject,
+      UserIdentityEmailChangeRequest request,
+      String idempotencyKeyHeader,
+      String correlationId);
 
-  UserIdentityResponse confirmEmailChange(String keycloakSubject, String correlationId);
+  default UserIdentityResponse initiateEmailChange(
+      String keycloakSubject, UserIdentityEmailChangeRequest request, String correlationId) {
+    return initiateEmailChange(keycloakSubject, request, null, correlationId);
+  }
+
+  UserIdentityResponse confirmEmailChange(
+      String keycloakSubject, String idempotencyKeyHeader, String correlationId);
+
+  default UserIdentityResponse confirmEmailChange(String keycloakSubject, String correlationId) {
+    return confirmEmailChange(keycloakSubject, null, correlationId);
+  }
 }

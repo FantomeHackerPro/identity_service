@@ -4,11 +4,14 @@ import fr.ece.identity_service.audit.dtos.request.AuditRecordCommand;
 import fr.ece.identity_service.audit.services.AuditService;
 import fr.ece.identity_service.configs.exception.ApiException;
 import fr.ece.identity_service.configs.exception.ErrorCode;
+import fr.ece.identity_service.configs.identity.ContactNormalizer;
+import fr.ece.identity_service.configs.properties.AspenUsernameProperties;
 import fr.ece.identity_service.configs.security.ActiveAccountChecker;
 import fr.ece.identity_service.configs.web.PageResponse;
 import fr.ece.identity_service.enums.AccountStatus;
 import fr.ece.identity_service.enums.AccountType;
 import fr.ece.identity_service.enums.AuditActorType;
+import fr.ece.identity_service.enums.KeycloakSyncStatus;
 import fr.ece.identity_service.identity.dtos.request.UserIdentityCreateRequest;
 import fr.ece.identity_service.identity.dtos.request.UserIdentityUpdateRequest;
 import fr.ece.identity_service.identity.dtos.response.UserIdentityAccountView;
@@ -17,6 +20,8 @@ import fr.ece.identity_service.identity.entities.UserIdentity;
 import fr.ece.identity_service.identity.mapper.UserIdentityMapper;
 import fr.ece.identity_service.identity.repository.UserIdentityRepository;
 import fr.ece.identity_service.identity.services.UserIdentityService;
+import fr.ece.identity_service.keycloak.services.KeycloakAdminService;
+import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.persistence.criteria.Predicate;
 import java.time.Clock;
 import java.time.Instant;
@@ -30,6 +35,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 /** Implémentation métier du module {@code identity}. */
 @Slf4j
@@ -46,25 +52,36 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
   private final UserIdentityMapper userIdentityMapper;
   private final AuditService auditService;
   private final Clock clock;
+  private final AspenUsernameProperties usernameProperties;
+  private final KeycloakAdminService keycloakAdminService;
+  private final TransactionTemplate transactionTemplate;
+  private final MeterRegistry meterRegistry;
 
   @Override
   @Transactional
   public UserIdentityResponse create(UserIdentityCreateRequest request) {
-    String normalizedEmail = normalizeEmail(request.email());
+    if (request.accountType() != null && request.accountType() != AccountType.STANDARD) {
+      throw new ApiException(
+          ErrorCode.PERMISSION_DENIED,
+          "Privileged accountType cannot be supplied during identity creation");
+    }
+    String normalizedEmail = ContactNormalizer.normalizeEmail(request.email());
     if (userIdentityRepository.existsByEmail(normalizedEmail)) {
       throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS, "Email already exists");
     }
 
+    String username = resolveUsername(request.username(), normalizedEmail);
+
     Instant now = Instant.now(clock);
     UserIdentity entity = userIdentityMapper.toEntity(request);
     entity.setEmail(normalizedEmail);
+    entity.setUsername(username);
     entity.setEmailVerified(false);
-    entity.setFirstName(request.firstName().strip());
-    entity.setLastName(request.lastName().strip());
-    entity.setPhoneNumber(normalizeOptional(request.phoneNumber()));
+    entity.setFirstName(ContactNormalizer.normalizePersonName(request.firstName()));
+    entity.setLastName(ContactNormalizer.normalizePersonName(request.lastName()));
+    entity.setPhoneNumber(ContactNormalizer.normalizePhone(request.phoneNumber()));
     entity.setStatus(AccountStatus.PENDING_VERIFICATION);
-    entity.setAccountType(
-        request.accountType() != null ? request.accountType() : AccountType.STANDARD);
+    entity.setAccountType(AccountType.STANDARD);
     entity.setCreatedAt(now);
     entity.setUpdatedAt(now);
 
@@ -83,26 +100,63 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
     return userIdentityMapper.toResponse(findActiveBySubjectOrThrow(keycloakUserId));
   }
 
+  /**
+   * Modification du profil self-service en 3 phases ({@code AGENTS §5}, {@code ASP-ID-INC-08-008})
+   * : (1) transaction courte — application locale + passage {@code PENDING} si les noms répliqués
+   * changent ; (2) appel Keycloak hors transaction ; (3) transaction courte — statut final {@code
+   * SYNCED}/{@code FAILED} consultable ({@code ASP-ID-INC-08-013}). Un échec Keycloak ne fait pas
+   * échouer la modification locale (source d'autorité {@code IDENTITY_DB}) : l'état {@code FAILED}
+   * reste consultable et sera repris par la réconciliation {@code INC-11}.
+   */
   @Override
-  @Transactional
   public UserIdentityResponse updateProfileByKeycloakSubject(
+      String keycloakUserId, UserIdentityUpdateRequest request) {
+    ProfileUpdateOutcome outcome =
+        transactionTemplate.execute(status -> applyProfileUpdate(keycloakUserId, request));
+    if (outcome == null) {
+      throw new ApiException(ErrorCode.INTERNAL_ERROR, "Profile update produced no outcome");
+    }
+    if (!outcome.namesReplicationPending()) {
+      return outcome.response();
+    }
+    return replicateProfileToKeycloak(outcome);
+  }
+
+  private ProfileUpdateOutcome applyProfileUpdate(
       String keycloakUserId, UserIdentityUpdateRequest request) {
     UserIdentity identity = findActiveBySubjectOrThrow(keycloakUserId);
     boolean changed = false;
+    boolean namesChanged = false;
 
     if (request.firstName() != null) {
-      identity.setFirstName(request.firstName().strip());
-      changed = true;
+      String normalized = ContactNormalizer.normalizePersonName(request.firstName());
+      if (!normalized.equals(identity.getFirstName())) {
+        identity.setFirstName(normalized);
+        changed = true;
+        namesChanged = true;
+      }
     }
     if (request.lastName() != null) {
-      identity.setLastName(request.lastName().strip());
-      changed = true;
+      String normalized = ContactNormalizer.normalizePersonName(request.lastName());
+      if (!normalized.equals(identity.getLastName())) {
+        identity.setLastName(normalized);
+        changed = true;
+        namesChanged = true;
+      }
     }
     if (request.phoneNumber() != null) {
-      identity.setPhoneNumber(normalizeOptional(request.phoneNumber()));
-      changed = true;
+      String normalized = ContactNormalizer.normalizePhone(request.phoneNumber());
+      if (!Objects.equals(normalized, identity.getPhoneNumber())) {
+        identity.setPhoneNumber(normalized);
+        changed = true;
+      }
     }
 
+    if (namesChanged && identity.getKeycloakUserId() != null) {
+      identity.setKeycloakSyncStatus(KeycloakSyncStatus.PENDING);
+    }
+
+    UserIdentityResponse response;
     if (changed) {
       identity.setUpdatedAt(Instant.now(clock));
       identity = userIdentityRepository.saveAndFlush(identity);
@@ -119,8 +173,55 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
               null));
       log.info("Updated profile for identityId={}", identity.getId());
     }
-    return userIdentityMapper.toResponse(identity);
+    response = userIdentityMapper.toResponse(identity);
+    return new ProfileUpdateOutcome(
+        identity.getId(),
+        identity.getKeycloakUserId(),
+        identity.getFirstName(),
+        identity.getLastName(),
+        namesChanged && identity.getKeycloakUserId() != null,
+        response);
   }
+
+  private UserIdentityResponse replicateProfileToKeycloak(ProfileUpdateOutcome outcome) {
+    boolean syncSucceeded;
+    try {
+      keycloakAdminService.updateUserProfile(
+          outcome.keycloakUserId(), outcome.firstName(), outcome.lastName());
+      syncSucceeded = true;
+    } catch (RuntimeException ex) {
+      syncSucceeded = false;
+      log.warn(
+          "Keycloak profile replication failed for identityId={} (status will be FAILED)",
+          outcome.identityId());
+    }
+    final boolean synced = syncSucceeded;
+    meterRegistry
+        .counter("aspen.identity.profile.syncs", "outcome", synced ? "synced" : "failed")
+        .increment();
+    UserIdentity updated =
+        transactionTemplate.execute(
+            status -> recordProfileSyncOutcome(outcome.identityId(), synced));
+    return userIdentityMapper.toResponse(updated);
+  }
+
+  private UserIdentity recordProfileSyncOutcome(UUID identityId, boolean synced) {
+    UserIdentity identity = findIdentityOrThrow(identityId);
+    identity.setKeycloakSyncStatus(synced ? KeycloakSyncStatus.SYNCED : KeycloakSyncStatus.FAILED);
+    if (synced) {
+      identity.setKeycloakProfileSyncedAt(Instant.now(clock));
+    }
+    identity.setUpdatedAt(Instant.now(clock));
+    return userIdentityRepository.saveAndFlush(identity);
+  }
+
+  private record ProfileUpdateOutcome(
+      UUID identityId,
+      String keycloakUserId,
+      String firstName,
+      String lastName,
+      boolean namesReplicationPending,
+      UserIdentityResponse response) {}
 
   @Override
   @Transactional(readOnly = true)
@@ -151,7 +252,7 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
             predicates.add(cb.equal(root.get("accountType"), accountType));
           }
           if (emailQuery != null && !emailQuery.isBlank()) {
-            String escaped = escapeLike(normalizeEmail(emailQuery));
+            String escaped = escapeLike(ContactNormalizer.normalizeEmail(emailQuery));
             predicates.add(cb.like(root.get("email"), "%" + escaped + "%", '\\'));
           }
           return cb.and(predicates.toArray(Predicate[]::new));
@@ -197,7 +298,9 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
             predicates.add(root.get("id").in(restrictedIdentityIds));
           }
           if (normalizedExactEmail != null && !normalizedExactEmail.isBlank()) {
-            predicates.add(cb.equal(root.get("email"), normalizeEmail(normalizedExactEmail)));
+            predicates.add(
+                cb.equal(
+                    root.get("email"), ContactNormalizer.normalizeEmail(normalizedExactEmail)));
           }
           if (nameQuery != null && !nameQuery.isBlank()) {
             String[] tokens = nameQuery.strip().toLowerCase(Locale.ROOT).split("\\s+");
@@ -239,6 +342,39 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
 
   @Override
   @Transactional(readOnly = true)
+  public Optional<UserIdentityAccountView> findAccountViewByNormalizedEmail(
+      String normalizedEmail) {
+    if (normalizedEmail == null || normalizedEmail.isBlank()) {
+      return Optional.empty();
+    }
+    return userIdentityRepository
+        .findByEmail(ContactNormalizer.normalizeEmail(normalizedEmail))
+        .map(userIdentityMapper::toAccountView);
+  }
+
+  @Override
+  @Transactional
+  public UserIdentityResponse markActivationSent(UUID identityId) {
+    UserIdentity identity = findIdentityOrThrow(identityId);
+    if (identity.getStatus() != AccountStatus.PENDING_VERIFICATION) {
+      throw new ApiException(
+          ErrorCode.INVALID_STATE_TRANSITION,
+          "Cannot send an activation link from status " + identity.getStatus());
+    }
+    Instant now = Instant.now(clock);
+    identity.setActivationLastSentAt(now);
+    identity.setUpdatedAt(now);
+    return userIdentityMapper.toResponse(userIdentityRepository.saveAndFlush(identity));
+  }
+
+  @Override
+  @Transactional(readOnly = true)
+  public Optional<Instant> getActivationLastSentAt(UUID identityId) {
+    return Optional.ofNullable(findIdentityOrThrow(identityId).getActivationLastSentAt());
+  }
+
+  @Override
+  @Transactional(readOnly = true)
   public UserIdentityAccountView getActiveAccountViewByKeycloakSubject(String keycloakUserId) {
     return userIdentityMapper.toAccountView(findActiveBySubjectOrThrow(keycloakUserId));
   }
@@ -246,7 +382,7 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
   @Override
   @Transactional(readOnly = true)
   public boolean existsByNormalizedEmail(String normalizedEmail) {
-    return userIdentityRepository.existsByEmail(normalizeEmail(normalizedEmail));
+    return userIdentityRepository.existsByEmail(ContactNormalizer.normalizeEmail(normalizedEmail));
   }
 
   @Override
@@ -326,7 +462,7 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
     if (identity.getStatus() != AccountStatus.ACTIVE) {
       throw new ApiException(ErrorCode.PERMISSION_DENIED, "Account is not active");
     }
-    String clean = normalizeEmail(normalizedPendingEmail);
+    String clean = ContactNormalizer.normalizeEmail(normalizedPendingEmail);
     identity.setPendingEmail(clean);
     identity.setUpdatedAt(Instant.now(clock));
     return userIdentityMapper.toResponse(userIdentityRepository.saveAndFlush(identity));
@@ -339,7 +475,7 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
     if (identity.getStatus() != AccountStatus.ACTIVE) {
       throw new ApiException(ErrorCode.PERMISSION_DENIED, "Account is not active");
     }
-    String clean = normalizeEmail(normalizedNewEmail);
+    String clean = ContactNormalizer.normalizeEmail(normalizedNewEmail);
     if (!clean.equals(identity.getEmail()) && userIdentityRepository.existsByEmail(clean)) {
       throw new ApiException(ErrorCode.EMAIL_ALREADY_EXISTS, "Email already exists");
     }
@@ -420,16 +556,75 @@ public class UserIdentityServiceProvider implements UserIdentityService, ActiveA
         .orElseThrow(() -> new ApiException(ErrorCode.IDENTITY_NOT_FOUND, "Identity not found"));
   }
 
-  private static String normalizeEmail(String email) {
-    return email.strip().toLowerCase(Locale.ROOT);
+  /**
+   * Détermine le username de la nouvelle identité ({@code ASP-ID-INC-07-003..006}) :
+   * personnalisation initiale si fournie, sinon génération automatique d'un nom disponible.
+   */
+  private String resolveUsername(String requestedUsername, String normalizedEmail) {
+    if (requestedUsername != null && !requestedUsername.isBlank()) {
+      String normalized = normalizeUsername(requestedUsername);
+      validateUsernameFormat(normalized);
+      if (usernameProperties.isReserved(normalized)) {
+        throw new ApiException(ErrorCode.USERNAME_RESERVED, "Username is reserved");
+      }
+      if (userIdentityRepository.existsByUsername(normalized)) {
+        throw new ApiException(ErrorCode.USERNAME_ALREADY_EXISTS, "Username already exists");
+      }
+      return normalized;
+    }
+
+    String base = buildUsernameBase(normalizedEmail);
+    if (isAvailable(base)) {
+      return base;
+    }
+    for (int attempt = 1; attempt <= usernameProperties.maxCollisionAttempts(); attempt++) {
+      String candidate = appendCollisionSuffix(base, attempt);
+      if (isAvailable(candidate)) {
+        return candidate;
+      }
+    }
+    throw new ApiException(
+        ErrorCode.USERNAME_ALREADY_EXISTS, "No available username could be generated");
   }
 
-  private static String normalizeOptional(String value) {
-    if (value == null) {
-      return null;
+  private boolean isAvailable(String candidate) {
+    return !usernameProperties.isReserved(candidate)
+        && !userIdentityRepository.existsByUsername(candidate);
+  }
+
+  private void validateUsernameFormat(String normalizedUsername) {
+    int length = normalizedUsername.length();
+    if (length < usernameProperties.minLength()
+        || length > usernameProperties.maxLength()
+        || !usernameProperties.compiledPattern().matcher(normalizedUsername).matches()) {
+      throw new ApiException(ErrorCode.VALIDATION_ERROR, "Username format is invalid");
     }
-    String stripped = value.strip();
-    return stripped.isEmpty() ? null : stripped;
+  }
+
+  private String buildUsernameBase(String normalizedEmail) {
+    int atIndex = normalizedEmail.indexOf('@');
+    String local = atIndex > 0 ? normalizedEmail.substring(0, atIndex) : normalizedEmail;
+    String sanitized = local.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9._-]", "");
+    sanitized = sanitized.replaceAll("^[^a-z0-9]+", "");
+    if (sanitized.length() < usernameProperties.minLength()) {
+      sanitized = "user" + sanitized;
+    }
+    int maxLength = usernameProperties.maxLength();
+    return sanitized.length() > maxLength ? sanitized.substring(0, maxLength) : sanitized;
+  }
+
+  private String appendCollisionSuffix(String base, int attempt) {
+    String suffix = "-" + attempt;
+    int maxLength = usernameProperties.maxLength();
+    String prefix =
+        base.length() + suffix.length() <= maxLength
+            ? base
+            : base.substring(0, maxLength - suffix.length());
+    return prefix + suffix;
+  }
+
+  private static String normalizeUsername(String username) {
+    return username.strip().toLowerCase(Locale.ROOT);
   }
 
   private static String escapeLike(String value) {

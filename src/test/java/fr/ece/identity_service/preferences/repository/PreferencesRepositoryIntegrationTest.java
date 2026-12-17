@@ -18,6 +18,7 @@ import fr.ece.identity_service.preferences.entities.UserPreferences;
 import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -37,6 +38,7 @@ class PreferencesRepositoryIntegrationTest extends AbstractPostgresIntegrationTe
   @Autowired private SessionEventRepository sessionEventRepository;
   @Autowired private UserSessionRepository userSessionRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private UserContactRepository userContactRepository;
@@ -50,7 +52,7 @@ class PreferencesRepositoryIntegrationTest extends AbstractPostgresIntegrationTe
     userPreferencesRepository.deleteAll();
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -140,6 +142,7 @@ class PreferencesRepositoryIntegrationTest extends AbstractPostgresIntegrationTe
         UserIdentity.builder()
             .keycloakUserId(kcSub)
             .email(email)
+            .username(email.substring(0, email.indexOf('@')).toLowerCase())
             .emailVerified(true)
             .firstName("Pref")
             .lastName("Repo")

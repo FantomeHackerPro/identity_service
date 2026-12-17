@@ -22,6 +22,9 @@ public final class PermissionCode {
   public static final String USER_DELETE = "USER_DELETE";
   public static final String ACCOUNT_OPERATION_READ = "ACCOUNT_OPERATION_READ";
   public static final String ACCOUNT_OPERATION_RETRY = "ACCOUNT_OPERATION_RETRY";
+  public static final String RECONCILIATION_READ = "RECONCILIATION_READ";
+  public static final String RECONCILIATION_RUN = "RECONCILIATION_RUN";
+  public static final String RECONCILIATION_RESOLVE = "RECONCILIATION_RESOLVE";
 
   // --- Module Session ---
   public static final String SESSION_READ_OWN = "SESSION_READ_OWN";
@@ -31,6 +34,8 @@ public final class PermissionCode {
   public static final String SESSION_HISTORY_READ_USER = "SESSION_HISTORY_READ_USER";
   public static final String SESSION_REVOKE_USER = "SESSION_REVOKE_USER";
   public static final String SESSION_REVOKE_ALL_USER = "SESSION_REVOKE_ALL_USER";
+  public static final String INBOX_EVENT_READ = "INBOX_EVENT_READ";
+  public static final String INBOX_EVENT_RETRY = "INBOX_EVENT_RETRY";
 
   // --- Module Preferences ---
   public static final String PREFERENCES_READ_OWN = "PREFERENCES_READ_OWN";

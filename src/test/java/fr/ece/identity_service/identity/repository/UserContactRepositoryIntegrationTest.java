@@ -50,8 +50,8 @@ class UserContactRepositoryIntegrationTest extends AbstractPostgresIntegrationTe
                 jdbcTemplate.update(
                     """
                     INSERT INTO user_identity
-                      (id, email, pending_email, email_verified, first_name, last_name, status, account_type, created_at, updated_at)
-                    VALUES (?, 'ok@example.com', 'NotNormalized@Example.com', true, 'A', 'B', 'ACTIVE', 'STANDARD', NOW(), NOW())
+                      (id, email, username, pending_email, email_verified, first_name, last_name, status, account_type, created_at, updated_at)
+                    VALUES (?, 'ok@example.com', 'validuser', 'NotNormalized@Example.com', true, 'A', 'B', 'ACTIVE', 'STANDARD', NOW(), NOW())
                     """,
                     UUID.randomUUID()))
         .isInstanceOf(DataIntegrityViolationException.class);
@@ -64,6 +64,7 @@ class UserContactRepositoryIntegrationTest extends AbstractPostgresIntegrationTe
         userIdentityRepository.saveAndFlush(
             UserIdentity.builder()
                 .email("contact-owner@example.com")
+                .username("contact-owner")
                 .emailVerified(true)
                 .firstName("Owner")
                 .lastName("Test")

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Suppressions OWASP dependency-check (profil Maven `supply-chain`).
+
+  Règle de gouvernance (ASP-ID-INC-20-023, docs/VULNERABILITY_EXCEPTIONS.md) :
+  chaque <suppress> DOIT référencer une entrée du registre d'exceptions avec :
+    - justification technique,
+    - CVSS maximal accepté,
+    - date d'expiration (revue trimestrielle obligatoire),
+    - ticket/entrée de suivi.
+  Une suppression sans expiry documentée est refusée en revue (gate SupplyChainGateTest).
+-->
+<suppressions xmlns="https://jeremylong.github.io/DependencyCheckSuppressions/suppressions.xsd">
+  <!-- Exemple (commenté) — ne pas décommenter sans entrée registre :
+  <suppress>
+    <notes><![CDATA[JUSTIFICATION | CVSS max | EXPIRY YYYY-MM-DD | ticket]]></notes>
+    <packageUrl regex="true">^pkg:maven/org\.example/.*$</packageUrl>
+    <cve>CVE-YYYY-NNNN</cve>
+  </suppress>
+  -->
+</suppressions>

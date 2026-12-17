@@ -23,9 +23,30 @@ public interface KeycloakAdminService {
 
   void sendVerifyEmail(String keycloakUserId);
 
+  /**
+   * Déclenche l'email « execute actions » Keycloak (ex. {@code VERIFY_EMAIL} + {@code
+   * UPDATE_PASSWORD}) avec une durée de validité du lien exprimée en secondes ({@code lifespan}).
+   */
+  void executeActionsEmail(String keycloakUserId, List<String> actions, long lifespanSeconds);
+
   void initiateEmailChange(String keycloakUserId, String newEmail);
 
   void setUserEnabled(String keycloakUserId, boolean enabled);
+
+  /**
+   * Réplique les noms d'affichage vers Keycloak ({@code ASP-ID-INC-08-008}, {@code LOT-ID-08}) :
+   * {@code PUT /admin/realms/{realm}/users/{id}} avec {@code firstName}/{@code lastName}. {@code
+   * null} ou blanc laisse le champ Keycloak inchangé.
+   */
+  void updateUserProfile(String keycloakUserId, String firstName, String lastName);
+
+  /**
+   * Réplique les champs de compte vers Keycloak ({@code ASP-ID-INC-11-007/013}, {@code LOT-ID-11}
+   * réconciliation) : {@code PUT /admin/realms/{realm}/users/{id}} avec {@code username}/{@code
+   * email}. {@code null} ou blanc laisse le champ Keycloak inchangé. Réservé aux corrections
+   * autorisées (jamais appelé automatiquement sur email/username — {@code HUMAN_REVIEW}).
+   */
+  void updateUserAccountFields(String keycloakUserId, String username, String email);
 
   /**
    * Fusionne des attributs sur l'utilisateur Keycloak sans écraser les autres. Une valeur nulle ou
@@ -45,6 +66,13 @@ public interface KeycloakAdminService {
    *     ({@code 404}).
    */
   boolean revokeSession(String keycloakSessionId);
+
+  /**
+   * Compte les utilisateurs du realm via {@code GET /admin/realms/{realm}/users/count}. Utilisé par
+   * la réconciliation anti-résurrection ({@code ASP-ID-INC-20-054}) pour détecter des comptes
+   * présents côté Keycloak sans identité locale correspondante.
+   */
+  long countRealmUsers();
 
   /** Interroge les événements utilisateur Keycloak Admin API. */
   List<KeycloakUserEventRepresentation> listUserEvents(

@@ -2,6 +2,7 @@ package fr.ece.identity_service.integration.security;
 
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
+import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
 import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.assertj.core.api.Assertions.assertThat;
@@ -148,6 +149,33 @@ class SecurityObservabilityIntegrationTest extends AbstractPostgresIntegrationTe
         .contains("correlationId=it-corr-012")
         .doesNotContain(token)
         .doesNotContain("Bearer ");
+  }
+
+  @Test
+  void shouldPropagateServerDerivedContextInDecisionRequestBody() throws Exception {
+    securityServer.stubFor(
+        WireMock.post(urlEqualTo(DECISIONS_PATH))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody(
+                        "{\"decision\":\"DENY\",\"decisionId\":\"dec-ctx\","
+                            + "\"reasonCode\":\"MISSING_PERMISSION\"}")));
+
+    String token = signToken("actor-ctx-014");
+
+    mockMvc
+        .perform(
+            get("/api/v1/directory/users")
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .header("X-Correlation-Id", "it-corr-014"))
+        .andExpect(status().isForbidden());
+
+    securityServer.verify(
+        postRequestedFor(urlEqualTo(DECISIONS_PATH))
+            .withRequestBody(matchingJsonPath("$.context.correlationId", equalTo("it-corr-014")))
+            .withRequestBody(matchingJsonPath("$.context.tokenIssuedAt"))
+            .withRequestBody(matchingJsonPath("$.context.tokenAgeSeconds")));
   }
 
   @Test

@@ -12,8 +12,7 @@ spring:
   application:
     name: aspen-identity-service
 
-  profiles:
-    active: ${SPRING_PROFILES_ACTIVE:local}
+  # Aucun profil implicite (RG-ID-INC-01-001) : SPRING_PROFILES_ACTIVE doit être fourni explicitement.
 
   # ----------------------------------------------------------
   # 2. CONFIGURATION POSTGRESQL
@@ -26,8 +25,8 @@ spring:
 
     hikari:
       pool-name: AspenIdentityHikariPool
-      maximum-pool-size: 10
-      minimum-idle: 2
+      maximum-pool-size: ${HIKARI_MAX_POOL_SIZE:10}
+      minimum-idle: ${HIKARI_MIN_IDLE:2}
       connection-timeout: 30000
       idle-timeout: 600000
       max-lifetime: 1800000
@@ -90,7 +89,7 @@ spring:
 # ============================================================
 
 server:
-  port: ${SERVER_PORT:8081}
+  port: ${SERVER_PORT:8080}
   shutdown: graceful
 
   error:
@@ -174,21 +173,33 @@ aspen:
       audience: ${KEYCLOAK_AUDIENCE:}
       jwks-connect-timeout: ${KEYCLOAK_JWKS_CONNECT_TIMEOUT:PT2S}
       jwks-read-timeout: ${KEYCLOAK_JWKS_READ_TIMEOUT:PT5S}
+      # Identifiants de clés (kid) explicitement bloqués (clés compromises) — CSV vide par défaut.
+      blocked-key-ids: ${KEYCLOAK_BLOCKED_KEY_IDS:}
     cors:
       allowed-origins: ${CORS_ALLOWED_ORIGINS:}
     internal:
       # Clients de service autorisés sur /api/v1/internal/** (tokens client_credentials Keycloak).
       allowed-client-ids: ${IDENTITY_INTERNAL_ALLOWED_CLIENT_IDS:aspen-security-service}
+      # Scopes techniques exigés sur /api/v1/internal/** (granularité interservices).
+      required-scopes: ${IDENTITY_INTERNAL_REQUIRED_SCOPES:}
 
   integrations:
 
     keycloak:
-      base-url: ${KEYCLOAK_BASE_URL:http://localhost:8080}
+      base-url: ${KEYCLOAK_BASE_URL:http://localhost:8081}
       realm: ${KEYCLOAK_REALM:aspen}
 
       admin:
         client-id: ${KEYCLOAK_ADMIN_CLIENT_ID:}
         client-secret: ${KEYCLOAK_ADMIN_CLIENT_SECRET:}
+
+    # Authentification des appels sortants interservices, distincte du client admin Keycloak.
+    service-auth:
+      mode: ${SERVICE_AUTH_MODE:USER_BEARER}
+      client-id: ${SERVICE_AUTH_CLIENT_ID:}
+      client-secret: ${SERVICE_AUTH_CLIENT_SECRET:}
+      audience: ${SERVICE_AUTH_AUDIENCE:}
+      scopes: ${SERVICE_AUTH_SCOPES:}
 
     security-service:
       base-url: ${SECURITY_SERVICE_URL:http://localhost:8082}
@@ -216,15 +227,44 @@ aspen:
       max-attempts: 3
       initial-interval: 1000
       multiplier: 2.0
+      jitter-ratio: 0.2
+    resilience:
+      enabled: ${OUTBOUND_RESILIENCE_ENABLED:true}
+      max-concurrent-calls: ${OUTBOUND_MAX_CONCURRENT_CALLS:16}
+      failure-threshold: ${OUTBOUND_FAILURE_THRESHOLD:3}
+      open-duration: ${OUTBOUND_CIRCUIT_OPEN_DURATION:PT30S}
+    worker:
+      enabled: ${OPERATIONS_WORKER_ENABLED:true}
+      fixed-delay: ${OPERATIONS_WORKER_FIXED_DELAY:PT15S}
+      batch-size: ${OPERATIONS_WORKER_BATCH_SIZE:20}
+      stale-processing-timeout: ${OPERATIONS_STALE_PROCESSING_TIMEOUT:PT5M}
+    # Conservation des opérations Outbox terminales (ASP-ID-INC-09-015 / WP-ID-069).
+    retention:
+      completed-retention: ${OPERATIONS_COMPLETED_RETENTION:P180D}
+      purge-batch-size: ${OPERATIONS_PURGE_BATCH_SIZE:500}
+      purge-cron: ${OPERATIONS_PURGE_CRON:0 30 3 * * *}
 
   account:
     default-status: PENDING_VERIFICATION
     email-verification-required: true
     deletion-grace-period: ${ACCOUNT_DELETION_GRACE_PERIOD:P30D}
+    # Parcours d'activation (ASP-ID-INC-07-011..014) — hypothèses par défaut externalisées.
+    activation-link-validity: ${ACCOUNT_ACTIVATION_LINK_VALIDITY:PT12H}
+    activation-resend-cooldown: ${ACCOUNT_ACTIVATION_RESEND_COOLDOWN:PT5M}
+
+  identity:
+    # Username indépendant de l'email (ASP-ID-INC-07-003..006) — hypothèses par défaut externalisées.
+    username:
+      reserved: ${USERNAME_RESERVED:admin,administrator,root,system,systeme,support,aspen,keycloak,security,api,identity,service,help,helpdesk,moderator,owner,guest,postmaster,webmaster,noreply,no-reply,anonymous,www}
+      min-length: ${USERNAME_MIN_LENGTH:3}
+      max-length: ${USERNAME_MAX_LENGTH:64}
+      pattern: '${USERNAME_PATTERN:^[a-z0-9][a-z0-9._-]{2,63}$}'
+      max-collision-attempts: ${USERNAME_MAX_COLLISION_ATTEMPTS:5}
 
   audit:
     enabled: true
     retention: ${AUDIT_RETENTION:P1095D}
+    purge-cron: ${AUDIT_PURGE_CRON:0 45 3 * * *}
 
   session:
     history-retention: ${SESSION_HISTORY_RETENTION:P90D}
@@ -232,6 +272,23 @@ aspen:
     event-polling-interval: ${SESSION_EVENT_POLLING_INTERVAL:PT1M}
     scheduling-enabled: ${SESSION_SCHEDULING_ENABLED:true}
     expose-ip-to-owner: ${SESSION_EXPOSE_IP_TO_OWNER:true}
+    # Chevauchement de fenêtre et pagination bornée du polling /events (ASP-ID-INC-10-011..013).
+    polling-lookback-days: ${SESSION_POLLING_LOOKBACK_DAYS:1}
+    polling-max-pages: ${SESSION_POLLING_MAX_PAGES:10}
+    # Worker Inbox dédié + backoff des reprises (ASP-ID-INC-10-009/010, V18).
+    inbox-worker-interval: ${SESSION_INBOX_WORKER_INTERVAL:PT30S}
+    inbox-worker-batch: ${SESSION_INBOX_WORKER_BATCH:100}
+    inbox-backoff-base: ${SESSION_INBOX_BACKOFF_BASE:PT1M}
+    inbox-backoff-max: ${SESSION_INBOX_BACKOFF_MAX:PT1H}
+    inbox-max-attempts: ${SESSION_INBOX_MAX_ATTEMPTS:20}
+
+  reconciliation:
+    # Moteur de réconciliation Identity ↔ Keycloak (ASP-ID-INC-11-001/002, LOT-ID-11).
+    incremental-interval: ${RECONCILIATION_INCREMENTAL_INTERVAL:PT15M}
+    full-interval: ${RECONCILIATION_FULL_INTERVAL:P1D}
+    retention: ${RECONCILIATION_RETENTION:P90D}
+    batch-size: ${RECONCILIATION_BATCH_SIZE:200}
+    scheduling-enabled: ${RECONCILIATION_SCHEDULING_ENABLED:true}
 
   preferences:
     default-locale: ${PREFERENCES_DEFAULT_LOCALE:fr}

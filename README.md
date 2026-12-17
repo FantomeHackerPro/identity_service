@@ -2,7 +2,7 @@
 
 Microservice Spring Boot de gestion des identités applicatives ASPEN, de leur cycle de vie, des coordonnées, des sessions Keycloak, des préférences/visibilités, du profil professionnel, du stockage de fichiers, de l'annuaire contextuel, de l'audit métier et de l'orchestration avec **Keycloak**, **Security Service**, **PM Service**, **Notification Service** et **Object Storage**.
 
-> **État d'avancement** : socle MVP + modules `session`, `preferences`, `professional`, `storage` et `directory` **livrés** (`106/106` tests verts, `78` endpoints REST).
+> **État d'avancement** : socle MVP + modules `session`, `preferences`, `professional`, `storage` et `directory` **livrés** (`188/188` tests verts, `80` endpoints REST).
 
 ---
 
@@ -40,10 +40,12 @@ docker compose --env-file .env up -d postgres
 ### 3. Lancer le microservice (profil `local`)
 
 ```powershell
+$env:SPRING_PROFILES_ACTIVE="local"
 .\mvnw.cmd spring-boot:run
 ```
 
-> Les migrations Flyway (`V1` → `V9`, 20 tables + seed des catalogues `skill` et `language`) s'appliquent automatiquement au démarrage sur `identity_db`.
+> Aucun profil Spring n'est activé implicitement (`RG-ID-INC-01-001`) : `SPRING_PROFILES_ACTIVE` doit être défini explicitement (`local`, `test`, `prod`).
+> Les migrations Flyway (`V1` → `V10`, 20 tables + seed des catalogues `skill` et `language`) s'appliquent automatiquement au démarrage sur `identity_db`.
 
 ### 4. Vérifier les endpoints locaux
 
@@ -77,9 +79,9 @@ java -Dspring.profiles.active=prod -jar target/identity-service-0.1.0-SNAPSHOT.j
 
 ---
 
-## Endpoints API principaux (`/api/v1` — 78 endpoints)
+## Endpoints API principaux (`/api/v1` — 80 endpoints)
 
-- **Onboarding & vérif email** : `POST /api/v1/identities`, `POST /api/v1/identities/{id}/email-verification/confirmation`
+- **Onboarding & vérif email** : `POST /api/v1/identities`, `POST /api/v1/identities/{id}/email-verification/confirmation`, `POST /api/v1/identities/{id}/activation/resend` *(renvoi du lien d'activation, validité `12h`)*
 - **Espace utilisateur (`/me`)** : `GET/PATCH /api/v1/identities/me`, `PATCH /api/v1/identities/me/email`, `POST /api/v1/identities/me/email/confirmation`, `GET/POST/DELETE /api/v1/identities/me/contacts`
 - **Administration & cycle de vie** : `GET /api/v1/identities/{id}`, `GET /api/v1/admin/identities`, `POST /api/v1/admin/identities/{id}/{suspension,reactivation,disable}`, `DELETE /api/v1/admin/identities/{id}` *(SAFE DELETE)*
 - **Opérations interservices** : `GET /api/v1/admin/account-operations`, `POST /api/v1/admin/account-operations/{id}/retry`

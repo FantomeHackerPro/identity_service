@@ -1,7 +1,7 @@
 # Documentation Technique Complète — ASPEN Identity Service
 
 > **Package racine** : `fr.ece.identity_service` (`com.aspen:identity-service:0.1.0-SNAPSHOT`)  
-> **Stack principale** : Java 25 · Spring Boot 4.2.0 · PostgreSQL · Flyway (`V1`–`V9`) · Spring Security OAuth2 Resource Server · MapStruct 1.6.3 · Springdoc OpenAPI 3.2.1 · Micrometer / Actuator  
+> **Stack principale** : Java 25 · Spring Boot 4.2.0 · PostgreSQL · Flyway (`V1`–`V10`) · Spring Security OAuth2 Resource Server · MapStruct 1.6.3 · Springdoc OpenAPI 3.2.1 · Micrometer / Actuator  
 > **Statut** : Socle et 5 modules fonctionnels livrés (`106/106` tests automatisés verts via `.\mvnw.cmd spotless:apply verify`, couverture JaCoCo `79,9 %` lignes / `54,0 %` branches sur `173` classes).
 
 ---
@@ -369,7 +369,7 @@ sequenceDiagram
 | `markOperationFailed(operationId, ex)` | Enregistre l'échec Keycloak sur l'`AccountOperation` avec `nextRetryAt` si transitoire. |
 
 ### 5.3 Contrôleurs `account`
-- **`AccountOperationRestController`** (`/api/v1/identities`) : `create` (`POST`, `USER_CREATE`), `confirmEmailVerification` (`POST /{id}/email-verification/confirmation`, `USER_ENABLE`), `initiateMyEmailChange` (`PATCH /me/email`), `confirmMyEmailChange` (`POST /me/email/confirmation`).
+- **`AccountOperationRestController`** (`/api/v1/identities`) : `create` (`POST`, `USER_CREATE`), `confirmEmailVerification` (`POST /{id}/email-verification/confirmation`, `USER_ENABLE`), `resendActivation` (`POST /{id}/activation/resend`, `USER_ENABLE`), `initiateMyEmailChange` (`PATCH /me/email`), `confirmMyEmailChange` (`POST /me/email/confirmation`).
 - **`AccountLifecycleRestController`** (`/api/v1/admin/identities`) : `suspend` (`POST /{id}/suspension`, `USER_SUSPEND`), `reactivate` (`POST /{id}/reactivation`, `USER_ENABLE`), `disable` (`POST /{id}/disable`, `USER_DISABLE`), `softDelete` (`DELETE /{id}`, `USER_DELETE`).
 - **`AdminAccountOperationRestController`** (`/api/v1/admin/account-operations`) : `listOperations` (`GET`, `ACCOUNT_OPERATION_READ`), `retryOperation` (`POST /{id}/retry`, `ACCOUNT_OPERATION_RETRY`).
 
@@ -390,6 +390,7 @@ sequenceDiagram
 | `findByEmail(normalizedEmail)` | `GET .../users?email={email}&exact=true` avec filtrage insensible à la casse. |
 | `findById(keycloakUserId)` | `GET .../users/{id}` retournant `Optional.empty()` sur `KEYCLOAK_NOT_FOUND` (`404`). |
 | `sendVerifyEmail(keycloakUserId)` | `PUT .../users/{id}/send-verify-email`. |
+| `executeActionsEmail(keycloakUserId, actions, lifespanSeconds)` | `PUT .../users/{id}/execute-actions-email?lifespan={lifespan}` — envoie un email déclenchant les actions requises (ex. `["VERIFY_EMAIL","UPDATE_PASSWORD"]`) avec une durée de validité du lien bornée (`lifespan`). |
 | `initiateEmailChange(keycloakUserId, newEmail)` | `PUT .../users/{id}` mettant à jour `username`/`email`, `emailVerified=false`, `requiredActions=["VERIFY_EMAIL"]`, suivi de `sendVerifyEmail`. |
 | `setUserEnabled(keycloakUserId, enabled)` | `PUT .../users/{id}` mettant à jour `{"enabled": ...}`. |
 | `revokeSessions(keycloakUserId)` | `POST .../users/{id}/logout`. |
@@ -443,12 +444,13 @@ sequenceDiagram
 
 ---
 
-## 9. Catalogue des Endpoints REST (`/api/v1` — 78 endpoints)
+## 9. Catalogue des Endpoints REST (`/api/v1` — 80 endpoints)
 
 | Méthode & Chemin | Contrôleur | Autorisation | Rôle |
 |---|---|---|---|
-| `POST /api/v1/identities` | `AccountOperationRestController` | `USER_CREATE` | Création identité (`PENDING_VERIFICATION`) + compte Keycloak (`Idempotency-Key` supportée). |
+| `POST /api/v1/identities` | `AccountOperationRestController` | `USER_CREATE` | Création identité (`PENDING_VERIFICATION`) + compte Keycloak (`Idempotency-Key` supportée) ; si l'email est déjà rattaché à une identité encore `PENDING_VERIFICATION`, renvoie le lien d'activation à l'identité existante sans créer de doublon (`201`). |
 | `POST /api/v1/identities/{id}/email-verification/confirmation` | `AccountOperationRestController` | `USER_ENABLE` | Vérifie `emailVerified == true` dans Keycloak et active (`ACTIVE`). |
+| `POST /api/v1/identities/{id}/activation/resend` | `AccountOperationRestController` | `USER_ENABLE` | Renvoie le lien d'activation (`VERIFY_EMAIL`+`UPDATE_PASSWORD`, validité `12h`) d'une identité encore `PENDING_VERIFICATION`, avec anti-abus (`activationResendCooldown`). |
 | `GET /api/v1/identities/me` | `UserIdentityRestController` | JWT + compte `ACTIVE` | Consulte le profil ASPEN résolu depuis le claim `sub`. |
 | `PATCH /api/v1/identities/me` | `UserIdentityRestController` | JWT + compte `ACTIVE` | Modifie `firstName`, `lastName`, `phoneNumber`. |
 | `PATCH /api/v1/identities/me/email` | `AccountOperationRestController` | JWT + compte `ACTIVE` | Initie le changement d'email dans Keycloak (`pendingEmail` sans écraser `email`). |
@@ -485,7 +487,7 @@ sequenceDiagram
 
 ---
 
-## 10. Schéma PostgreSQL & Migrations Flyway (`V1` → `V9`)
+## 10. Schéma PostgreSQL & Migrations Flyway (`V1` → `V10`)
 
 | Migration | Contenu SQL |
 |---|---|
@@ -498,6 +500,7 @@ sequenceDiagram
 | `V7__create_preferences_tables.sql` | Tables `user_preferences` (`user_identity_id` unique, `notification_settings JSONB`) et `user_field_visibility` (`UNIQUE (user_identity_id, field_key)`, `visibility CHECK`). |
 | `V8__create_professional_tables.sql` | 10 tables du module `professional` (`user_professional_profile`, `skill`, `user_skill`, `user_professional_experience` avec `is_current_role`, `certification`, `user_education`, `language`, `user_language`, `user_availability_history`, `user_professional_link`) + seed des catalogues `skill` et `language`. |
 | `V9__create_storage_tables.sql` | Table `profile_file` (`object_key` unique interne, `version` optimiste, `idempotency_key` unique, contraintes `category`/`size_bytes`/`status`/`visibility`) + ajout de `FILE_UPLOAD_INIT`/`FILE_DELETE`/`OBJECT_STORAGE` sur `account_operation`. |
+| `V10__extend_user_identity_username_and_version.sql` | Évolution `EXPAND_CONTRACT` de `user_identity` : ajout de `username` (indépendant de `email`, unique, format `^[a-z0-9][a-z0-9._-]{2,63}$` normalisé) avec backfill depuis l'email, et ajout du verrou optimiste `version BIGINT NOT NULL DEFAULT 0` (`@Version`). `V1`–`V9` inchangées. |
 
 ---
 

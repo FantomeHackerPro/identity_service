@@ -9,12 +9,17 @@ import jakarta.validation.constraints.Size;
 /**
  * Requête de création d'identité ASPEN (sans champs techniques anti mass-assignment : {@code
  * keycloakUserId}, {@code status}, {@code createdAt} ou rôles sont exclus).
+ *
+ * <p>{@code username} est optionnel : fourni, il constitue la personnalisation initiale ({@code
+ * ASP-ID-INC-07-005}) ; absent, un username disponible est généré ({@code ASP-ID-INC-07-004}).
  */
 public record UserIdentityCreateRequest(
     @NotBlank(message = "Email is required")
         @Email(message = "Email format is invalid")
         @Size(max = 320, message = "Email must not exceed 320 characters")
         String email,
+    @Size(min = 3, max = 64, message = "Username must contain between 3 and 64 characters")
+        String username,
     @NotBlank(message = "First name is required")
         @Size(max = 100, message = "First name must not exceed 100 characters")
         String firstName,
@@ -29,6 +34,9 @@ public record UserIdentityCreateRequest(
   public UserIdentityCreateRequest {
     if (email != null) {
       email = email.strip();
+    }
+    if (username != null) {
+      username = username.strip();
     }
   }
 }

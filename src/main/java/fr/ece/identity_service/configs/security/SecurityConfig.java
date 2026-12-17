@@ -10,7 +10,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.env.Environment;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
@@ -51,7 +50,6 @@ public class SecurityConfig {
   private final RestAuthenticationEntryPoint authenticationEntryPoint;
   private final RestAccessDeniedHandler accessDeniedHandler;
   private final ObjectProvider<ActiveAccountChecker> activeAccountCheckerProvider;
-  private final Environment environment;
 
   @Bean
   public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
@@ -62,6 +60,13 @@ public class SecurityConfig {
         .authorizeHttpRequests(
             auth -> {
               auth.requestMatchers("/actuator/health", "/actuator/health/**").permitAll();
+              auth.requestMatchers(
+                      "/actuator/info",
+                      "/actuator/metrics",
+                      "/actuator/metrics/**",
+                      "/actuator/prometheus")
+                  .authenticated();
+              auth.requestMatchers("/actuator/**").denyAll();
               if (securityProperties.swaggerPublic()) {
                 auth.requestMatchers("/api-docs/**", "/swagger-ui/**", "/swagger-ui.html")
                     .permitAll();
@@ -112,20 +117,18 @@ public class SecurityConfig {
       @Value("${spring.security.oauth2.resourceserver.jwt.jwk-set-uri}") String jwkSetUri,
       @Value("${spring.security.oauth2.resourceserver.jwt.issuer-uri}") String issuerUri) {
     String expectedAudience = securityProperties.jwt().audience();
-    boolean audienceRequired = !environment.matchesProfiles("local", "test");
     if (expectedAudience == null || expectedAudience.isBlank()) {
-      if (audienceRequired) {
-        throw new IllegalStateException(
-            "aspen.security.jwt.audience (KEYCLOAK_AUDIENCE) must be configured outside local/test profiles");
-      }
-      log.warn("KEYCLOAK_AUDIENCE is blank; JWT audience claim validation is disabled");
+      throw new IllegalStateException(
+          "aspen.security.jwt.audience (KEYCLOAK_AUDIENCE) must be configured in every profile");
     }
     NimbusJwtDecoder nimbusDecoder =
         NimbusJwtDecoder.withJwkSetUri(jwkSetUri).restOperations(jwksRestOperations()).build();
     OAuth2TokenValidator<Jwt> validator =
         new DelegatingOAuth2TokenValidator<>(
             JwtValidators.createDefaultWithIssuer(issuerUri),
-            new AudienceJwtValidator(expectedAudience));
+            new AudienceJwtValidator(expectedAudience),
+            new JwtClaimsValidator(),
+            new JwtHeaderValidator(securityProperties.jwt().blockedKeyIds()));
     nimbusDecoder.setJwtValidator(validator);
     JwtDecoder delegate = nimbusDecoder;
     return token -> {

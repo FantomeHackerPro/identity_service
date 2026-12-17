@@ -3,6 +3,7 @@ package fr.ece.identity_service.account.controllers.api;
 import static com.github.tomakehurst.wiremock.client.WireMock.aResponse;
 import static com.github.tomakehurst.wiremock.client.WireMock.equalTo;
 import static com.github.tomakehurst.wiremock.client.WireMock.matchingJsonPath;
+import static com.github.tomakehurst.wiremock.client.WireMock.postRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.putRequestedFor;
 import static com.github.tomakehurst.wiremock.client.WireMock.urlEqualTo;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -85,6 +86,7 @@ class InternalPermissionsControllerIntegrationTest extends AbstractPostgresInteg
     registry.add("aspen.security.jwt.audience", () -> AUDIENCE);
     registry.add("aspen.integrations.keycloak.base-url", () -> keycloakServer.baseUrl());
     registry.add("aspen.security.internal.allowed-client-ids", () -> "aspen-security-service");
+    registry.add("aspen.integrations.security-service.base-url", () -> keycloakServer.baseUrl());
   }
 
   @BeforeEach
@@ -112,6 +114,7 @@ class InternalPermissionsControllerIntegrationTest extends AbstractPostgresInteg
         UserIdentity.builder()
             .keycloakUserId(KC_USER_ID)
             .email("perm@aspen.dev")
+            .username("perm")
             .emailVerified(true)
             .firstName("Perm")
             .lastName("User")
@@ -160,6 +163,8 @@ class InternalPermissionsControllerIntegrationTest extends AbstractPostgresInteg
                 matchingJsonPath("$.attributes.permissions[0]", equalTo("security.role.read")))
             .withRequestBody(
                 matchingJsonPath("$.attributes.permissions[1]", equalTo("USER_READ"))));
+
+    keycloakServer.verify(0, postRequestedFor(urlEqualTo("/api/v1/authorization/decisions")));
   }
 
   @Test

@@ -16,6 +16,7 @@ import fr.ece.identity_service.integration.security.dtos.response.AuthorizationD
 import fr.ece.identity_service.integration.security.services.SecurityServiceClient;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import java.net.http.HttpTimeoutException;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -87,6 +88,34 @@ class AuthorizationServiceProviderTest {
     assertThat(request.resourceId()).isEqualTo("target-9");
     assertThat(request.scopeType()).isEqualTo(ScopeType.PLATFORM);
     assertThat(request.scopeId()).isNull();
+  }
+
+  @Test
+  void shouldTransmitServerDerivedContextOnTheDecisionRequest() {
+    when(securityServiceClient.decide(any()))
+        .thenReturn(response(Decision.ALLOW, ReasonCode.ALLOWED));
+    Map<String, String> context =
+        Map.of("authTime", "2026-01-01T00:00:00Z", "correlationId", "trace-ctx");
+
+    provider.isPermitted("actor-1", "USER_READ", "target-9", context);
+
+    ArgumentCaptor<AuthorizationDecisionRequest> captor =
+        ArgumentCaptor.forClass(AuthorizationDecisionRequest.class);
+    Mockito.verify(securityServiceClient).decide(captor.capture());
+    assertThat(captor.getValue().context()).containsExactlyEntriesOf(context);
+  }
+
+  @Test
+  void shouldSendNullContextWhenNoVerifiableHintIsAvailable() {
+    when(securityServiceClient.decide(any()))
+        .thenReturn(response(Decision.ALLOW, ReasonCode.ALLOWED));
+
+    provider.isPermitted("actor-1", "USER_READ", null, null);
+
+    ArgumentCaptor<AuthorizationDecisionRequest> captor =
+        ArgumentCaptor.forClass(AuthorizationDecisionRequest.class);
+    Mockito.verify(securityServiceClient).decide(captor.capture());
+    assertThat(captor.getValue().context()).isNull();
   }
 
   @Test
@@ -167,6 +196,22 @@ class AuthorizationServiceProviderTest {
             ex ->
                 assertThat(((ApiException) ex).getErrorCode())
                     .isEqualTo(ErrorCode.DEPENDENCY_UNAVAILABLE));
+  }
+
+  @Test
+  void shouldFailClosedOnNestedEvaluationWithinSameThread() {
+    when(securityServiceClient.decide(any()))
+        .thenAnswer(
+            invocation -> {
+              assertThat(provider.isPermitted("actor-2", "USER_READ", null)).isFalse();
+              return response(Decision.ALLOW, ReasonCode.ALLOWED);
+            });
+
+    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isTrue();
+    Mockito.verify(securityServiceClient, Mockito.times(1)).decide(any());
+
+    assertThat(provider.isPermitted("actor-1", "USER_CREATE", null)).isTrue();
+    Mockito.verify(securityServiceClient, Mockito.times(2)).decide(any());
   }
 
   private AuthorizationDecisionResponse response(Decision decision, ReasonCode reasonCode) {

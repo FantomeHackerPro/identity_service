@@ -237,7 +237,7 @@ class AccountOnboardingIntegrationTest extends AbstractPostgresIntegrationTest {
                     .withHeader(
                         "Location", "http://localhost/admin/realms/aspen/users/kc-claire-99")));
     keycloakServer.stubFor(
-        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-claire-99/send-verify-email"))
+        WireMock.put(urlPathEqualTo("/admin/realms/aspen/users/kc-claire-99/execute-actions-email"))
             .willReturn(aResponse().withStatus(204)));
 
     MvcResult secondResult =
@@ -333,7 +333,7 @@ class AccountOnboardingIntegrationTest extends AbstractPostgresIntegrationTest {
                     .withHeader(
                         "Location", "http://localhost/admin/realms/aspen/users/kc-verify-1")));
     keycloakServer.stubFor(
-        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-verify-1/send-verify-email"))
+        WireMock.put(urlPathEqualTo("/admin/realms/aspen/users/kc-verify-1/execute-actions-email"))
             .willReturn(aResponse().withStatus(204)));
 
     MvcResult createdResult =
@@ -407,6 +407,124 @@ class AccountOnboardingIntegrationTest extends AbstractPostgresIntegrationTest {
             get("/api/v1/identities/me").header(HttpHeaders.AUTHORIZATION, "Bearer " + userToken))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.status").value("ACTIVE"));
+  }
+
+  @Test
+  void shouldResendCombinedActivationLinkAndEnforceAntiAbuseCooldown() throws Exception {
+    String token = signToken("admin-resend");
+
+    keycloakServer.stubFor(
+        WireMock.get(urlPathEqualTo("/admin/realms/aspen/users"))
+            .withQueryParam("q", matching("aspenIdentityId:.*"))
+            .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("[]")));
+    keycloakServer.stubFor(
+        WireMock.post(urlEqualTo("/admin/realms/aspen/users"))
+            .willReturn(
+                aResponse()
+                    .withStatus(201)
+                    .withHeader(
+                        "Location", "http://localhost/admin/realms/aspen/users/kc-resend-1")));
+    keycloakServer.stubFor(
+        WireMock.put(urlPathEqualTo("/admin/realms/aspen/users/kc-resend-1/execute-actions-email"))
+            .willReturn(aResponse().withStatus(204)));
+
+    MvcResult created =
+        mockMvc
+            .perform(
+                post("/api/v1/identities")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                        "{\"email\":\"resend@example.com\",\"firstName\":\"Re\",\"lastName\":\"Send\"}"))
+            .andExpect(status().isCreated())
+            .andReturn();
+    UUID identityId =
+        UUID.fromString(
+            objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asText());
+
+    // First resend -> 200 with recorded operation and activation timestamp
+    mockMvc
+        .perform(
+            post("/api/v1/identities/{id}/activation/resend", identityId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(identityId.toString()))
+        .andExpect(jsonPath("$.operationId").isNotEmpty());
+
+    assertThat(userIdentityRepository.findById(identityId).orElseThrow().getActivationLastSentAt())
+        .isNotNull();
+    assertThat(
+            accountOperationRepository.findAll().stream()
+                .filter(op -> op.getOperationType() == OperationType.RESEND_ACTIVATION)
+                .toList())
+        .hasSize(1);
+
+    // Second resend within cooldown -> 429 (anti-abuse protection)
+    mockMvc
+        .perform(
+            post("/api/v1/identities/{id}/activation/resend", identityId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+        .andExpect(status().isTooManyRequests())
+        .andExpect(jsonPath("$.code").value("RATE_LIMIT_EXCEEDED"));
+  }
+
+  @Test
+  void shouldReinviteExistingPendingIdentityWithoutCreatingDuplicate() throws Exception {
+    String token = signToken("admin-reinvite");
+
+    keycloakServer.stubFor(
+        WireMock.get(urlPathEqualTo("/admin/realms/aspen/users"))
+            .withQueryParam("q", matching("aspenIdentityId:.*"))
+            .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("[]")));
+    keycloakServer.stubFor(
+        WireMock.post(urlEqualTo("/admin/realms/aspen/users"))
+            .willReturn(
+                aResponse()
+                    .withStatus(201)
+                    .withHeader(
+                        "Location", "http://localhost/admin/realms/aspen/users/kc-reinvite-1")));
+    keycloakServer.stubFor(
+        WireMock.put(
+                urlPathEqualTo("/admin/realms/aspen/users/kc-reinvite-1/execute-actions-email"))
+            .willReturn(aResponse().withStatus(204)));
+
+    String payload =
+        "{\"email\":\"reinvite@example.com\",\"firstName\":\"Re\",\"lastName\":\"Invite\"}";
+
+    MvcResult first =
+        mockMvc
+            .perform(
+                post("/api/v1/identities")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(payload))
+            .andExpect(status().isCreated())
+            .andReturn();
+    UUID identityId =
+        UUID.fromString(
+            objectMapper.readTree(first.getResponse().getContentAsString()).get("id").asText());
+
+    MvcResult second =
+        mockMvc
+            .perform(
+                post("/api/v1/identities")
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(payload))
+            .andExpect(status().isCreated())
+            .andReturn();
+    UUID secondId =
+        UUID.fromString(
+            objectMapper.readTree(second.getResponse().getContentAsString()).get("id").asText());
+
+    assertThat(secondId).isEqualTo(identityId);
+    assertThat(
+            userIdentityRepository.findAll().stream()
+                .filter(u -> "reinvite@example.com".equals(u.getEmail()))
+                .toList())
+        .hasSize(1);
+    // No duplicate Keycloak user was provisioned on re-invitation
+    keycloakServer.verify(1, postRequestedFor(urlEqualTo("/admin/realms/aspen/users")));
   }
 
   private String signToken(String subject) throws Exception {

@@ -72,7 +72,12 @@ public class AuditDataSanitizer {
           "credential",
           "apikey",
           "api_key",
-          "refresh");
+          "refresh",
+          "cookie",
+          "private_key",
+          "privatekey",
+          "passphrase",
+          "otp");
 
   private static final Pattern BEARER_OR_JWT_PATTERN =
       Pattern.compile(

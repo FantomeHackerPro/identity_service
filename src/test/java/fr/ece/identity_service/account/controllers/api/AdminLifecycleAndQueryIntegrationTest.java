@@ -154,6 +154,7 @@ class AdminLifecycleAndQueryIntegrationTest extends AbstractPostgresIntegrationT
             UserIdentity.builder()
                 .keycloakUserId("kc-alice")
                 .email("alice@aspen.dev")
+                .username("alice")
                 .emailVerified(true)
                 .firstName("Alice")
                 .lastName("Martin")
@@ -166,6 +167,7 @@ class AdminLifecycleAndQueryIntegrationTest extends AbstractPostgresIntegrationT
         UserIdentity.builder()
             .keycloakUserId("kc-bob")
             .email("bob.admin@aspen.dev")
+            .username("bob.admin")
             .emailVerified(false)
             .firstName("Bob")
             .lastName("Admin")
@@ -226,6 +228,7 @@ class AdminLifecycleAndQueryIntegrationTest extends AbstractPostgresIntegrationT
             UserIdentity.builder()
                 .keycloakUserId("kc-lifecycle-1")
                 .email("target@aspen.dev")
+                .username("target")
                 .emailVerified(true)
                 .firstName("Target")
                 .lastName("User")
@@ -346,6 +349,7 @@ class AdminLifecycleAndQueryIntegrationTest extends AbstractPostgresIntegrationT
             UserIdentity.builder()
                 .keycloakUserId("kc-revoke-fail")
                 .email("revokefail@aspen.dev")
+                .username("revokefail")
                 .emailVerified(true)
                 .firstName("Revoke")
                 .lastName("Fail")
@@ -377,8 +381,11 @@ class AdminLifecycleAndQueryIntegrationTest extends AbstractPostgresIntegrationT
     assertThat(ops.getFirst().getOperationType()).isEqualTo(OperationType.DISABLE_KEYCLOAK);
     assertThat(ops.getFirst().getStatus()).isEqualTo(OperationStatus.FAILED);
     assertThat(ops.getFirst().getNextRetryAt()).isNotNull();
+    // Security-First (ASP-ID-INC-12-010, WP-ID-032) : la restriction durable locale est
+    // appliquée AVANT la révocation distante — même en cas d'échec Keycloak, le compte
+    // reste suspendu (bloqué côté Identity) et l'opération FAILED est rejouable.
     assertThat(userIdentityRepository.findById(target.getId()).orElseThrow().getStatus())
-        .isEqualTo(AccountStatus.ACTIVE);
+        .isEqualTo(AccountStatus.SUSPENDED);
   }
 
   private String signToken(String subject) throws Exception {

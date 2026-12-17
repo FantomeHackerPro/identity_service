@@ -342,6 +342,47 @@ class SecurityFoundationTest extends AbstractPostgresIntegrationTest {
     }
   }
 
+  @Test
+  void idTokenPresentedAsAccessTokenAndTokenWithoutSubjectAreRejected() throws Exception {
+    String idToken =
+        signToken(
+            new JWTClaimsSet.Builder()
+                .subject("keycloak-user-1")
+                .issuer(ISSUER)
+                .audience(List.of(AUDIENCE))
+                .claim("typ", "ID")
+                .issueTime(Date.from(Instant.now().minusSeconds(10)))
+                .expirationTime(Date.from(Instant.now().plusSeconds(300))));
+    String noSubject =
+        signToken(
+            new JWTClaimsSet.Builder()
+                .issuer(ISSUER)
+                .audience(List.of(AUDIENCE))
+                .issueTime(Date.from(Instant.now().minusSeconds(10)))
+                .expirationTime(Date.from(Instant.now().plusSeconds(300))));
+
+    for (String badToken : List.of(idToken, noSubject)) {
+      mockMvc
+          .perform(
+              get("/api/v1/test-probe/ping")
+                  .header(HttpHeaders.AUTHORIZATION, "Bearer " + badToken))
+          .andExpect(status().isUnauthorized())
+          .andExpect(jsonPath("$.status").value(401))
+          .andExpect(jsonPath("$.code").value("AUTHENTICATION_REQUIRED"));
+    }
+  }
+
+  private String signToken(JWTClaimsSet.Builder claimsBuilder) throws Exception {
+    JWSHeader header =
+        new JWSHeader.Builder(JWSAlgorithm.RS256)
+            .keyID(rsaKey.getKeyID())
+            .type(JOSEObjectType.JWT)
+            .build();
+    SignedJWT signedJwt = new SignedJWT(header, claimsBuilder.build());
+    signedJwt.sign(new RSASSASigner(rsaKey));
+    return signedJwt.serialize();
+  }
+
   private String signToken(
       RSAKey signingKey, String issuer, List<String> audience, Instant expiresAt) throws Exception {
     return signToken(signingKey, issuer, audience, expiresAt, null);

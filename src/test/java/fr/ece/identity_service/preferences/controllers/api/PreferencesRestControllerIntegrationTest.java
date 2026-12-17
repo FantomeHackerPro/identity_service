@@ -41,6 +41,7 @@ import fr.ece.identity_service.preferences.repository.UserPreferencesRepository;
 import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.util.Date;
 import java.util.List;
@@ -80,6 +81,7 @@ class PreferencesRestControllerIntegrationTest extends AbstractPostgresIntegrati
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
 
   private ListAppender<ILoggingEvent> logAppender;
 
@@ -119,7 +121,7 @@ class PreferencesRestControllerIntegrationTest extends AbstractPostgresIntegrati
     userPreferencesRepository.deleteAll();
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -339,6 +341,7 @@ class PreferencesRestControllerIntegrationTest extends AbstractPostgresIntegrati
         UserIdentity.builder()
             .keycloakUserId(kcSub)
             .email(email)
+            .username(email.substring(0, email.indexOf('@')).toLowerCase())
             .emailVerified(true)
             .firstName("Test")
             .lastName("User")

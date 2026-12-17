@@ -16,6 +16,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
+import java.util.Map;
 import java.util.concurrent.TimeoutException;
 import lombok.extern.slf4j.Slf4j;
 import org.slf4j.MDC;
@@ -41,6 +42,13 @@ public class AuthorizationServiceProvider implements AuthorizationService {
   static final String DECISION_TIMER = "aspen.security.authorization.checks";
   static final String TIMEOUT_COUNTER = "aspen.security.authorization.timeouts";
 
+  /**
+   * Garde anti-récursion ({@code ASP-ID-INC-05-006}) : un appel d'évaluation Security ne doit
+   * jamais en déclencher un second sur le même thread (boucle d'évaluation). Une réentrance est
+   * refusée en fail closed ({@code false}) sans appel réseau.
+   */
+  private static final ThreadLocal<Boolean> EVALUATION_IN_PROGRESS = new ThreadLocal<>();
+
   private final SecurityServiceClient securityServiceClient;
   private final AuthorizationRequestFactory requestFactory;
   private final MeterRegistry meterRegistry;
@@ -61,28 +69,39 @@ public class AuthorizationServiceProvider implements AuthorizationService {
   }
 
   @Override
-  public boolean isPermitted(String actorId, String action, String resourceId) {
+  public boolean isPermitted(
+      String actorId, String action, String resourceId, Map<String, String> context) {
     if (actorId == null || actorId.isBlank() || action == null || action.isBlank()) {
       return false;
     }
 
-    AuthorizationDecisionRequest request = requestFactory.platform(actorId, action, resourceId);
-
-    Timer.Sample sample = Timer.start(meterRegistry);
-    String outcome = "error";
+    if (EVALUATION_IN_PROGRESS.get() != null) {
+      log.warn("Recursive security evaluation rejected for action={} (ASP-ID-INC-05-006)", action);
+      return false;
+    }
+    EVALUATION_IN_PROGRESS.set(Boolean.TRUE);
     try {
-      AuthorizationDecisionResponse response = securityServiceClient.decide(request);
-      boolean allowed = response.isAllowed();
-      outcome = allowed ? "allowed" : "denied";
-      logDecision(request, response, actorId);
-      return allowed;
-    } catch (ApiException ex) {
-      if (isTimeout(ex)) {
-        meterRegistry.counter(TIMEOUT_COUNTER).increment();
+      AuthorizationDecisionRequest request =
+          requestFactory.platform(actorId, action, resourceId, context);
+
+      Timer.Sample sample = Timer.start(meterRegistry);
+      String outcome = "error";
+      try {
+        AuthorizationDecisionResponse response = securityServiceClient.decide(request);
+        boolean allowed = response.isAllowed();
+        outcome = allowed ? "allowed" : "denied";
+        logDecision(request, response, actorId);
+        return allowed;
+      } catch (ApiException ex) {
+        if (isTimeout(ex)) {
+          meterRegistry.counter(TIMEOUT_COUNTER).increment();
+        }
+        throw ex;
+      } finally {
+        sample.stop(meterRegistry.timer(DECISION_TIMER, "permission", action, "outcome", outcome));
       }
-      throw ex;
     } finally {
-      sample.stop(meterRegistry.timer(DECISION_TIMER, "permission", action, "outcome", outcome));
+      EVALUATION_IN_PROGRESS.remove();
     }
   }
 

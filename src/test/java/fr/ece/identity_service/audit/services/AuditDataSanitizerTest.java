@@ -43,6 +43,22 @@ class AuditDataSanitizerTest {
   }
 
   @Test
+  void shouldStripExtendedSecretFragments() {
+    // ASP-ID-INC-19-038 / WP-ID-068 : extension de la liste noire (cookie, private_key,
+    // passphrase, otp).
+    Map<String, Object> raw = new LinkedHashMap<>();
+    raw.put("id", "u-1");
+    raw.put("sessionCookie", "sid=abc");
+    raw.put("private_key", "-----BEGIN...");
+    raw.put("passphrase", "hunter2");
+    raw.put("otpCode", "123456");
+
+    Map<String, Object> sanitized = sanitizer.sanitizeSnapshot(raw);
+
+    assertThat(sanitized).containsOnlyKeys("id");
+  }
+
+  @Test
   void shouldRedactTokensInTextAndTruncateToMaxLength() {
     String raw = "Failed with header Bearer my-secret-token-123 and eyJabc.def.ghi";
     String sanitized = sanitizer.sanitizeText(raw, 500);

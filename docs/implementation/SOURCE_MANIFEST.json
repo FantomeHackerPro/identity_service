@@ -1,0 +1,199 @@
+{
+  "generatedAt": "2026-12-15T18:40:00+01:00",
+  "repository": "aspen-identity-service",
+  "branch": "samo-simo-dev",
+  "headCommit": "7e5bda8",
+  "fileCount": 38,
+  "files": [
+    {
+      "path": ".env.example",
+      "sizeBytes": 1923,
+      "sha256": "cb789dca10ce2de3909e6537a040047f7fd0273dfaba8f469c4b94ea6990d6dc"
+    },
+    {
+      "path": "AGENTS.md",
+      "sizeBytes": 5557,
+      "sha256": "d9c30fdd523c129c8f6a19901dd1836eeaf9c90ad342ca2b949d34ae531f963e"
+    },
+    {
+      "path": "docker-compose.yml",
+      "sizeBytes": 675,
+      "sha256": "d5656515def810835bc51d35b31a3aa7bb8c1d8d4e46930a918721becd88baca"
+    },
+    {
+      "path": "docs/ASPEN_Identity_PRD.pdf",
+      "sizeBytes": 905046,
+      "sha256": "1688628e0e548e02b6e340d80e66cd5d8ae60ce79687307e591027b737559893"
+    },
+    {
+      "path": "docs/Best practices developpment.md",
+      "sizeBytes": 13675,
+      "sha256": "bc31b1559c540f1ebc541162f7a39174719d6b5ea5ea3a706e00a35f3c104e15"
+    },
+    {
+      "path": "docs/CAHIER_DES_CHARGES.md",
+      "sizeBytes": 17983,
+      "sha256": "b0437e64c16c8e16612f8428460bab265f48f0e4d6c39b4c095eaaf0ab5d4c53"
+    },
+    {
+      "path": "docs/contrats/jwt-validation-contract.md",
+      "sizeBytes": 7331,
+      "sha256": "660b47430f22fe0d4dcb5f637da462323ea26f02946f8b4d53a6ad1a2a5728df"
+    },
+    {
+      "path": "docs/contrats/security-service-openapi.json",
+      "sizeBytes": 81239,
+      "sha256": "2400d573b5cb05f40e988793fbe95d2af71ff06ec9078e6de74d3a43cb36ff54"
+    },
+    {
+      "path": "docs/contrats/security-service.md",
+      "sizeBytes": 8408,
+      "sha256": "095edd95ab33e1412268921f664fbd957c5be718d1b836fc4995d09cc5610177"
+    },
+    {
+      "path": "docs/DECISIONS.md",
+      "sizeBytes": 47721,
+      "sha256": "0c6c879bf8bf4e73f0e5ea00ebec85637c1a654b49ef8ebb518790a4d7089ee3"
+    },
+    {
+      "path": "docs/DOCUMENTATION_architecture_spring_boot.md",
+      "sizeBytes": 9332,
+      "sha256": "3a9cf38893fe87a0828f5ff24f3d62c4bdb53659b3fef1bebf6c1a2a004e6a9b"
+    },
+    {
+      "path": "docs/DOCUMENTATION_MICROSERVICE.md",
+      "sizeBytes": 59525,
+      "sha256": "8ef5440c09c60b48b40747c83a7bb8e01dcdf1ad3b232cec186366fa837e6ad8"
+    },
+    {
+      "path": "docs/DOCUMENTATION_securite_spring_boot.md",
+      "sizeBytes": 21668,
+      "sha256": "4b745e9ee4f4e5f100ae4b0e74742598232841fac41f729dc688a445b492d906"
+    },
+    {
+      "path": "docs/GUIDE_TEST_SWAGGER.md",
+      "sizeBytes": 31011,
+      "sha256": "b453a0ecc75f7c9c13a8bd0cc6aedea7dc0de7df9e4f747ca573dee3cf655126"
+    },
+    {
+      "path": "docs/INDEX_INTEGRATION_SECURITY.md",
+      "sizeBytes": 31630,
+      "sha256": "c24fffd5695a01e89652d6cf984df6e5b18e89b0730e0cbb3b9fd9c2171f6728"
+    },
+    {
+      "path": "docs/INDEX.md",
+      "sizeBytes": 41157,
+      "sha256": "6363e9d06541cdd850e9c2844d79e482581b586c4fef50f6d57ea3ba30868682"
+    },
+    {
+      "path": "docs/New module.md",
+      "sizeBytes": 11715,
+      "sha256": "1248752a967d34d2750d5209ceab9924b69bbc85081939df51aaf3e930434f66"
+    },
+    {
+      "path": "docs/PRD_ASPEN_Identity_Service_MVP_v1.md",
+      "sizeBytes": 22292,
+      "sha256": "ec674d5ac4bb89ac050ceacf1494e4f6c7adcce88a8205e3e2489e27fe2e1962"
+    },
+    {
+      "path": "docs/Referentiel.xlsx",
+      "sizeBytes": 111270,
+      "sha256": "8e16f229cd4eab3db0e897e35f8731e44b19a7f2b6b349c8c9e08d258631181b"
+    },
+    {
+      "path": "docs/RUNBOOK_LOCAL.md",
+      "sizeBytes": 3465,
+      "sha256": "aa9272e8198c5d89a74c5ea8a976771a8b93573ca20b92dd41d923a2cf19d9ef"
+    },
+    {
+      "path": "docs/workflow_1.markdown",
+      "sizeBytes": 8689,
+      "sha256": "17bd3e831408425955cfaa58ce2c9406a14f2a91298ebf3df9f12daa60863e7e"
+    },
+    {
+      "path": "docs/workflow_audi_integration.markdown",
+      "sizeBytes": 3963,
+      "sha256": "4e0d5d9e8664a2fee3ee1818af3425375672f826a5f71897bb91b13a6e7002dd"
+    },
+    {
+      "path": "docs/workflow_keycloak.markdown",
+      "sizeBytes": 4786,
+      "sha256": "bd0ce7d2724c46343fab08a8199123b6dda6d9af92c72ae213d462145264a56f"
+    },
+    {
+      "path": "pom.xml",
+      "sizeBytes": 5694,
+      "sha256": "d8447741cbaf6f2d888fc6109ac32f2e0e868ba90a5778f5cd584a56c5556aa4"
+    },
+    {
+      "path": "README.md",
+      "sizeBytes": 7829,
+      "sha256": "ff5972d678721d9cc4c260753dd57d9ebe91b88e073221aa534a281651180a0c"
+    },
+    {
+      "path": "src/main/resources/application-local.yaml",
+      "sizeBytes": 242,
+      "sha256": "cc462c0bfb930e851191184f1b2cd90894c3efde808b5ed2d204ce402cf771df"
+    },
+    {
+      "path": "src/main/resources/application-prod.yaml",
+      "sizeBytes": 422,
+      "sha256": "d5450af45e5fd4f96adfc2b4da52855895631bd4583c617e1902c68594cca54f"
+    },
+    {
+      "path": "src/main/resources/application-test.yaml",
+      "sizeBytes": 1649,
+      "sha256": "8a906cc0bf42c00481e5bdec8b671e82d525e3ed5813e2b180ed7b4941a0d50e"
+    },
+    {
+      "path": "src/main/resources/application.yaml",
+      "sizeBytes": 7368,
+      "sha256": "e8c77dd9cd6fc36293baa3bcffcb19654d5f4666382fbba53c05539eabb06696"
+    },
+    {
+      "path": "src/main/resources/db/migration/V1__init_baseline.sql",
+      "sizeBytes": 197,
+      "sha256": "d236b61a73113ab547be709af6ac8251a23e8c00e8b55b47529d0c8e0b4fc94a"
+    },
+    {
+      "path": "src/main/resources/db/migration/V2__create_user_identity.sql",
+      "sizeBytes": 1175,
+      "sha256": "1e8852aa04f4d4d5d33867fea91965be24bdd8ffa914a3a508ec2fd8202f96f2"
+    },
+    {
+      "path": "src/main/resources/db/migration/V3__create_account_lifecycle_and_operation.sql",
+      "sizeBytes": 2280,
+      "sha256": "a44957e6e77625ebaba5efbf569dbf6522ddfcff53b46da60a72a3cffcf585f6"
+    },
+    {
+      "path": "src/main/resources/db/migration/V4__create_user_contact_and_email_change_op.sql",
+      "sizeBytes": 1334,
+      "sha256": "3a14fcc94a1ea27e4d7666886436576f1e2431a1e4768878a7c03da50164d701"
+    },
+    {
+      "path": "src/main/resources/db/migration/V5__create_audit_entry_and_operation_retry_support.sql",
+      "sizeBytes": 1142,
+      "sha256": "8055e7d662eb10b01ca18dceae6102e8fb9a19aa0656ffc931f6798990f6b407"
+    },
+    {
+      "path": "src/main/resources/db/migration/V6__create_session_tables.sql",
+      "sizeBytes": 1786,
+      "sha256": "082990d885ead81c89ad83ef35ff9c52ba276e70c42d0ada52ec4ba9cd4f5c53"
+    },
+    {
+      "path": "src/main/resources/db/migration/V7__create_preferences_tables.sql",
+      "sizeBytes": 955,
+      "sha256": "f52f0e238d74e799d134515d04f1c47c2612fcdd15066367f5f2e6677bc54bf0"
+    },
+    {
+      "path": "src/main/resources/db/migration/V8__create_professional_tables.sql",
+      "sizeBytes": 10350,
+      "sha256": "0b696d20601dcf55d8dd0bf1a5d497324aaae50633d9f2e03ae51de19004ecd9"
+    },
+    {
+      "path": "src/main/resources/db/migration/V9__create_storage_tables.sql",
+      "sizeBytes": 2143,
+      "sha256": "1e81edf7551b2ac1f06aa5e4c542e1c12e8d2666e9d97c82846d1a2389a64b73"
+    }
+  ]
+}

@@ -4,7 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import fr.ece.identity_service.integration.security.services.AuthorizationService;
+import fr.ece.identity_service.integration.security.services.DecisionContextFactory;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.Mockito;
@@ -15,23 +18,46 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 class SecurityDecisionServiceProviderTest {
 
   private AuthorizationService authorizationService;
+  private DecisionContextFactory decisionContextFactory;
   private SecurityDecisionServiceProvider provider;
 
   @BeforeEach
   void setUp() {
     authorizationService = Mockito.mock(AuthorizationService.class);
+    decisionContextFactory = Mockito.mock(DecisionContextFactory.class);
     provider =
-        new SecurityDecisionServiceProvider(authorizationService, new SubClaimActorIdResolver());
+        new SecurityDecisionServiceProvider(
+            authorizationService, new SubClaimActorIdResolver(), decisionContextFactory);
   }
 
   @Test
   void shouldDelegateToAuthorizationServiceWithActorIdResolvedFromValidatedJwtSubject() {
-    when(authorizationService.isPermitted("keycloak-sub-42", "USER_READ", "target-9"))
+    Map<String, String> context = Map.of("correlationId", "trace-1");
+    when(decisionContextFactory.buildContext(Mockito.any())).thenReturn(context);
+    when(authorizationService.isPermitted("keycloak-sub-42", "USER_READ", "target-9", context))
         .thenReturn(true);
     Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject("keycloak-sub-42").build();
     JwtAuthenticationToken authentication = new JwtAuthenticationToken(jwt, List.of());
 
     assertThat(provider.hasPermission(authentication, "USER_READ", "target-9")).isTrue();
+  }
+
+  @Test
+  void shouldPropagateServerDerivedContextToAuthorizationService() {
+    Map<String, String> context =
+        Map.of(
+            "authTime", Instant.parse("2026-01-01T00:00:00Z").toString(),
+            "tokenAgeSeconds", "42",
+            "correlationId", "trace-abc");
+    when(decisionContextFactory.buildContext(Mockito.any())).thenReturn(context);
+    when(authorizationService.isPermitted("keycloak-sub-7", "USER_CREATE", null, context))
+        .thenReturn(true);
+    Jwt jwt = Jwt.withTokenValue("token").header("alg", "RS256").subject("keycloak-sub-7").build();
+    JwtAuthenticationToken authentication = new JwtAuthenticationToken(jwt, List.of());
+
+    assertThat(provider.hasPermission(authentication, "USER_CREATE", null)).isTrue();
+    Mockito.verify(authorizationService)
+        .isPermitted("keycloak-sub-7", "USER_CREATE", null, context);
   }
 
   @Test
@@ -47,6 +73,7 @@ class SecurityDecisionServiceProviderTest {
     assertThat(provider.hasPermission(authentication, "USER_READ", null)).isFalse();
     assertThat(provider.hasPermission(null, "USER_READ", null)).isFalse();
     Mockito.verifyNoInteractions(authorizationService);
+    Mockito.verifyNoInteractions(decisionContextFactory);
   }
 
   @Test
@@ -55,6 +82,7 @@ class SecurityDecisionServiceProviderTest {
 
     assertThat(provider.hasPermission(notAuthenticated, "USER_READ", null)).isFalse();
     Mockito.verifyNoInteractions(authorizationService);
+    Mockito.verifyNoInteractions(decisionContextFactory);
   }
 
   @Test

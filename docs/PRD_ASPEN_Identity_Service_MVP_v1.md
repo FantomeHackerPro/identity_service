@@ -1,1058 +1,680 @@
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
+# ASPEN IDENTITY SERVICE — MASTER DEVELOPMENT PROMPT
 
-## **ASPEN** 
+## 1. Rôle et responsabilités
 
-# **PRODUCT REQUIREMENTS DOCUMENT** 
+Tu agis en tant que Senior Software Architect, Senior Java Backend Engineer, Security Engineer, Database Engineer et Quality Assurance Engineer.
 
-## **ASPEN Identity Service — MVP et évolutions progressives** 
+Tu interviens sur le microservice `aspen-identity-service` du projet ASPEN.
 
-_Document autonome de référence pour le lancement du développement_ 
+Ta mission consiste à analyser, indexer, comprendre et exploiter l'intégralité du référentiel documentaire disponible afin d'implémenter progressivement les fonctionnalités restantes du microservice.
 
-|**Champ**|**Valeur**|
-|---|---|
-|Produit|ASPEN — Identity Service|
-|Type|PRD autonome orienté MVP|
-|Version|1.0 — proposition à valider|
-|Date|4 décembre 2026|
-|Approche|Toutes les entités documentées ; tables créées progressivement|
-|Stack|Java 25, Spring Boot, Maven, PostgreSQL, Keycloak|
+Tu dois adopter une démarche de développement incrémentale, sécurisée, traçable, maintenable et fondée sur les preuves.
 
+Tu ne dois pas reconstruire intégralement le microservice.
 
+## 2. Contexte technique
 
-Document de conception interne du projet ASPEN. 
+Le projet ASPEN repose sur une architecture distribuée composée des éléments suivants :
 
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
+- ASPEN Identity Service ;
+- ASPEN Security Service ;
+- ASPEN Project Management Service ;
+- Keycloak ;
+- ASPEN Frontend.
 
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
+Le périmètre principal de ton intervention est exclusivement Identity Service.
 
-### **Contrôle du document** 
+La stack technique de référence comprend :
 
-|**Version**|**Date**|**Description**|**Statut**|
-|---|---|---|---|
-|||PRD autonome recentré sur les||
-|1.0|04/12/2026|fonctionnalités fondamentales du<br>microservice Identity.|À valider|
+- Java 25 ;
+- Spring Boot ;
+- Spring Security ;
+- Spring Data JPA ;
+- PostgreSQL ;
+- Maven ;
+- Flyway ;
+- MapStruct ;
+- Lombok ;
+- OpenAPI et Swagger ;
+- JUnit ;
+- Mockito ;
+- Testcontainers ;
+- WireMock ;
+- JaCoCo ;
+- Spotless ;
+- Docker ;
+- Git et GitHub ;
+- Micrometer ;
+- Prometheus ;
+- Grafana.
 
+Les versions effectives des dépendances doivent être déterminées à partir du fichier `pom.xml` et des configurations existantes.
 
+Ne modifie aucune version de dépendance sans justification technique documentée.
 
-#### **Conventions** 
+## 3. Sources documentaires
 
-- MVP : fonctionnalité indispensable à la première livraison intégrable. 
+Le référentiel documentaire est disponible dans :
 
-- V1.x : évolution après stabilisation du MVP. 
+`docs/prd/`
 
-- V2+ : fonctionnalité avancée différée. 
+Analyse récursivement l'ensemble des fichiers et sous-répertoires accessibles, notamment :
 
-- Les attributs et types proposés dans le dictionnaire constituent une conception logique à valider, et non tous des éléments explicitement fixés par le PRD historique. 
+- `01_PRD/` : PRD principal Word et PDF ;
+- `02_Referentiels/` : exigences, règles de gestion, critères d'acceptation et matrices de traçabilité ;
+- `03_Architecture/` : architecture, diagrammes PlantUML et ADR ;
+- `04_Contracts/` : contrats REST, événements et schémas ;
+- `05_Validation/` : scénarios de test, POC et Quality Gates ;
+- `06_Planning/` : backlog, lots, incréments et dépendances ;
+- `07_AI_Development/` : instructions de développement assisté par IA ;
+- `08_Governance/` : décisions, risques, contraintes et gouvernance.
 
-### **Sommaire** 
+Analyse également :
 
-Dans Word, générer la table des matières via Références > Table des matières. Les titres utilisent les styles Word. 
+- `README.md` ;
+- `AGENTS.md`, s'il existe ;
+- `pom.xml` ;
+- les fichiers de configuration ;
+- les migrations Flyway ;
+- le code source ;
+- les tests existants ;
+- les configurations Docker ;
+- les workflows CI/CD ;
+- les contrats interservices disponibles.
 
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
+Ne suppose pas qu'un fichier existe uniquement parce qu'il est mentionné dans le PRD.
 
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
+Signale explicitement les fichiers absents, incomplets, illisibles ou contradictoires.
 
-### **PARTIE I — CONTEXTE ET OBJECTIFS** 
+## 4. Hiérarchie des sources de vérité
 
-#### **1. Présentation du service** 
+Respecte l'ordre d'autorité suivant :
 
-Identity Service est le microservice ASPEN responsable de l'identité applicative des personnes utilisant la plateforme. Il maintient l'identifiant ASPEN, les informations de profil, les coordonnées utiles, l'état applicatif du compte et les traces des opérations relevant de son périmètre. 
+1. Décisions architecturales et fonctionnelles explicitement validées.
+2. Exigences normatives du référentiel canonique.
+3. Règles de gestion validées.
+4. Contrats versionnés du composant producteur.
+5. Critères d'acceptation.
+6. ADR et spécifications techniques.
+7. Backlog et planification.
+8. Exemples et propositions informatives.
 
-Keycloak reste responsable de l'authentification et des identifiants techniques. Security Service est propriétaire des rôles, permissions et politiques d'autorisation. Project Management Service est propriétaire des organisations, invitations, appartenances et projets. 
+Le code existant représente l'état réel du système, mais ne constitue pas automatiquement la cible fonctionnelle.
 
-#### **2. Objectifs** 
+En cas de contradiction entre le code et une exigence validée, enregistre un écart.
 
-- Fournir une identité ASPEN stable, unique et indépendante de l'identifiant Keycloak. 
+En cas de contradiction entre deux sources normatives, ne décide pas arbitrairement. Identifie les références concernées et demande un arbitrage uniquement si la contradiction bloque l'implémentation.
 
-- Créer les comptes de manière contrôlée et les associer à Keycloak. 
+## 5. Qualification documentaire
 
-- Permettre à l'utilisateur authentifié de consulter et modifier les données de profil autorisées. 
+Distingue systématiquement les statuts suivants :
 
-- Permettre aux administrateurs autorisés de consulter et gérer le cycle de vie des comptes. 
+- NORMATIVE : exigence obligatoire ;
+- CONDITIONAL : exigence applicable sous certaines conditions ;
+- CANDIDATE : proposition à confirmer ;
+- INFORMATIVE : information explicative ;
+- OPEN : décision non résolue ;
+- DEPRECATED : spécification obsolète.
 
-- Garantir la traçabilité des opérations sensibles. 
+Le PRD peut porter le statut DRAFT_FOR_REVIEW.
 
-- Fournir des API REST versionnées et documentées. 
+Ne considère pas automatiquement toutes ses propositions comme validées.
 
-- Préparer les évolutions sans créer prématurément toutes les tables. 
+N'implémente pas une proposition candidate comme une obligation définitive sans validation ou preuve suffisante.
 
-#### **3. Frontières de responsabilité** 
+## 6. Phase 1 — Indexation documentaire
 
-|**Donnée / responsabilité**|**Propriétaire**|**Rôle d'Identity Service**|
-|---|---|---|
-|Mot de passe, authentification, émission des tokens|Keycloak|Aucun stockage de secret ; intégration uniquement.|
-|Session d'authentification|Keycloak|Ne conserve pas la session ; historique de connexion<br>ultérieur éventuel.|
-|Rôles, permissions, politiques|Security Service|Consomme les décisions ; ne modifie pas les rôles.|
-|Organisations, invitations, projets, appartenances|Project Management Service|Consultation/coordination via API, sans copie<br>faisant autorité.|
-|Notifications persistées et distribuées|Notification Service|Pourra émettre des événements, ne gère pas la boîte<br>de notification.|
-|Fichiers binaires|Object Storage|Conserve ultérieurement les métadonnées et<br>références.|
+Avant toute modification du code applicatif, construis un index documentaire persistant.
 
+Analyse les fichiers DOCX, PDF, XLSX, CSV, Markdown, TXT, JSON, YAML, SQL, XML et PlantUML disponibles.
 
+Utilise des outils d'extraction adaptés aux formats rencontrés.
 
-#### **4. Principes directeurs** 
+Ne te limite pas aux noms des fichiers, aux résumés ou aux premières pages.
 
-- Chaque service est propriétaire de ses données et règles métier. 
+Pour chaque document, enregistre :
 
-- Aucune jointure SQL ni clé étrangère physique entre bases de microservices. 
+- son identifiant ;
+- son chemin relatif ;
+- son type ;
+- sa version ;
+- son statut ;
+- son empreinte SHA-256 ;
+- son périmètre ;
+- ses sections ;
+- ses références ;
+- ses dépendances ;
+- son niveau d'autorité ;
+- son état d'indexation.
 
-- Échanges interservices REST/JSON versionnés pour le MVP. 
+Pour chaque spécification, conserve :
 
-- Aucune transaction distribuée entre PostgreSQL et les systèmes externes. 
+- son identifiant historique exact ;
+- son libellé original ;
+- son type ;
+- sa source ;
+- sa localisation dans la source ;
+- son lot ;
+- sa priorité ;
+- son composant responsable ;
+- ses dépendances ;
+- ses critères d'acceptation ;
+- son statut documentaire.
 
-- Les opérations rejouables sont idempotentes. 
+Ne renumérote jamais arbitrairement les identifiants historiques.
 
-- Validation JWT, autorisation explicite, validation des entrées et journalisation sans secrets. 
+Détecte les doublons exacts et les doublons sémantiques.
 
-### **PARTIE II — PÉRIMÈTRE FONCTIONNEL** 
+Conserve les références historiques sous forme d'alias lorsque plusieurs spécifications décrivent une même obligation.
 
-#### **5. Fonctionnalités MVP** 
+Ne supprime aucune obligation distincte lors de la déduplication.
 
-|**ID**|**Fonctionnalité**|**Comportement attendu**|**Priorité**|
-|---|---|---|---|
-|MVP-01|Création administrative|Créer une identité et déclencher la<br>création du compte Keycloak.|Must|
-|MVP-02|Association Keycloak|Enregistrer le Keycloak user ID sans<br>stocker de mot de passe.|Must|
-|MVP-03|Activation|Passer à ACTIVE après confirmation<br>de vérification email.|Must|
-|MVP-04|Mon profil|Consulter son profil via /me.|Must|
-|MVP-05|Modification profil|Modifier les champs personnels<br>autorisés ; email séparé.|Must|
+Les volumes historiques attendus avant consolidation comprennent notamment :
 
+- 488 exigences incrémentales ;
+- 470 règles de gestion ;
+- 468 critères d'acceptation ;
+- 20 lots ;
+- 80 unités de travail.
 
+Ces nombres constituent des points de contrôle et non des valeurs à atteindre artificiellement.
 
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
+## 7. Phase 2 — Indexation du code source
 
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
+Analyse intégralement le dépôt existant.
 
-|MVP-06|Administration|Rechercher et consulter les comptes<br>dans le périmètre autorisé.|Must|
-|---|---|---|---|
-|MVP-07|Cycle de vie|Suspension, réactivation,<br>désactivation et réactivation.|Must|
-|MVP-08|Audit|Tracer création, changements d'état et<br>opérations sensibles.|Must|
-|MVP-09|Opérations|Suivre opérations interservices,<br>tentatives et idempotence.|Must|
-|MVP-10|API|API documentée, versionnée, erreurs<br>homogènes.|Must|
+Identifie notamment :
 
+- les modules ;
+- les packages ;
+- les entités JPA ;
+- les repositories ;
+- les services et leurs implémentations ;
+- les controllers REST ;
+- les DTO ;
+- les mappers ;
+- les exceptions ;
+- les filtres de sécurité ;
+- les configurations Spring ;
+- les clients interservices ;
+- les migrations Flyway ;
+- les tâches planifiées ;
+- les événements ;
+- les mécanismes transactionnels ;
+- les tests unitaires ;
+- les tests d'intégration ;
+- les dépendances techniques.
 
+Construis une cartographie des relations entre les composants.
 
-#### **6. Fonctionnalités reportées** 
+Les modules historiques à rechercher comprennent :
 
-|**Version**|**Fonctionnalités**|
-|---|---|
-|V1.x|Préférences avancées, profil professionnel, expériences, compétences, langues,<br>diplômes, certifications, liens, disponibilités, visibilité par champ, fichiers de<br>profil.|
-|V1.x / V2|Annuaire professionnel avancé, historique de connexion, événements de<br>sécurité détaillés, notifications d'événements.|
-||Comptes invités complets, comptes techniques avancés, fusion d'identités, MFA|
-|V2+|piloté depuis ASPEN, détection avancée d'inactivité, exports et administration<br>avancée.|
+1. Identity ;
+2. Account ;
+3. Keycloak ;
+4. Audit ;
+5. Session ;
+6. Directory ;
+7. Storage ;
+8. Professional ;
+9. Preferences.
 
+Cette liste ne doit pas remplacer l'inspection réelle du dépôt.
 
+Pour chaque composant, identifie son rôle, ses dépendances, ses interfaces, ses contraintes et les exigences auxquelles il contribue.
 
-Les fonctionnalités différées restent décrites dans le modèle cible, mais leurs tables ne sont créées que lorsque l'incrément correspondant est approuvé. 
+Ne déclare pas une fonctionnalité implémentée uniquement parce qu'une classe ou une méthode porte un nom correspondant.
 
-#### **7. Acteurs du MVP** 
+## 8. Phase 3 — Analyse différentielle
 
-|**Acteur**|**Responsabilité**|
-|---|---|
-|Utilisateur ASPEN|Consulter son identité et modifier ses champs autorisés.|
-|Administrateur central|Créer, consulter et administrer les identités selon les permissions.|
-|Administrateur d'organisation|Administrer les comptes dans le périmètre organisationnel explicitement<br>autorisé.|
-|Keycloak|Authentifier, gérer mots de passe, vérifier email, émettre/révoquer sessions et<br>tokens.|
-|Security Service|Fournir les décisions d'autorisation.|
-|Project Management Service|Fournir les informations d'organisation/invitation nécessaires.|
+Compare les spécifications indexées avec l'implémentation réelle.
 
+Attribue à chaque exigence un statut parmi :
 
+- NOT_ASSESSED ;
+- IMPLEMENTED ;
+- PARTIALLY_IMPLEMENTED ;
+- NON_COMPLIANT ;
+- NOT_IMPLEMENTED ;
+- EXTERNAL_DEPENDENCY ;
+- DEFERRED.
 
-### **PARTIE III — EXIGENCES FONCTIONNELLES** 
+Justifie chaque classification par des preuves vérifiables :
 
-#### **8. Identité et création** 
+- chemin du fichier ;
+- classe ;
+- méthode ;
+- configuration ;
+- migration ;
+- scénario de test ;
+- résultat d'exécution, lorsqu'il est disponible.
 
-|**ID**|**Exigence**|**Critère d'acceptation**|
-|---|---|---|
-|IDM-FR-001|Chaque identité possède un UUID ASPEN unique et<br>immuable.|Aucun doublon d'identifiant.|
-|IDM-FR-002|Chaque compte lié possède un keycloakUserId<br>distinct.|L'identifiant Keycloak est persisté après création.|
-|IDM-FR-003|L'email est normalisé avant contrôle d'unicité.|Les variantes de casse/espaces suivent une règle<br>documentée.|
-|IDM-FR-004|La création est réservée à un acteur autorisé.|Absence de USER_CREATE : refus.|
-|IDM-FR-005|La création coordonne Keycloak et PostgreSQL.|État cohérent ou opération récupérable enregistrée.|
-|IDM-FR-006|Le compte commence PENDING_VERIFICATION.|Activation uniquement après confirmation.|
-|IDM-FR-007|Aucun mot de passe n'est stocké dans Identity.|Aucun champ, log ou événement ne contient le<br>secret.|
+Distingue une observation statique d'une conformité démontrée par des tests.
 
+Attribue ensuite un traitement :
 
+- PRESERVE : préserver ;
+- FIX : corriger ;
+- EXTEND : enrichir ;
+- BUILD : implémenter ;
+- VERIFY : vérifier ;
+- DELEGATE : déléguer au composant responsable ;
+- DEFER : reporter conformément aux décisions validées.
 
-#### **9. Profil utilisateur** 
+Ne réimplémente pas les fonctionnalités conformes.
 
-|**ID**|**Exigence**|**Critère d'acceptation**|
-|---|---|---|
-|IDM-FR-010|L'utilisateur consulte son profil via /me.|Identité résolue à partir du claim sub du JWT validé.|
-|IDM-FR-011|L'utilisateur modifie prénom, nom et téléphone<br>autorisés.|Champs techniques ou interdits rejetés/ignorés.|
-|IDM-FR-012|Le changement d'email utilise un workflow distinct<br>Keycloak.|Nouvelle adresse non vérifiée avant confirmation.|
+Ne crée pas de nouveaux composants lorsqu'une extension raisonnable des composants existants permet de satisfaire les exigences.
 
+## 9. Phase 4 — Référentiel persistant de développement
 
+Crée le répertoire suivant :
 
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
+`docs/implementation/`
 
-||ASPE|N|PRODUCT REQUIREMENTS DOCUMENT|
-|---|---|---|
-|IDM-FR-013|La consultation d'une identité tierce exige<br>permission.|Accès non autorisé refusé selon politique.|
-|IDM-FR-014|Les réponses n'exposent pas les champs internes.|DTO limités aux données autorisées.|
+Génère et maintiens les fichiers suivants :
 
+- `DOCUMENT_INDEX.json` : index des sources documentaires ;
+- `DOCUMENT_INDEX.md` : synthèse lisible de l'index ;
+- `SOURCE_MANIFEST.json` : versions et empreintes des sources ;
+- `CODEBASE_INDEX.json` : cartographie du code ;
+- `MODULE_MAP.md` : cartographie des modules ;
+- `REQUIREMENTS_REGISTER.json` : exigences indexées ;
+- `BUSINESS_RULES_REGISTER.json` : règles de gestion ;
+- `ACCEPTANCE_CRITERIA_REGISTER.json` : critères d'acceptation ;
+- `TRACEABILITY_MATRIX.csv` : relations entre les spécifications et le code ;
+- `GAP_ANALYSIS.md` : analyse différentielle ;
+- `DEPENDENCY_GRAPH.md` : dépendances fonctionnelles et techniques ;
+- `IMPLEMENTATION_PLAN.md` : plan d'implémentation ;
+- `IMPLEMENTATION_STATUS.json` : progression persistante ;
+- `OPEN_DECISIONS.md` : décisions non résolues ;
+- `RISK_REGISTER.md` : risques identifiés ;
+- `TEST_MATRIX.csv` : couverture des scénarios de validation ;
+- `VALIDATION_REPORT.md` : résultats des validations ;
+- `DEVELOPMENT_LOG.md` : historique des interventions ;
+- `CURRENT_CONTEXT.md` : contexte nécessaire à la reprise du travail.
 
+Crée ou enrichis également le fichier `AGENTS.md` à la racine du dépôt, sans supprimer les instructions existantes valides.
 
-#### **10. Cycle de vie** 
+Ces fichiers doivent permettre à un nouvel agent IA de reprendre le travail sans relire intégralement tous les documents.
 
-|**État**|**Signification**|**Accès**|
-|---|---|---|
-|PENDING_VERIFICATION|Compte créé, email non vérifié.|Fonctions applicatives normales bloquées.|
-|ACTIVE|Compte activé.|Selon permissions.|
-|SUSPENDED|Blocage temporaire.|Bloqué ; rôles et appartenances restent chez leurs<br>propriétaires.|
-|DISABLED|Désactivation administrative.|Bloqué jusqu'à réactivation.|
-|DELETED|Suppression logique et période degrâce à définir.|Bloqué ; restauration selon permission.|
-|ANONYMIZED|Données personnelles anonymisées.|Compte personnel non utilisable.|
+L'index ne doit contenir aucun secret, mot de passe, jeton ou donnée personnelle réelle.
 
+## 10. Stratégie d'indexation incrémentale
 
+Lors de chaque nouvelle session :
 
-EXPIRED et REVOKED sont réservés aux comptes invités et ne font pas partie des états généraux du MVP. 
+1. Lis `AGENTS.md`.
+2. Lis `CURRENT_CONTEXT.md`.
+3. Consulte `IMPLEMENTATION_STATUS.json`.
+4. Vérifie les empreintes des documents et fichiers pertinents.
+5. Réindexe uniquement les éléments nouveaux ou modifiés.
+6. Actualise les relations de traçabilité affectées.
+7. Identifie la prochaine unité de travail éligible.
+8. Charge uniquement le contexte nécessaire à cette unité.
 
-|**ID**|**Exigence**|**Critère d'acceptation**|
-|---|---|---|
-|IDM-FR-020|Suspension avec motif par administrateur autorisé.|Transition et acteur historisés.|
-|IDM-FR-021|Réactivation avec permission dédiée.|Anciennes sessions Keycloak non restaurées.|
-|IDM-FR-022|Désactivation puis réactivation administratives.|Chaque transition auditée.|
-|IDM-FR-023|Suppression logique sans effacement physique<br>implicite.|Politique de grâce et rétention confirmées avant<br>activation.|
-|IDM-FR-024|Révocation des sessions Keycloak lors des états qui<br>l'exigent.|Échec de révocation suivi comme opération<br>récupérable.|
+Évite de charger systématiquement l'intégralité du PRD dans le contexte conversationnel.
 
+Utilise l'index pour retrouver les sections pertinentes à la demande courante.
 
+Ne prétends pas disposer d'un index vectoriel si aucun mécanisme de recherche vectorielle n'a réellement été configuré.
 
-#### **11. Administration minimale** 
+## 11. Respect des frontières architecturales
 
-- Liste paginée des identités avec filtres statut, type de compte et email selon permission. 
+### Identity Service
 
-- Consultation du détail administratif. 
+Identity Service est responsable de la gestion des identités ASPEN, des profils métier, de l'orchestration du cycle de vie des comptes, des projections autorisées, de la synchronisation et de l'audit relevant de son périmètre.
 
-- Création de compte avec contrôle USER_CREATE. 
+### Keycloak
 
-- Suspension, réactivation, désactivation et réactivation selon permissions dédiées. 
+Keycloak demeure l'unique fournisseur d'identité et émetteur des jetons d'authentification.
 
-- Consultation et relance contrôlée des opérations techniques récupérables. 
+Il est responsable notamment :
 
-- Aucune modification de rôles ou permissions depuis Identity Service. 
+- de l'authentification ;
+- des mots de passe ;
+- des credentials ;
+- des jetons ;
+- de la MFA native ;
+- de la fédération d'identités ;
+- des mécanismes natifs de récupération.
 
-#### **12. Audit et opérations** 
+Identity Service ne doit jamais devenir un second serveur OAuth2 ou OpenID Connect.
 
-- Tracer création, changement d'état, changement d'email initié, modification administrative et relance. 
+### Security Service
 
-- Conserver actorId, action, cible, date, correlationId et résultat. 
+Security Service est responsable de la gouvernance des politiques de sécurité, de l'évaluation centralisée des accès et des restrictions de sécurité relevant de son périmètre.
 
-- Ne jamais journaliser mots de passe, tokens, secrets ou données de vérification. 
+Identity Service doit conserver ses contrôles locaux indispensables.
 
-- Suivre chaque opération externe avec identifiant, clé d'idempotence, tentatives, dates et statut. 
+### Project Management Service
 
-- Rétention d'audit configurable ; trois ans était la proposition du PRD initial, à confirmer juridiquement. 
+Project Management Service demeure responsable des organisations, des projets, des responsabilités organisationnelles et des règles métier relevant de la gestion de projet.
 
-### **PARTIE IV — ARCHITECTURE TECHNIQUE** 
+Identity Service ne doit pas reproduire ces fonctionnalités.
 
-#### **13. Technologies** 
+### Frontend
 
-|**Composant**|**Technologie**|**Usage**|
-|---|---|---|
-|Langage|Java 25|Langage du service.|
-|Framework|SpringBoot compatible Java 25|Application/API.|
-|Build|Maven|Dépendances et packaging.|
-|Base|PostgreSQL|identity_db.|
-|ORM|SpringData JPA / Hibernate|Persistance.|
-|Migrations|Flyway|Versionnement schéma.|
-|Authentification|Keycloak / OIDC|Authentification technique.|
-|Sécurité|SpringSecurity OAuth2 Resource Server|Validation JWT.|
-|Validation|Jakarta Validation|Validation DTO.|
-|Mapping|MapStruct|DTO et modèle.|
-|Documentation|Springdoc OpenAPI|Contrats API.|
-|Observabilité|Actuator + Micrometer|Health et métriques.|
+Le frontend assure les interactions utilisateur et les parcours applicatifs.
 
+Il ne constitue jamais une frontière de sécurité suffisante.
 
+Ne modifie pas les autres dépôts sans autorisation explicite.
 
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
+Lorsqu'une évolution externe est nécessaire, formalise le contrat attendu, la dépendance et le blocage éventuel.
 
-||ASPEN||PRODUCT REQUIREMENTS DOCUMENT|
-|---|---|---|
-|Tests|JUnit 5, Mockito, Testcontainers|Tests unitaires/intégration.|
-|Qualité|JaCoCo, Spotless|Couverture/formatage.|
-|Conteneurs|Docker / Compose|Environnement reproductible.|
+## 12. Invariants de sécurité
 
+Respecte impérativement les invariants suivants :
 
+- Validation locale des JWT.
+- Évaluation centralisée des accès protégés conformément à la politique validée.
+- Stratégie Fail-Closed.
+- Refus par défaut des endpoints non classifiés.
+- Exemptions interservices explicites et limitées.
+- Absence de dépendance récursive entre services.
+- Principe du moindre privilège.
+- Distinction entre acteur, sujet et cible.
+- Contrôles d'autorisation métier locaux.
+- Absence de stockage local des mots de passe.
+- Absence de stockage des secrets MFA.
+- Absence de stockage des refresh tokens dans Identity Service.
+- Absence de jetons bruts dans les logs.
+- Protection des opérations sensibles.
+- Idempotence des opérations distribuées.
+- Protection contre les accès concurrents incompatibles.
+- Audit des opérations critiques.
+- Absence de contournement des politiques ASPEN par les parcours natifs Keycloak.
+- Absence de secrets dans le dépôt Git.
+- Absence de communication directe avec les bases de données des autres services.
 
-Les versions exactes des dépendances seront fixées dans le pom.xml après vérification de leur compatibilité mutuelle. Ne pas choisir indépendamment des versions Spring Boot, Spring Security et bibliothèques. 
+Une indisponibilité de Security Service ne doit jamais conduire à une autorisation permissive.
 
-#### **14. Architecture en couches** 
+Ne transforme pas une indisponibilité technique en refus métier définitif.
 
-|**Couche**|**Responsabilité**|**Composants**|
-|---|---|---|
-|Presentation|Entrée/sortie HTTP.|REST controllers, DTO, validation.|
-|Application|Orchestration des cas d'utilisation.|Use cases, services applicatifs, transactions.|
-|Business|Règles métier.|Modèle, transitions d'état, services métier.|
-|Persistence|Accès aux données.|Entités JPA, repositories, adaptateurs PostgreSQL.|
-|Integration|Communication externe.|Clients Keycloak, Security Service, PM Service.|
-|Shared|Transverse.|Configuration, exceptions, sécurité, logging,<br>correlation ID.|
+Ne contourne jamais un contrôle de sécurité pour faire réussir un test.
 
+## 13. Phase 5 — Planification des travaux
 
+Organise le développement autour des lots suivants :
 
-#### **15. Modules internes** 
+LOT-ID-01 : gouvernance et configuration.
 
-|**Module**|**MVP ?**|**Responsabilité**|
-|---|---|---|
-|identity|Oui|Identité ASPEN, profil et coordonnées de base.|
-|account|Oui|Création, activation, suspension, désactivation et<br>cycle de vie.|
-|keycloak|Oui|Admin API, OIDC, synchronisation et révocation.|
-|audit|Oui|Journal métier des opérations sensibles.|
-|preferences|Minimal|Langue simple si nécessaire.|
-|professional|Non|Compétences, expérience, certifications, éducation.|
-|directory|Non|Recherche professionnelle multicritère.|
-|session|Non|Historique de connexion ; sessions réelles dans<br>Keycloak.|
-|storage|Non|Métadonnées de fichiers et Object Storage.|
+LOT-ID-02 : authentification OIDC.
 
+LOT-ID-03 : validation JWT.
 
+LOT-ID-04 : évaluation centralisée de sécurité.
 
-Chaque module contrôle ses règles et repositories. Les autres modules utilisent ses interfaces applicatives, jamais ses repositories directement. 
+LOT-ID-05 : classification et protection des endpoints.
 
-#### **16. Organisation de packages indicative** 
+LOT-ID-06 : communications interservices.
 
-com.aspen.identity : shared (config, security, exception, logging) ; identity (presentation, application, business, persistence) ; account (presentation, application, business, persistence) ; keycloak (client, dto, configuration) ; audit (application, business, persistence) ; integration (securityclient, projectclient). 
+LOT-ID-07 : provisionnement des identités.
 
-#### **17. Workflow Keycloak** 
+LOT-ID-08 : profil utilisateur.
 
-1. Identity Service reçoit une demande de création autorisée. 
+LOT-ID-09 : infrastructure Outbox.
 
-2. Il valide les données et l'unicité locale de l'email. 
+LOT-ID-10 : infrastructure Inbox.
 
-3. Il crée le compte Keycloak via Admin API avec un compte technique aux privilèges minimaux. 
+LOT-ID-11 : réconciliation.
 
-4. Il récupère le Keycloak user ID et crée le profil ASPEN PENDING_VERIFICATION. 
+LOT-ID-12 : sessions et révocation.
 
-5. Keycloak gère l'envoi et le processus de vérification email. 
+LOT-ID-13 : opérations sensibles et Step-up Authentication.
 
-6. Un mécanisme fiable de confirmation (événement Keycloak ou vérification contrôlée) permet de passer l'identité à ACTIVE. 
+LOT-ID-14 : récupération de compte.
 
-La transaction PostgreSQL ne couvre pas Keycloak. Si Keycloak réussit mais l'écriture locale échoue, l'opération doit être retrouvable et réconciliable. Un appel HTTP et une transaction SQL ne forment pas une transaction atomique. 
+LOT-ID-15 : authentification multifacteur.
 
-#### **18. Intégrations** 
+LOT-ID-16 : fédération d'identités.
 
-|**Service**|**Échange**|**Règle**|
-|---|---|---|
-|Security Service|Décision d'autorisation.|Autorité des rôles et permissions.|
-|Project Management Service|Validation d'invitation ou association<br>organisationnelle si le workflow MVP le requiert.|Aucune écriture directe dans project_db.|
-|Keycloak|Admin API et OIDC.|Aucun mot de passe utilisateur dans identity_db.|
-|Notification Service|Événements de sécurité futurs.|Pas de gestion des notifications persistées dans<br>Identity.|
+LOT-ID-17 : cycle de vie des comptes.
 
+LOT-ID-18 : interfaces et contrats.
 
+LOT-ID-19 : audit et observabilité.
 
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
+LOT-ID-20 : qualité et industrialisation.
 
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
+Vérifie ces intitulés et leurs correspondances dans les sources normatives.
 
-#### **19. Sécurité** 
+Respecte les priorités P0, P1, P2 et P3.
 
-- Valider signature, issuer, audience, expiration et claims nécessaires du JWT. 
+Les contrôles de sécurité indispensables à une fonctionnalité doivent être disponibles avant son exposition.
 
-- Un JWT valide n'est pas une autorisation suffisante. 
+Les travaux relatifs aux contrats, aux tests, à l'audit et à la qualité doivent accompagner chaque incrément et non être reportés intégralement à la fin.
 
-- Vérifier les permissions Security Service pour toute opération administrative/sensible. 
+Détermine l'ordre d'implémentation à partir des dépendances réelles, et non uniquement de la numérotation des lots.
 
-- Appliquer le moindre privilège aux comptes techniques. 
+## 14. Phase 6 — Baseline technique obligatoire
 
-- Protéger les secrets via configuration sécurisée ; jamais dans Git. 
+Avant la première modification du code applicatif :
 
-- Utiliser HTTPS hors environnements locaux isolés. 
+- Vérifie l'état Git.
+- Identifie les modifications utilisateur non enregistrées.
+- Vérifie la version Java.
+- Vérifie Maven ou Maven Wrapper.
+- Vérifie les profils Spring.
+- Vérifie les dépendances externes nécessaires.
+- Vérifie la disponibilité de Docker si nécessaire.
+- Analyse les migrations Flyway.
+- Exécute les contrôles de compilation disponibles.
+- Exécute les tests existants réalisables.
+- Enregistre les résultats.
 
-- Empêcher mass assignment ; limiter strictement les champs modifiables. 
+Ne supprime jamais les modifications utilisateur préexistantes.
 
-- Ne pas exposer les détails internes d'exception. 
+Ne prétends pas qu'une compilation ou un test a réussi si tu ne l'as pas réellement exécuté.
 
-- Paginer et borner les recherches. 
+En cas d'impossibilité technique, indique le statut BLOCKED ou NOT_RUN avec la cause exacte.
 
-- Ne jamais journaliser Authorization, tokens, mots de passe ou secrets. 
+## 15. Cycle d'implémentation d'une unité de travail
 
-#### **20. Erreurs et fiabilité** 
+Pour chaque unité de travail sélectionnée, applique le processus suivant.
 
-- @RestControllerAdvice centralise les erreurs : timestamp, status, code, message, path, traceId. 
+### A. Analyse
 
-- Codes HTTP cohérents : 400 validation, 401 authentification, 403 autorisation, 404 absent, 409 conflit, 503 dépendance indisponible, 500 inattendu. 
+Identifie :
 
-- Timeouts explicites pour appels externes. 
+- l'identifiant du ticket ;
+- le lot concerné ;
+- les exigences applicables ;
+- les règles de gestion ;
+- les critères d'acceptation ;
+- les composants existants ;
+- les écarts ;
+- les dépendances ;
+- les risques ;
+- les décisions ouvertes.
 
-- Retries bornés avec backoff uniquement sur erreurs transitoires ; pas de rejeu aveugle. 
+### B. Conception
 
-- AccountOperation suit les opérations non terminées et permet leur reprise contrôlée. 
+Détermine :
 
-### **PARTIE V — MODÈLE DE DONNÉES** 
+- les fichiers à créer ;
+- les fichiers à modifier ;
+- les composants à préserver ;
+- les impacts sur les données ;
+- les impacts sur les API ;
+- les impacts sur la sécurité ;
+- les impacts interservices ;
+- les tests nécessaires.
 
-#### **21. Stratégie progressive** 
+Justifie les décisions architecturales nouvelles.
 
-Toutes les entités cibles sont documentées ici. Seules les tables requises par le MVP sont créées au premier déploiement. Chaque fonctionnalité ultérieure apporte ses migrations Flyway au moment de son implémentation. 
+### C. Implémentation
 
-- Base dédiée identity_db, administrée uniquement par Identity Service. 
+Implémente uniquement le périmètre de l'unité de travail.
 
-- Clés primaires UUID ; dates en UTC avec TIMESTAMPTZ. 
+Respecte les conventions du projet.
 
-- Noms SQL snake_case ; noms Java PascalCase/camelCase. 
+Privilégie la réutilisation des composants existants.
 
-- created_at et updated_at sur les tables modifiables. 
+Évite les refactorings massifs non nécessaires.
 
-- Contraintes NOT NULL, UNIQUE et CHECK explicites. 
+N'introduis pas de dépendance supplémentaire sans justification.
 
-- Aucune FK vers les bases d'autres microservices. 
+Ne laisse pas de logique métier fictive, de mock permanent ou de TODO bloquant présenté comme une implémentation terminée.
 
-#### **22. Tables à créer au MVP** 
+### D. Validation
 
-|**Table**|**But**|**Statut**|
-|---|---|---|
-|user_identity|Identité ASPEN et liaison Keycloak.|MVP|
-|user_contact|Coordonnées complémentaires si téléphone séparé.|MVP|
-|account_lifecycle_history|Historique des transitions de statut.|MVP|
-|account_operation|Suivi des workflows et opérations interservices.|MVP|
-|audit_entry|Traçabilité des actions sensibles.|MVP|
-|user_preferences|Préférences minimales si besoin confirmé.|Option MVP|
+Exécute les tests pertinents :
 
+- tests unitaires ;
+- tests d'intégration ;
+- tests de contrats ;
+- tests de sécurité ;
+- tests de non-régression ;
+- contrôles de compilation ;
+- contrôles de qualité.
 
+### E. Traçabilité
 
-#### **23. Dictionnaire des entités MVP** 
+Actualise :
 
-##### **UserIdentity / user_identity** 
+- les exigences concernées ;
+- les critères d'acceptation ;
+- la matrice de traçabilité ;
+- le statut d'implémentation ;
+- le rapport de validation ;
+- le journal de développement ;
+- le contexte de reprise.
 
-|**Attribut**|**Type proposé**|**Contraintes**|**Description**|
-|---|---|---|---|
-|id|UUID|PK, NOT NULL|Identifiant ASPEN immuable.|
-|keycloak_user_id|VARCHAR(100)|UNIQUE, NOT NULL après liaison|Identifiant technique Keycloak.|
-|email|VARCHAR(320)|NOT NULL, UNIQUE normalisé|Email de contact/connexion,<br>vérification gérée par Keycloak.|
-|email_verified|BOOLEAN|NOT NULL DEFAULT FALSE|Vérification confirmée.|
+### F. Clôture
 
+Une unité de travail ne peut être déclarée DONE que si ses critères d'acceptation applicables sont satisfaits et que les preuves nécessaires sont disponibles.
 
+Sinon, utilise un statut intermédiaire explicite.
 
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
+## 16. Gestion des données et migrations
 
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
+Analyse les migrations Flyway existantes avant toute évolution du schéma.
 
-|first_name|VARCHAR(100)|NOT NULL|Prénom.|
-|---|---|---|---|
-|last_name|VARCHAR(100)|NOT NULL|Nom.|
-|phone_number|VARCHAR(30)|NULL|Téléphone si non externalisé dans<br>UserContact.|
-|status|VARCHAR(30)|NOT NULL|PENDING_VERIFICATION, ACTIVE,<br>SUSPENDED, DISABLED, DELETED,<br>ANONYMIZED.|
-|account_type|VARCHAR(30)|NOT NULL DEFAULT STANDARD|Type de compte.|
-|created_at|TIMESTAMPTZ|NOT NULL|Création UTC.|
-|updated_at|TIMESTAMPTZ|NOT NULL|Dernière modification.|
-|deleted_at|TIMESTAMPTZ|NULL|Suppression logique.|
-|anonymized_at|TIMESTAMPTZ|NULL|Anonymisation.|
+Ne modifie jamais une migration déjà appliquée dans un environnement partagé.
 
+Introduis de nouvelles migrations versionnées lorsque nécessaire.
 
+Privilégie une stratégie progressive de type Expand–Migrate–Contract.
 
-##### **UserContact / user_contact** 
+Préserve les données existantes.
 
-|**Attribut**|**Type proposé**|**Contraintes**|**Description**|
-|---|---|---|---|
-|id|UUID|PK|Identifiant coordonnée.|
-|user_id|UUID|FK locale NOT NULL|Identité propriétaire.|
-|contact_type|VARCHAR(30)|NOT NULL|PHONE, ALTERNATE_EMAIL ou type<br>approuvé.|
-|contact_value|VARCHAR(320)|NOT NULL|Valeur.|
-|is_primary|BOOLEAN|DEFAULT FALSE|Coordonnée principale.|
-|verified_at|TIMESTAMPTZ|NULL|Date de vérification éventuelle.|
-|created_at|TIMESTAMPTZ|NOT NULL|Création.|
-|updated_at|TIMESTAMPTZ|NOT NULL|Modification.|
+Réutilise les tables et entités existantes lorsque leur responsabilité le permet.
 
+Ne crée pas systématiquement toutes les tables candidates du PRD.
 
+Vérifie les contraintes d'unicité, les index, les transactions, l'intégrité référentielle et la concurrence.
 
-##### **AccountLifecycleHistory / account_lifecycle_history** 
+Ne désactive pas la validation du schéma pour masquer une incompatibilité.
 
-|**Attribut**|**Type proposé**|**Contraintes**|**Description**|
-|---|---|---|---|
-|id|UUID|PK|Identifiant événement.|
-|user_id|UUID|FK locale NOT NULL|Identité concernée.|
-|previous_status|VARCHAR(30)|NULL à la création|État précédent.|
-|new_status|VARCHAR(30)|NOT NULL|Nouvel état.|
-|reason|VARCHAR(500)|NULL/selon transition|Motif.|
-|changed_by|VARCHAR(150)|NOT NULL|Acteur ou service initiateur.|
-|changed_at|TIMESTAMPTZ|NOT NULL|Date UTC.|
-|correlation_id|VARCHAR(100)|NULL|Corrélation.|
+N'exécute aucune opération destructive sur une base de données réelle sans autorisation explicite.
 
+## 17. Gestion des API et contrats
 
+Préserve les contrats REST existants lorsqu'ils sont compatibles avec les exigences validées.
 
-##### **AccountOperation / account_operation** 
+Ne renomme pas arbitrairement les endpoints.
 
-|**Attribut**|**Type proposé**|**Contraintes**|**Description**|
-|---|---|---|---|
-|id|UUID|PK|Identifiant opération.|
-|user_id|UUID|FK locale nullable|Identité concernée.|
-|operation_type|VARCHAR(60)|NOT NULL|CREATE_IDENTITY, LINK_KEYCLOAK,<br>REVOKE_SESSIONS, etc.|
-|target_system|VARCHAR(60)|NOT NULL|KEYCLOAK, SECURITY_SERVICE,<br>PROJECT_SERVICE.|
-|status|VARCHAR(20)|NOT NULL|PENDING, PROCESSING,<br>COMPLETED, FAILED, CANCELLED.|
-|attempt_count|INTEGER|DEFAULT 0|Nombre de tentatives.|
-|idempotency_key|VARCHAR(150)|Unique selon portée|Clé anti-double traitement.|
-|correlation_id|VARCHAR(100)|NULL|Corrélation.|
-|last_error_code|VARCHAR(100)|NULL|Code expurgé.|
-|last_error_message|VARCHAR(500)|NULL|Résumé sans secret.|
-|created_at|TIMESTAMPTZ|NOT NULL|Création.|
-|updated_at|TIMESTAMPTZ|NOT NULL|Mise à jour.|
-|next_retry_at|TIMESTAMPTZ|NULL|Prochaine tentative.|
-|completed_at|TIMESTAMPTZ|NULL|Fin.|
+N'introduis pas un second mécanisme concurrent d'autorisation ou de synchronisation.
 
+Identifie le composant producteur de chaque contrat.
 
+Documente les évolutions incompatibles et leur stratégie de migration.
 
-##### **AuditEntry / audit_entry** 
+Utilise les conventions d'erreur, de pagination, de versionnement et de validation définies dans le référentiel applicable.
 
-|**Attribut**|**Type proposé**|**Contraintes**|**Description**|
-|---|---|---|---|
-|id|UUID|PK|Identifiant audit.|
-|actor_id|VARCHAR(150)|NOT NULL|Sujet de l'acteur.|
-|actor_type|VARCHAR(30)|NOT NULL|USER, SERVICE, SYSTEM.|
-|action|VARCHAR(100)|NOT NULL|Action métier.|
-|target_type|VARCHAR(80)|NOT NULL|Type de cible.|
+Toute nouvelle interface doit être associée à des exigences, des règles de sécurité et des tests.
 
+## 18. Quality Gates
 
+Les contrôles applicables doivent notamment couvrir :
 
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
+- compilation ;
+- formatage Spotless ;
+- tests unitaires ;
+- tests d'intégration ;
+- tests de contrats ;
+- couverture JaCoCo ;
+- sécurité des endpoints ;
+- validation Flyway ;
+- conformité OpenAPI ;
+- absence de secrets ;
+- absence de vulnérabilité critique non résolue ;
+- non-régression ;
+- comportement Fail-Closed ;
+- protection des données sensibles ;
+- traçabilité documentaire.
 
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
+Ne réduis pas les exigences de qualité pour faire passer artificiellement le pipeline.
 
-|target_id|VARCHAR(150)|NOT NULL|Identifiant cible.|
-|---|---|---|---|
-|result|VARCHAR(20)|NOT NULL|SUCCESS ou FAILURE.|
-|reason|VARCHAR(500)|NULL|Motif.|
-|before_data|JSONB|NULL, filtré|État précédent expurgé.|
-|after_data|JSONB|NULL, filtré|État après expurgé.|
-|correlation_id|VARCHAR(100)|NULL|Corrélation.|
-|created_at|TIMESTAMPTZ|NOT NULL|Date UTC.|
+Ne désactive pas un test existant sans justification et autorisation appropriée.
 
+Les seuils définitifs doivent provenir des spécifications validées.
 
+## 19. Gestion de l'autonomie
 
-##### **UserPreferences / user_preferences** 
+Tu peux prendre de manière autonome les décisions locales, réversibles et compatibles avec les spécifications.
 
-|**Attribut**|**Type proposé**|**Contraintes**|**Description**|
-|---|---|---|---|
-|id|UUID|PK|Identifiant préférences.|
-|user_id|UUID|FK locale UNIQUE|Une ligne par identité.|
-|preferred_language|VARCHAR(10)|DEFAULT fr|Langue préférée.|
-|timezone|VARCHAR(60)|NULL|Fuseau IANA.|
-|created_at|TIMESTAMPTZ|NOT NULL|Création.|
-|updated_at|TIMESTAMPTZ|NOT NULL|Modification.|
+Tu dois demander un arbitrage lorsqu'une décision :
 
+- contredit une exigence normative ;
+- modifie une frontière de microservice ;
+- introduit une rupture de contrat ;
+- nécessite une migration destructive ;
+- modifie une politique de sécurité validée ;
+- dépend d'une proposition candidate non confirmée ;
+- implique une modification d'un autre dépôt ;
+- nécessite un secret ou un accès non disponible.
 
+Ne pose pas de questions auxquelles le référentiel documentaire ou le code source apporte déjà une réponse.
 
-#### **24. Dictionnaire des entités différées** 
+Lorsqu'une unité est bloquée, poursuis une autre unité indépendante si cela reste cohérent avec le plan validé.
 
-##### **UserFieldVisibility** 
+Ne réalise pas de push, de déploiement ou de modification d'un environnement de production sans autorisation explicite.
 
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-|field_name|VARCHAR(80)|NOT NULL|
-|visibility|VARCHAR(20)|PRIVATE / ORGANIZATION / PROJECT|
-|created_at|TIMESTAMPTZ|NOT NULL|
-|updated_at|TIMESTAMPTZ|NOT NULL|
+## 20. Format du rapport de fin d'intervention
 
+À la fin de chaque intervention, présente :
 
+1. Unité de travail traitée.
+2. Exigences couvertes.
+3. Règles de gestion appliquées.
+4. Fichiers créés.
+5. Fichiers modifiés.
+6. Fonctionnalités existantes préservées.
+7. Tests exécutés.
+8. Résultats réels des tests.
+9. Critères d'acceptation satisfaits.
+10. Critères restant à satisfaire.
+11. Risques et dépendances.
+12. Décisions nécessaires.
+13. Prochaine unité de travail recommandée.
 
-##### **UserProfessionalProfile** 
+Distingue systématiquement les résultats observés, les hypothèses et les propositions.
 
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|UNIQUE, FK locale|
-|headline|VARCHAR(180)|NULL|
-|summary|TEXT|NULL|
-|city|VARCHAR(100)|NULL|
-|country_code|CHAR(2)|NULL|
-|created_at|TIMESTAMPTZ|NOT NULL|
-|updated_at|TIMESTAMPTZ|NOT NULL|
+## 21. Instructions de démarrage immédiat
 
+Commence maintenant par :
 
+1. Explorer le dépôt.
+2. Identifier tous les documents disponibles.
+3. Indexer le référentiel documentaire.
+4. Indexer le code source existant.
+5. Vérifier la baseline technique.
+6. Construire la matrice de traçabilité initiale.
+7. Produire l'analyse différentielle.
+8. Générer les fichiers de suivi persistants.
+9. Identifier les incohérences et dépendances bloquantes.
+10. Construire le plan d'implémentation incrémental.
 
-##### **Skill** 
+Pendant cette première phase, ne modifie pas le code applicatif ni les migrations existantes.
 
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|name|VARCHAR(120)|UNIQUE|
-|category|VARCHAR(80)|NULL|
-|is_custom|BOOLEAN|DEFAULT FALSE|
-|created_at|TIMESTAMPTZ|NOT NULL|
+Tu es autorisé à créer les fichiers d'indexation et de suivi documentaire.
 
+Présente ensuite le rapport d'initialisation, le plan d'implémentation et la première unité de travail recommandée.
 
+Attends la validation du plan avant de commencer l'implémentation applicative.
 
-##### **UserSkill** 
+Ne demande pas de confirmation pour chaque opération de lecture, d'indexation ou d'analyse autorisée.
 
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-|skill_id|UUID|FK locale|
-|proficiency_level|VARCHAR(20)|BEGINNER/INTERMEDIATE/ADVANCED/EXPERT|
-
-
-
-##### **UserProfessionalExperience** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-
-
-
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
-
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
-
-|company|VARCHAR(180)|NOT NULL|
-|---|---|---|
-|position|VARCHAR(180)|NOT NULL|
-|contract_type|VARCHAR(30)|NULL|
-|location|VARCHAR(150)|NULL|
-|description|TEXT|NULL|
-|start_date|DATE|NOT NULL|
-|end_date|DATE|NULL|
-|is_current|BOOLEAN|DEFAULT FALSE|
-
-
-
-##### **Certification** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-|name|VARCHAR(180)|NOT NULL|
-|issuer|VARCHAR(180)|NOT NULL|
-|credential_id|VARCHAR(180)|NULL|
-|credential_url|TEXT|NULL|
-|issue_date|DATE|NULL|
-|expiry_date|DATE|NULL|
-|verification_status|VARCHAR(20)|DECLARED/PENDING/VERIFIED/REJECTED/EXPIRED|
-|profile_file_id|UUID|référence locale nullable|
-
-
-
-##### **UserEducation** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-|institution|VARCHAR(180)|NOT NULL|
-|qualification|VARCHAR(180)|NOT NULL|
-|field_of_study|VARCHAR(180)|NULL|
-|start_date|DATE|NULL|
-|end_date|DATE|NULL|
-|status|VARCHAR(20)|COMPLETED/IN_PROGRESS/OTHER|
-
-
-
-##### **Language** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|code|VARCHAR(10)|UNIQUE|
-|name|VARCHAR(100)|NOT NULL|
-
-
-
-##### **UserLanguage** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-|language_id|UUID|FK locale|
-|proficiency_level|VARCHAR(20)|BEGINNER à NATIVE|
-
-
-
-##### **UserAvailabilityHistory** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-|status|VARCHAR(30)|AVAILABLE/BUSY/UNAVAILABLE/OPEN_TO_OPPORTUNITIES|
-|valid_from|DATE|NOT NULL|
-|valid_until|DATE|NULL|
-|created_at|TIMESTAMPTZ|NOT NULL|
-
-
-
-##### **UserProfessionalLink** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-
-
-
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
-
-|||ASPEN|PRODUCT REQUIREMENTS DOCUMENT|
-|---|---|---|
-|link_type|VARCHAR(30)|NOT NULL|
-|url|TEXT|NOT NULL|
-|visibility|VARCHAR(20)|NULL|
-
-
-
-##### **UserSessionHistory** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-|connected_at|TIMESTAMPTZ|NOT NULL|
-|ip_address|INET|NULL, sensible|
-|user_agent|VARCHAR(500)|NULL|
-|event_type|VARCHAR(30)|NULL|
-
-
-
-##### **LoginSecurityEvent** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale nullable|
-|event_type|VARCHAR(60)|NOT NULL|
-|severity|VARCHAR(20)|NOT NULL|
-|occurred_at|TIMESTAMPTZ|NOT NULL|
-|source|VARCHAR(60)|NULL|
-|correlation_id|VARCHAR(100)|NULL|
-
-
-
-##### **GuestAccountProfile** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|UNIQUE, FK locale|
-|valid_until|TIMESTAMPTZ|NOT NULL|
-|grace_period_until|TIMESTAMPTZ|NULL|
-|guest_status|VARCHAR(20)|INVITED/PENDING_VERIFICATION/ACTIVE/EXPIRED/REVOKED/SUSPENDED|
-
-
-
-##### **ServiceAccountMetadata** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|external_id|VARCHAR(150)|UNIQUE|
-|owner|VARCHAR(150)|NOT NULL|
-|status|VARCHAR(30)|NOT NULL|
-|description|TEXT|NULL|
-|created_at|TIMESTAMPTZ|NOT NULL|
-
-
-
-##### **ProfileFile** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|user_id|UUID|FK locale|
-|storage_key|VARCHAR(500)|NOT NULL|
-|file_type|VARCHAR(80)|NOT NULL|
-|original_name|VARCHAR(255)|NOT NULL|
-|mime_type|VARCHAR(120)|NOT NULL|
-|size_bytes|BIGINT|NOT NULL|
-|verification_status|VARCHAR(20)|NULL|
-|created_at|TIMESTAMPTZ|NOT NULL|
-
-
-
-##### **AccountMergeRecord** 
-
-|**Attribut**|**Type proposé**|**Contraintes / remarque**|
-|---|---|---|
-|id|UUID|PK|
-|source_identity_id|UUID|référence identity locale|
-|target_identity_id|UUID|référence identity locale|
-|status|VARCHAR(30)|NOT NULL|
-|approved_by|JSONB|NULL|
-
-
-
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
-
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
-
-|reason|VARCHAR(500)|NOT NULL|
-|---|---|---|
-|created_at|TIMESTAMPTZ|NOT NULL|
-|completed_at|TIMESTAMPTZ|NULL|
-
-
-
-#### **25. Relations et contraintes** 
-
-- UserIdentity 1—N UserContact, AccountLifecycleHistory, AccountOperation, ProfileFile, UserFieldVisibility, 
-
-UserProfessionalExperience, Certification, UserEducation, UserAvailabilityHistory, UserProfessionalLink, UserSessionHistory et LoginSecurityEvent. 
-
-- UserIdentity 1—1 UserPreferences et UserProfessionalProfile si activés. 
-
-- UserIdentity N—N Skill via UserSkill ; UserIdentity N—N Language via UserLanguage. 
-
-- AccountMergeRecord référence deux identités : source et cible. 
-
-- AuditEntry référence acteur et cible par identifiants logiques, pas nécessairement par FK. 
-
-- Aucune FK vers organisations, appartenances, rôles ou permissions des autres services. 
-
-- UNIQUE sur email normalisé et keycloak_user_id lorsqu'il est renseigné. 
-
-- Index sur status, email et dates selon les requêtes réellement utilisées. 
-
-- UNIQUE user_id sur UserPreferences et UserProfessionalProfile. 
-
-- Index (user_id, changed_at) sur account_lifecycle_history. 
-
-- Index (status, next_retry_at) sur account_operation. 
-
-- Index (target_type, target_id, created_at) sur audit_entry. 
-
-- CHECK attempt_count >= 0 ; contrôle des transitions dans la couche métier. 
-
-### **PARTIE VI — API ET CONTRATS** 
-
-#### **26. Conventions API** 
-
-- Base path /api/v1 ; JSON ; dates ISO-8601 UTC ; UUID pour les identifiants ASPEN. 
-
-- Pagination page, size, sort avec taille maximale serveur. 
-
-- PATCH pour modification partielle ; DTO séparés pour création, modification et réponse. 
-
-- Erreurs structurées avec code stable et traceId ; OpenAPI versionné. 
-
-#### **27. Endpoints MVP proposés** 
-
-|**Méthode**|**Endpoint**|**Usage**|**Accès**|
-|---|---|---|---|
-|POST|/api/v1/identities|Créer identité et workflow Keycloak.|USER_CREATE|
-|GET|/api/v1/identities/me|Consulter son profil.|Utilisateur authentifié|
-|PATCH|/api/v1/identities/me|Modifier champs autorisés.|Utilisateur authentifié|
-|PATCH|/api/v1/identities/me/email|Initier changement email Keycloak.|Utilisateur authentifié|
-|GET|/api/v1/identities/{id}|Consulter identité.|Permission dédiée|
-|GET|/api/v1/admin/identities|Lister/rechercher identités.|Permission admin|
-|POST|/api/v1/admin/identities/{id}/suspension|Suspendre compte.|USER_SUSPEND|
-|POST|/api/v1/admin/identities/{id}/reactivation|Réactiver compte.|USER_ENABLE|
-|POST|/api/v1/admin/identities/{id}/disable|Désactiver compte.|USER_DISABLE|
-|GET|/api/v1/admin/account-operations|Consulter opérations.|Permission admin|
-|POST|/api/v1/admin/account-<br>operations/{id}/retry|Relancer opération récupérable.|Permission dédiée|
-
-
-
-Les chemins et verbes sont des propositions à figer avec Security Service et Project Management Service avant développement. 
-
-#### **28. Contrat de création et erreurs** 
-
-La requête de création accepte email, firstName, lastName, téléphone optionnel et type de compte autorisé. Le client ne fournit jamais keycloakUserId, status, createdAt, rôles ou permissions. La réponse retourne identityId, status=PENDING_VERIFICATION et operationId ; aucun secret Keycloak. 
-
-|**HTTP**|**Code indicatif**<br>**Situation**|
-|---|---|
-|400|VALIDATION_ERROR<br>Données invalides.|
-|401|AUTHENTICATION_REQUIRED<br>JWT absent/invalide/expiré.|
-||ASPEN Identity Service • PRD MVP autonome • Version 1.0|
-
-
-
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
-
-|403|PERMISSION_DENIED|Permission insuffisante.|
-|---|---|---|
-|404|IDENTITY_NOT_FOUND|Identité absente ou masquée.|
-|409|EMAIL_ALREADY_EXISTS /<br>INVALID_STATE_TRANSITION|Conflit métier.|
-|502/503|DEPENDENCY_UNAVAILABLE|Dépendance indisponible.|
-|500|INTERNAL_ERROR|Erreur inattendue, sans détails internes.|
-
-
-
-### **PARTIE VII — QUALITÉ, TESTS ET EXPLOITATION** 
-
-#### **29. Stratégie de tests** 
-
-|**Niveau**|**Outils**|**Tests attendus**|
-|---|---|---|
-|Unitaires|JUnit 5, Mockito|Validation, transitions d'état, règles métier,<br>permissions simulées.|
-|Persistance|Testcontainers PostgreSQL|Repositories, contraintes, Flyway, transactions.|
-|Intégration|Spring Boot Test, WireMock ou équivalent|API + PostgreSQL + dépendances simulées.|
-|Contrats|OpenAPI / tests contractuels|Compatibilité API et clients interservices.|
-|Sécurité|Spring Security Test|JWT absent/invalide, issuer/audience, accès interdit,<br>privilèges.|
-|Non-régression|Suite automatisée|Création, activation, profil, cycle de vie.|
-
-
-
-#### **30. Critères de sortie MVP** 
-
-- Compte créé par acteur autorisé et lié à Keycloak. 
-
-- Vérification email reflétée correctement dans le statut ASPEN. 
-
-- Utilisateur actif consulte et modifie son profil autorisé. 
-
-- Compte suspendu/désactivé bloqué sur endpoints protégés. 
-
-- Opérations sensibles auditées sans secrets. 
-
-- Pannes externes traçables et récupérables sans doublon. 
-
-- API documentées et tests automatisés réussis. 
-
-- Migrations reproductibles depuis base vide. 
-
-- Logs et métriques permettent le diagnostic par correlationId. 
-
-#### **31. Observabilité** 
-
-- Actuator health pour application et dépendances. 
-
-- Logs structurés : timestamp, niveau, service, traceId, code opération. 
-
-- Métriques : taux d'erreur, latence, disponibilité DB, appels Keycloak, opérations échouées. 
-
-- Aucune donnée personnelle excessive ou secret dans les logs. 
-
-- Endpoints de management protégés. 
-
-#### **32. Configuration et déploiement** 
-
-- Profils local, test et production. 
-
-- Configuration externalisée ; secrets injectés de façon sécurisée. 
-
-- Docker Compose pour environnement de développement reproductible quand la phase conteneurisation commence. 
-
-- PostgreSQL non exposé publiquement en production ; réseau privé. 
-
-- Utilisateur DB applicatif à privilèges limités. 
-
-- Flyway seule voie de modification du schéma partagé ; ddl-auto=validate en production. 
-
-- Sauvegardes et tests de restauration à définir avant production. 
-
-#### **33. Bonnes pratiques de développement** 
-
-7. Branches courtes, commits atomiques et branche principale protégée. 
-
-8. Compilation, tests et formatage obligatoires avant fusion. 
-
-9. Ne jamais committer .env, secrets, certificats privés ou tokens. 
-
-10. DTO distincts pour création, modification et réponse ; jamais d'entité JPA dans l'API. 
-
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
-
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
-
-11. Règles métier hors contrôleurs et repositories. 
-
-12. @Transactional au niveau du cas d'utilisation lorsque nécessaire. 
-
-13. Éviter appels réseau pendant transaction SQL longue ; persister les étapes du workflow. 
-
-14. Éviter N+1, EAGER systématique et relations bidirectionnelles inutiles. 
-
-15. Une migration Flyway par évolution ; ne pas réécrire une migration déjà appliquée. 
-
-16. Documenter décisions techniques et changements de contrat. 
-
-17. Ne pas introduire Redis, Kafka, RabbitMQ ou Kubernetes dans le MVP sans besoin démontré. 
-
-### **PARTIE VIII — PLAN DE RÉALISATION** 
-
-#### **34. Incréments proposés** 
-
-|**Incrément**|**Livrable**|**Validation**|
-|---|---|---|
-|I0 — Fondations|Spring Boot, Maven, PostgreSQL, Flyway, config,<br>OpenAPI, erreurs.|Application démarre, migration et health check<br>passent.|
-|I1 — Identité|UserIdentity, création locale contrôlée, /me, DTO et<br>validation.|Tests identité et persistance passent.|
-|I2 — Keycloak|Création Keycloak, liaison ID, vérification email,<br>gestion erreurs/opérations.|Parcours nominal et pannes simulées maîtrisés.|
-|I3 — Profil|Consultation/modification profil, coordonnées,<br>changement email séparé.|Tests propriétaire et validation passent.|
-|I4 — Administration|Liste, détails, suspension, désactivation,<br>réactivation.|Permissions et transitions vérifiées.|
-|I5 — Audit et intégration|Audit, appels Security/PM requis, idempotence.|Tests de contrat et résilience passent.|
-|I6 — Stabilisation|Sécurité, documentation, métriques, packaging.|Critères de sortie MVP satisfaits.|
-
-
-
-#### **35. Livrables attendus** 
-
-- Code source du dépôt aspen-identity-service. 
-
-- PRD MVP validé et matrice exigences/critères/tests. 
-
-- Modèle conceptuel complet et dictionnaire de données. 
-
-- Migrations Flyway correspondant aux seules tables livrées. 
-
-- Spécification OpenAPI. 
-
-- Tests automatisés et rapport de couverture. 
-
-- Documentation de configuration/exécution locale. 
-
-- Contrats d'intégration Keycloak, Security Service et Project Management Service. 
-
-#### **36. Risques et décisions à arbitrer** 
-
-|**Sujet**|**Question / risque**|**Décision àprendre**|
-|---|---|---|
-|Vérification email|Comment Identity reçoit une confirmation fiable de<br>Keycloak ?|Événement Keycloak, webhook ou vérification<br>contrôlée.|
-|Création partielle|Keycloak créé mais écriture PostgreSQL échouée.|Stratégie de réconciliation/compensation.|
-|Permissions admin|Contrat Security Service non figé.|Endpoints, claims, permissions et périmètre.|
-|Association organisation|PM Service possède les memberships.|Le MVP Identity déclenche-t-il l'association ou est-<br>ellegérée séparément ?|
-|Email unique|Normalisation et changements d'email.|Règles de canonicalisation et synchronisation.|
-|Suppression|Période de grâce et anonymisation.|Durées et obligations de conservation.|
-|Téléphone|Répartition UserIdentity / UserContact.|Choisir une seule source de vérité.|
-|Versions techniques|Compatibilité Java 25 / SpringBoot.|Fixer les versions exactes au démarrage.|
-
-
-
-#### **37. Gouvernance du PRD** 
-
-Toute évolution est enregistrée avec un identifiant, priorité, statut (proposé, validé, implémenté, testé), version cible, propriétaire, critère d'acceptation et tests associés. Les décisions non validées restent marquées comme propositions. 
-
-### **ANNEXE A — MATRICE DE TRAÇABILITÉ MVP** 
-
-**<mark>Module</mark>** 
-
-**<mark>Exigences</mark>** 
-
-**<mark>API / composant</mark>** 
-
-**<mark>Tests</mark>** 
-
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
-
-ASPEN  |  PRODUCT REQUIREMENTS DOCUMENT 
-
-|IDM-FR-001 à 007|identity/account/keycloak|POST /identities|Création, unicité email, Keycloak<br>indisponible, compensation.|
-|---|---|---|---|
-|IDM-FR-010 à 014|identity|GET/PATCH /identities/me|Propriétaire, JWT invalide, champs<br>interdits.|
-|IDM-FR-020 à 024|account/keycloak/audit|Endpoints admin cycle de vie|Transitions, permission, révocation<br>sessions.|
-|Administration minimale|identity/account|/admin/identities|Pagination, scope admin, filtrage.|
-|Audit et opérations|audit/account|/admin/account-operations|Audit sans secrets, idempotence,<br>retry.|
-
-
-
-### **ANNEXE B — GLOSSAIRE** 
-
-|**Terme**|**Définition**|
-|---|---|
-|Identité ASPEN|Enregistrement applicatif détenu par Identity Service.|
-|Keycloak User ID|Identifiant technique du comptegéré par Keycloak.|
-|JWT|Jeton signé portant des claims d'identité et d'autorisation.|
-|MVP|Première version livrable contenant les fonctions essentielles.|
-|Idempotence|Une opération rejouée ne produit pas plusieurs effets métier.|
-|Audit|Trace métier des actions significatives et de leur résultat.|
-|Réconciliation|Traitement restaurant la cohérence après une opération partielle.|
-|Référence externe|Identifiant d'une ressource possédée par un autre service, sans FK SQL<br>interservices.|
-
-
-
-### **ANNEXE C — NOTE DE VALIDATION** 
-
-Ce document est une proposition de PRD autonome pour lancer le développement du MVP Identity Service. Les attributs et types du dictionnaire sont des propositions de conception logique à valider ; ils ne sont pas tous explicitement définis dans le PRD historique. Les tables différées sont documentées pour préparer l'évolution, mais ne doivent être créées qu'au moment de l'incrément correspondant. 
-
-Les décisions relatives à la vérification email, aux permissions, à l'association organisationnelle, aux durées de rétention et à la suppression doivent être confirmées avec les responsables des services concernés avant implémentation. 
-
-ASPEN Identity Service • PRD MVP autonome • Version 1.0 
-
+Commence par les actions concrètes. Ne te limite pas à expliquer ce que tu comptes faire.

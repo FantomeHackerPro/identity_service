@@ -153,6 +153,7 @@ class UserContactServiceProviderTest {
         id,
         "kc-1",
         "alice@example.com",
+        "alice",
         null,
         true,
         "Alice",

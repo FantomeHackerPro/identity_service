@@ -2,6 +2,7 @@ package fr.ece.identity_service.identity.dtos.response;
 
 import fr.ece.identity_service.enums.AccountStatus;
 import fr.ece.identity_service.enums.AccountType;
+import fr.ece.identity_service.enums.KeycloakSyncStatus;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -9,6 +10,7 @@ import java.util.UUID;
 public record UserIdentityResponse(
     UUID id,
     String email,
+    String username,
     String pendingEmail,
     boolean emailVerified,
     String firstName,
@@ -18,12 +20,15 @@ public record UserIdentityResponse(
     AccountType accountType,
     Instant createdAt,
     Instant updatedAt,
-    UUID operationId) {
+    UUID operationId,
+    KeycloakSyncStatus keycloakSyncStatus,
+    Instant keycloakProfileSyncedAt) {
 
   public UserIdentityResponse withOperationId(UUID operationId) {
     return new UserIdentityResponse(
         id,
         email,
+        username,
         pendingEmail,
         emailVerified,
         firstName,
@@ -33,6 +38,8 @@ public record UserIdentityResponse(
         accountType,
         createdAt,
         updatedAt,
-        operationId);
+        operationId,
+        keycloakSyncStatus,
+        keycloakProfileSyncedAt);
   }
 }

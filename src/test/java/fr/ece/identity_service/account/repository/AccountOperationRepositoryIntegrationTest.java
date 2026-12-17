@@ -14,6 +14,7 @@ import fr.ece.identity_service.identity.repository.UserContactRepository;
 import fr.ece.identity_service.identity.repository.UserIdentityRepository;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.BeforeEach;
@@ -55,6 +56,7 @@ class AccountOperationRepositoryIntegrationTest extends AbstractPostgresIntegrat
         userIdentityRepository.saveAndFlush(
             UserIdentity.builder()
                 .email("op-user@example.com")
+                .username("op-user")
                 .emailVerified(false)
                 .firstName("Op")
                 .lastName("User")
@@ -105,6 +107,57 @@ class AccountOperationRepositoryIntegrationTest extends AbstractPostgresIntegrat
             .build();
 
     assertThat(accountOperationRepository.saveAndFlush(differentTypeSameKey).getId()).isNotNull();
+  }
+
+  @Test
+  void shouldClaimOnlyDueFailedOperationsForUpdateSkipLocked() {
+    Instant now = Instant.parse("2026-12-16T12:00:00Z");
+    UserIdentity identity =
+        userIdentityRepository.saveAndFlush(
+            UserIdentity.builder()
+                .email("claim-user@example.com")
+                .username("claim-user")
+                .emailVerified(false)
+                .firstName("Claim")
+                .lastName("User")
+                .status(AccountStatus.PENDING_VERIFICATION)
+                .accountType(AccountType.STANDARD)
+                .createdAt(now)
+                .updatedAt(now)
+                .build());
+
+    AccountOperation due =
+        accountOperationRepository.saveAndFlush(
+            op(identity.getId(), "idem-due", OperationStatus.FAILED, now.minusSeconds(30)));
+    accountOperationRepository.saveAndFlush(
+        op(identity.getId(), "idem-future", OperationStatus.FAILED, now.plusSeconds(300)));
+    accountOperationRepository.saveAndFlush(
+        op(identity.getId(), "idem-done", OperationStatus.COMPLETED, null));
+    accountOperationRepository.saveAndFlush(
+        op(identity.getId(), "idem-pending", OperationStatus.PENDING, null));
+    accountOperationRepository.saveAndFlush(
+        op(identity.getId(), "idem-final", OperationStatus.FAILED, null));
+
+    List<AccountOperation> claimed =
+        accountOperationRepository.findDueFailedOperationsForUpdateSkipLocked(now, 10);
+
+    assertThat(claimed).extracting(AccountOperation::getId).containsExactly(due.getId());
+  }
+
+  private AccountOperation op(
+      UUID userId, String key, OperationStatus status, Instant nextRetryAt) {
+    Instant now = Instant.parse("2026-12-16T12:00:00Z");
+    return AccountOperation.builder()
+        .userId(userId)
+        .operationType(OperationType.VERIFY_EMAIL_SYNC)
+        .targetSystem(TargetSystem.KEYCLOAK)
+        .status(status)
+        .attemptCount(1)
+        .idempotencyKey(key)
+        .nextRetryAt(nextRetryAt)
+        .createdAt(now)
+        .updatedAt(now)
+        .build();
   }
 
   @Test

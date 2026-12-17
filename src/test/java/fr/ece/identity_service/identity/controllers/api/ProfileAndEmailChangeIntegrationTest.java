@@ -113,6 +113,10 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
                 aResponse()
                     .withHeader("Content-Type", "application/json")
                     .withBody("{\"access_token\":\"kc-admin-token\",\"expires_in\":300}")));
+
+    keycloakServer.stubFor(
+        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-me-1"))
+            .willReturn(aResponse().withStatus(204)));
   }
 
   @Test
@@ -122,6 +126,7 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
         UserIdentity.builder()
             .keycloakUserId("kc-me-1")
             .email("me@example.com")
+            .username("user-me")
             .emailVerified(true)
             .firstName("Alice")
             .lastName("OldLast")
@@ -151,6 +156,8 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
                     """))
         .andExpect(status().isOk())
         .andExpect(jsonPath("$.firstName").value("Alice-Updated"))
+        .andExpect(jsonPath("$.keycloakSyncStatus").value("SYNCED"))
+        .andExpect(jsonPath("$.keycloakProfileSyncedAt").exists())
         .andExpect(jsonPath("$.lastName").value("OldLast"))
         .andExpect(jsonPath("$.phoneNumber").value("+33600000001"))
         .andExpect(jsonPath("$.email").value("me@example.com"))
@@ -184,6 +191,7 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
         UserIdentity.builder()
             .keycloakUserId("kc-owner-a")
             .email("a@example.com")
+            .username("user-a")
             .emailVerified(true)
             .firstName("OwnerA")
             .lastName("Test")
@@ -196,6 +204,7 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
         UserIdentity.builder()
             .keycloakUserId("kc-owner-b")
             .email("b@example.com")
+            .username("user-b")
             .emailVerified(true)
             .firstName("OwnerB")
             .lastName("Test")
@@ -261,6 +270,7 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
         UserIdentity.builder()
             .keycloakUserId("kc-email-user")
             .email("old@example.com")
+            .username("old")
             .emailVerified(true)
             .firstName("Email")
             .lastName("User")
@@ -273,6 +283,7 @@ class ProfileAndEmailChangeIntegrationTest extends AbstractPostgresIntegrationTe
         UserIdentity.builder()
             .keycloakUserId("kc-other-user")
             .email("taken@example.com")
+            .username("taken")
             .emailVerified(true)
             .firstName("Other")
             .lastName("User")

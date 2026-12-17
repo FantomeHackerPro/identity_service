@@ -266,6 +266,7 @@ class SecurityDecisionFailClosedIntegrationTest extends AbstractPostgresIntegrat
         UserIdentity.builder()
             .keycloakUserId(keycloakUserId)
             .email(email)
+            .username(email.substring(0, email.indexOf('@')).toLowerCase())
             .emailVerified(true)
             .firstName("Fail")
             .lastName("Closed")

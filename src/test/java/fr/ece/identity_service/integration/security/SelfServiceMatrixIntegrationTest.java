@@ -157,6 +157,7 @@ class SelfServiceMatrixIntegrationTest extends AbstractPostgresIntegrationTest {
         UserIdentity.builder()
             .keycloakUserId(keycloakUserId)
             .email(email)
+            .username(email.substring(0, email.indexOf('@')).toLowerCase())
             .emailVerified(true)
             .firstName("Self")
             .lastName("Service")

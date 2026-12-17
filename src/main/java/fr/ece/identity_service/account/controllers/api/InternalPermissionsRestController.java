@@ -2,15 +2,12 @@ package fr.ece.identity_service.account.controllers.api;
 
 import fr.ece.identity_service.account.dtos.request.PermissionsSyncRequest;
 import fr.ece.identity_service.account.services.PermissionsSyncService;
-import fr.ece.identity_service.configs.exception.ApiException;
-import fr.ece.identity_service.configs.exception.ErrorCode;
-import fr.ece.identity_service.configs.properties.SecurityProperties;
+import fr.ece.identity_service.configs.security.InternalServiceAuthGuard;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,6 +20,10 @@ import org.springframework.web.bind.annotation.RestController;
 /**
  * Endpoint interne service-à-service (token {@code client_credentials} Keycloak) de republication
  * des codes de permission vers l'attribut utilisateur {@code permissions}.
+ *
+ * <p>Le moindre privilège est appliqué par une double barrière : liste blanche de clients de
+ * service ({@code aspen.security.internal.allowed-client-ids}) puis scopes techniques requis
+ * ({@code aspen.security.internal.required-scopes}, {@code ASP-ID-INC-06-004}).
  */
 @RestController
 @RequestMapping("/api/v1/internal")
@@ -31,7 +32,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class InternalPermissionsRestController {
 
   private final PermissionsSyncService permissionsSyncService;
-  private final SecurityProperties securityProperties;
+  private final InternalServiceAuthGuard internalServiceAuthGuard;
 
   @PostMapping("/permissions")
   @Operation(summary = "Republier les codes de permission d'un sujet vers Keycloak")
@@ -43,24 +44,8 @@ public class InternalPermissionsRestController {
   })
   public ResponseEntity<Void> syncPermissions(
       @AuthenticationPrincipal Jwt jwt, @Valid @RequestBody PermissionsSyncRequest request) {
-    String clientId = resolveClientId(jwt);
-    List<String> allowed = securityProperties.internal().allowedClientIds();
-    if (clientId == null || !allowed.contains(clientId)) {
-      throw new ApiException(ErrorCode.PERMISSION_DENIED, "Service client not allowed");
-    }
+    internalServiceAuthGuard.requireAllowedServiceClient(jwt);
     permissionsSyncService.syncPermissions(request.subject(), request.permissions());
     return ResponseEntity.noContent().build();
-  }
-
-  private static String resolveClientId(Jwt jwt) {
-    if (jwt == null) {
-      return null;
-    }
-    String azp = jwt.getClaimAsString("azp");
-    if (azp != null && !azp.isBlank()) {
-      return azp.strip();
-    }
-    String clientId = jwt.getClaimAsString("client_id");
-    return clientId != null && !clientId.isBlank() ? clientId.strip() : null;
   }
 }

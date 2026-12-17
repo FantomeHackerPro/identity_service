@@ -41,6 +41,7 @@ import fr.ece.identity_service.identity.repository.UserIdentityRepository;
 import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Date;
@@ -82,6 +83,7 @@ class AdminAccountOperationIntegrationTest extends AbstractPostgresIntegrationTe
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
   @Autowired private SessionEventRepository sessionEventRepository;
   @Autowired private UserSessionRepository userSessionRepository;
 
@@ -119,7 +121,7 @@ class AdminAccountOperationIntegrationTest extends AbstractPostgresIntegrationTe
   void resetState() {
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -226,6 +228,7 @@ class AdminAccountOperationIntegrationTest extends AbstractPostgresIntegrationTe
         userIdentityRepository.saveAndFlush(
             UserIdentity.builder()
                 .email("concurrent@aspen.dev")
+                .username("concurrent")
                 .emailVerified(false)
                 .firstName("Con")
                 .lastName("Current")
@@ -265,7 +268,8 @@ class AdminAccountOperationIntegrationTest extends AbstractPostgresIntegrationTe
                     .withHeader(
                         "Location", "http://localhost/admin/realms/aspen/users/kc-concurrent-1")));
     keycloakServer.stubFor(
-        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-concurrent-1/send-verify-email"))
+        WireMock.put(
+                urlPathEqualTo("/admin/realms/aspen/users/kc-concurrent-1/execute-actions-email"))
             .willReturn(aResponse().withStatus(204)));
 
     CountDownLatch ready = new CountDownLatch(2);
@@ -322,6 +326,7 @@ class AdminAccountOperationIntegrationTest extends AbstractPostgresIntegrationTe
             UserIdentity.builder()
                 .keycloakUserId("kc-life-retry")
                 .email("liferetry@aspen.dev")
+                .username("liferetry")
                 .emailVerified(true)
                 .firstName("Life")
                 .lastName("Retry")

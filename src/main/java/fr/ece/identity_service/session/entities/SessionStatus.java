@@ -5,5 +5,6 @@ public enum SessionStatus {
   ACTIVE,
   EXPIRED,
   REVOKED,
+  TERMINATED,
   UNKNOWN
 }

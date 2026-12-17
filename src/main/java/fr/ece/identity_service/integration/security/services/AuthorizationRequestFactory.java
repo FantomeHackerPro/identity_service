@@ -42,6 +42,16 @@ public interface AuthorizationRequestFactory {
    * points de contrôle Identity actuels.
    */
   default AuthorizationDecisionRequest platform(String actorId, String action, String resourceId) {
-    return create(actorId, action, null, resourceId, ScopeType.PLATFORM, null, null);
+    return platform(actorId, action, resourceId, null);
+  }
+
+  /**
+   * Variante de {@link #platform(String, String, String)} transmettant un contexte utilisateur et
+   * opérationnel non sensible (voir {@link
+   * fr.ece.identity_service.integration.security.services.DecisionContextFactory}).
+   */
+  default AuthorizationDecisionRequest platform(
+      String actorId, String action, String resourceId, Map<String, String> context) {
+    return create(actorId, action, null, resourceId, ScopeType.PLATFORM, null, context);
   }
 }

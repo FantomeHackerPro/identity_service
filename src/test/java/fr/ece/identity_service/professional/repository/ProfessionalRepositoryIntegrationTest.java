@@ -22,6 +22,7 @@ import fr.ece.identity_service.professional.entities.UserSkill;
 import fr.ece.identity_service.session.repository.SessionEventRepository;
 import fr.ece.identity_service.session.repository.UserSessionRepository;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -51,6 +52,7 @@ class ProfessionalRepositoryIntegrationTest extends AbstractPostgresIntegrationT
   @Autowired private SessionEventRepository sessionEventRepository;
   @Autowired private UserSessionRepository userSessionRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private UserContactRepository userContactRepository;
@@ -73,7 +75,7 @@ class ProfessionalRepositoryIntegrationTest extends AbstractPostgresIntegrationT
     userPreferencesRepository.deleteAll();
     sessionEventRepository.deleteAll();
     userSessionRepository.deleteAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -99,6 +101,7 @@ class ProfessionalRepositoryIntegrationTest extends AbstractPostgresIntegrationT
             UserIdentity.builder()
                 .keycloakUserId("kc-pro-repo")
                 .email("pro.repo@aspen.dev")
+                .username("pro.repo")
                 .emailVerified(true)
                 .firstName("Pro")
                 .lastName("Repo")

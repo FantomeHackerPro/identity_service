@@ -1,0 +1,3324 @@
+{
+  "generatedAt": "2026-12-15T18:40:00+01:00",
+  "rootPackage": "fr.ece.identity_service",
+  "summary": {
+    "mainJavaFiles": 239,
+    "testJavaFiles": 50,
+    "totalTestAnnotations": 152.0,
+    "totalDisabledTests": 0.0,
+    "restControllers": 11,
+    "restEndpoints": 79.0,
+    "jpaEntities": 20,
+    "flywayMigrations": 9
+  },
+  "mainClasses": [
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/controllers/api/AccountLifecycleRestController.java",
+      "module": "account",
+      "layer": "controllers",
+      "name": "AccountLifecycleRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/admin/identities",
+      "endpoints": [
+        "POST /api/v1/admin/identities/{id}/suspension",
+        "POST /api/v1/admin/identities/{id}/reactivation",
+        "POST /api/v1/admin/identities/{id}/disable",
+        "DELETE /api/v1/admin/identities/{id}"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/controllers/api/AccountOperationRestController.java",
+      "module": "account",
+      "layer": "controllers",
+      "name": "AccountOperationRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/identities",
+      "endpoints": [
+        "POST /api/v1/identities",
+        "POST /api/v1/identities/{id}/email-verification/confirmation",
+        "PATCH /api/v1/identities/me/email",
+        "POST /api/v1/identities/me/email/confirmation"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/controllers/api/AdminAccountOperationRestController.java",
+      "module": "account",
+      "layer": "controllers",
+      "name": "AdminAccountOperationRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/admin/account-operations",
+      "endpoints": [
+        "GET /api/v1/admin/account-operations",
+        "POST /api/v1/admin/account-operations/{id}/retry"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/controllers/api/InternalPermissionsRestController.java",
+      "module": "account",
+      "layer": "controllers",
+      "name": "InternalPermissionsRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/internal",
+      "endpoints": [
+        "POST /api/v1/internal/permissions"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/dtos/request/AccountLifecycleActionRequest.java",
+      "module": "account",
+      "layer": "dtos",
+      "name": "AccountLifecycleActionRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/dtos/request/PermissionsSyncRequest.java",
+      "module": "account",
+      "layer": "dtos",
+      "name": "PermissionsSyncRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/dtos/response/AccountOperationResponse.java",
+      "module": "account",
+      "layer": "dtos",
+      "name": "AccountOperationResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/entities/AccountLifecycleHistory.java",
+      "module": "account",
+      "layer": "entities",
+      "name": "AccountLifecycleHistory",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "account_lifecycle_history",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/entities/AccountOperation.java",
+      "module": "account",
+      "layer": "entities",
+      "name": "AccountOperation",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "account_operation",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/mapper/AccountOperationMapper.java",
+      "module": "account",
+      "layer": "mapper",
+      "name": "AccountOperationMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/repository/AccountLifecycleHistoryRepository.java",
+      "module": "account",
+      "layer": "repository",
+      "name": "AccountLifecycleHistoryRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/repository/AccountOperationRepository.java",
+      "module": "account",
+      "layer": "repository",
+      "name": "AccountOperationRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/AccountLifecycleService.java",
+      "module": "account",
+      "layer": "services",
+      "name": "AccountLifecycleService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/AccountOperationService.java",
+      "module": "account",
+      "layer": "services",
+      "name": "AccountOperationService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/EmailChangeService.java",
+      "module": "account",
+      "layer": "services",
+      "name": "EmailChangeService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/EmailVerificationConfirmationService.java",
+      "module": "account",
+      "layer": "services",
+      "name": "EmailVerificationConfirmationService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/PermissionsSyncService.java",
+      "module": "account",
+      "layer": "services",
+      "name": "PermissionsSyncService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/providers/AccountLifecycleServiceProvider.java",
+      "module": "account",
+      "layer": "services",
+      "name": "AccountLifecycleServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/providers/AccountOperationServiceProvider.java",
+      "module": "account",
+      "layer": "services",
+      "name": "AccountOperationServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/providers/EmailChangeServiceProvider.java",
+      "module": "account",
+      "layer": "services",
+      "name": "EmailChangeServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/providers/EmailVerificationConfirmationServiceProvider.java",
+      "module": "account",
+      "layer": "services",
+      "name": "EmailVerificationConfirmationServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/account/services/providers/PermissionsSyncServiceProvider.java",
+      "module": "account",
+      "layer": "services",
+      "name": "PermissionsSyncServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/Application.java",
+      "module": "root",
+      "layer": "root",
+      "name": "Application",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/audit/dtos/request/AuditRecordCommand.java",
+      "module": "audit",
+      "layer": "dtos",
+      "name": "AuditRecordCommand",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/audit/entities/AuditEntry.java",
+      "module": "audit",
+      "layer": "entities",
+      "name": "AuditEntry",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "audit_entry",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/audit/repository/AuditEntryRepository.java",
+      "module": "audit",
+      "layer": "repository",
+      "name": "AuditEntryRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/audit/services/AuditDataSanitizer.java",
+      "module": "audit",
+      "layer": "services",
+      "name": "AuditDataSanitizer",
+      "kind": "class",
+      "annotations": [
+        "Component"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/audit/services/AuditService.java",
+      "module": "audit",
+      "layer": "services",
+      "name": "AuditService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/audit/services/providers/AuditServiceProvider.java",
+      "module": "audit",
+      "layer": "services",
+      "name": "AuditServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/exception/ApiErrorResponse.java",
+      "module": "configs",
+      "layer": "exception",
+      "name": "ApiErrorResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/exception/ApiException.java",
+      "module": "configs",
+      "layer": "exception",
+      "name": "ApiException",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/exception/ErrorCode.java",
+      "module": "configs",
+      "layer": "exception",
+      "name": "ErrorCode",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/exception/GlobalExceptionHandler.java",
+      "module": "configs",
+      "layer": "exception",
+      "name": "GlobalExceptionHandler",
+      "kind": "class",
+      "annotations": [
+        "RestControllerAdvice"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/jpa/SchedulingConfig.java",
+      "module": "configs",
+      "layer": "jpa",
+      "name": "SchedulingConfig",
+      "kind": "class",
+      "annotations": [
+        "Configuration"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/jpa/TimeConfig.java",
+      "module": "configs",
+      "layer": "jpa",
+      "name": "TimeConfig",
+      "kind": "class",
+      "annotations": [
+        "Configuration"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenAccountProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenAccountProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenAuditProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenAuditProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenDirectoryProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenDirectoryProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenIntegrationsProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenIntegrationsProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenOperationsProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenOperationsProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenPreferencesProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenPreferencesProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenServiceProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenServiceProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenSessionProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenSessionProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/AspenStorageProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "AspenStorageProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/properties/SecurityProperties.java",
+      "module": "configs",
+      "layer": "properties",
+      "name": "SecurityProperties",
+      "kind": "record",
+      "annotations": [
+        "ConfigurationProperties"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/security/ActiveAccountChecker.java",
+      "module": "configs",
+      "layer": "security",
+      "name": "ActiveAccountChecker",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/security/ActiveAccountFilter.java",
+      "module": "configs",
+      "layer": "security",
+      "name": "ActiveAccountFilter",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/security/AudienceJwtValidator.java",
+      "module": "configs",
+      "layer": "security",
+      "name": "AudienceJwtValidator",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/security/RestAccessDeniedHandler.java",
+      "module": "configs",
+      "layer": "security",
+      "name": "RestAccessDeniedHandler",
+      "kind": "class",
+      "annotations": [
+        "Component"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/security/RestAuthenticationEntryPoint.java",
+      "module": "configs",
+      "layer": "security",
+      "name": "RestAuthenticationEntryPoint",
+      "kind": "class",
+      "annotations": [
+        "Component"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/security/SecurityConfig.java",
+      "module": "configs",
+      "layer": "security",
+      "name": "SecurityConfig",
+      "kind": "class",
+      "annotations": [
+        "Configuration"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/security/SelfServiceEndpoints.java",
+      "module": "configs",
+      "layer": "security",
+      "name": "SelfServiceEndpoints",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/security/SessionLifecycleHook.java",
+      "module": "configs",
+      "layer": "security",
+      "name": "SessionLifecycleHook",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/SecurityClientConfiguration.java",
+      "module": "configs",
+      "layer": "root",
+      "name": "SecurityClientConfiguration",
+      "kind": "class",
+      "annotations": [
+        "Configuration"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/web/BearerTokenPropagationInterceptor.java",
+      "module": "configs",
+      "layer": "web",
+      "name": "BearerTokenPropagationInterceptor",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/web/CorrelationIdFilter.java",
+      "module": "configs",
+      "layer": "web",
+      "name": "CorrelationIdFilter",
+      "kind": "class",
+      "annotations": [
+        "Component"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/web/CorrelationIdPropagationInterceptor.java",
+      "module": "configs",
+      "layer": "web",
+      "name": "CorrelationIdPropagationInterceptor",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/web/OpenApiConfig.java",
+      "module": "configs",
+      "layer": "web",
+      "name": "OpenApiConfig",
+      "kind": "class",
+      "annotations": [
+        "Configuration"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/web/PageResponse.java",
+      "module": "configs",
+      "layer": "web",
+      "name": "PageResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/configs/web/RestClientSupport.java",
+      "module": "configs",
+      "layer": "web",
+      "name": "RestClientSupport",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/directory/controllers/api/DirectoryRestController.java",
+      "module": "directory",
+      "layer": "controllers",
+      "name": "DirectoryRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/directory",
+      "endpoints": [
+        "GET /api/v1/directory/users",
+        "GET /api/v1/directory/users/{userId}",
+        "GET /api/v1/directory/users/{userId}/professional-profile"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/directory/dtos/request/DirectorySearchCriteria.java",
+      "module": "directory",
+      "layer": "dtos",
+      "name": "DirectorySearchCriteria",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/directory/dtos/response/DirectoryProfessionalProfileResponse.java",
+      "module": "directory",
+      "layer": "dtos",
+      "name": "DirectoryProfessionalProfileResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/directory/dtos/response/DirectoryUserProfileResponse.java",
+      "module": "directory",
+      "layer": "dtos",
+      "name": "DirectoryUserProfileResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/directory/dtos/response/DirectoryUserSummaryResponse.java",
+      "module": "directory",
+      "layer": "dtos",
+      "name": "DirectoryUserSummaryResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/directory/services/DirectoryService.java",
+      "module": "directory",
+      "layer": "services",
+      "name": "DirectoryService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/directory/services/providers/DirectoryServiceProvider.java",
+      "module": "directory",
+      "layer": "services",
+      "name": "DirectoryServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/AccountStatus.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "AccountStatus",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/AccountType.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "AccountType",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/AuditActorType.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "AuditActorType",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/AuditResult.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "AuditResult",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/AvailabilityStatus.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "AvailabilityStatus",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/ContactType.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "ContactType",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/Decision.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "Decision",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/EducationStatus.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "EducationStatus",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/LanguageProficiency.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "LanguageProficiency",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/NotificationCategory.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "NotificationCategory",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/NotificationChannel.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "NotificationChannel",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/OperationStatus.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "OperationStatus",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/OperationType.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "OperationType",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/ProfessionalLinkType.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "ProfessionalLinkType",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/ProfileFileCategory.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "ProfileFileCategory",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/ProfileFileStatus.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "ProfileFileStatus",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/ReasonCode.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "ReasonCode",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/ScopeType.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "ScopeType",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/SkillLevel.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "SkillLevel",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/TargetSystem.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "TargetSystem",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/VerificationStatus.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "VerificationStatus",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/VisibilityFieldKey.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "VisibilityFieldKey",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/enums/VisibilityLevel.java",
+      "module": "enums",
+      "layer": "root",
+      "name": "VisibilityLevel",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/controllers/api/UserContactRestController.java",
+      "module": "identity",
+      "layer": "controllers",
+      "name": "UserContactRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/identities/me/contacts",
+      "endpoints": [
+        "GET /api/v1/identities/me/contacts",
+        "POST /api/v1/identities/me/contacts",
+        "DELETE /api/v1/identities/me/contacts/{contactId}"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/controllers/api/UserIdentityRestController.java",
+      "module": "identity",
+      "layer": "controllers",
+      "name": "UserIdentityRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1",
+      "endpoints": [
+        "GET /api/v1/identities/me",
+        "PATCH /api/v1/identities/me",
+        "GET /api/v1/identities/{id}",
+        "GET /api/v1/admin/identities"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/dtos/request/UserContactCreateRequest.java",
+      "module": "identity",
+      "layer": "dtos",
+      "name": "UserContactCreateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/dtos/request/UserIdentityCreateRequest.java",
+      "module": "identity",
+      "layer": "dtos",
+      "name": "UserIdentityCreateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/dtos/request/UserIdentityEmailChangeRequest.java",
+      "module": "identity",
+      "layer": "dtos",
+      "name": "UserIdentityEmailChangeRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/dtos/request/UserIdentityUpdateRequest.java",
+      "module": "identity",
+      "layer": "dtos",
+      "name": "UserIdentityUpdateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/dtos/response/UserContactResponse.java",
+      "module": "identity",
+      "layer": "dtos",
+      "name": "UserContactResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/dtos/response/UserIdentityAccountView.java",
+      "module": "identity",
+      "layer": "dtos",
+      "name": "UserIdentityAccountView",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/dtos/response/UserIdentityResponse.java",
+      "module": "identity",
+      "layer": "dtos",
+      "name": "UserIdentityResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/entities/UserContact.java",
+      "module": "identity",
+      "layer": "entities",
+      "name": "UserContact",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_contact",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/entities/UserIdentity.java",
+      "module": "identity",
+      "layer": "entities",
+      "name": "UserIdentity",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_identity",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/mapper/UserContactMapper.java",
+      "module": "identity",
+      "layer": "mapper",
+      "name": "UserContactMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/mapper/UserIdentityMapper.java",
+      "module": "identity",
+      "layer": "mapper",
+      "name": "UserIdentityMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/repository/UserContactRepository.java",
+      "module": "identity",
+      "layer": "repository",
+      "name": "UserContactRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/repository/UserIdentityRepository.java",
+      "module": "identity",
+      "layer": "repository",
+      "name": "UserIdentityRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/services/providers/UserContactServiceProvider.java",
+      "module": "identity",
+      "layer": "services",
+      "name": "UserContactServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/services/providers/UserIdentityServiceProvider.java",
+      "module": "identity",
+      "layer": "services",
+      "name": "UserIdentityServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/services/UserContactService.java",
+      "module": "identity",
+      "layer": "services",
+      "name": "UserContactService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/identity/services/UserIdentityService.java",
+      "module": "identity",
+      "layer": "services",
+      "name": "UserIdentityService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/notification/dtos/request/NotificationPreferenceSyncRequest.java",
+      "module": "integration/notification",
+      "layer": "notification",
+      "name": "NotificationPreferenceSyncRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/notification/dtos/response/NotificationSyncStatus.java",
+      "module": "integration/notification",
+      "layer": "notification",
+      "name": "NotificationSyncStatus",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/notification/services/NotificationPreferenceService.java",
+      "module": "integration/notification",
+      "layer": "notification",
+      "name": "NotificationPreferenceService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/notification/services/providers/NotificationPreferenceServiceProvider.java",
+      "module": "integration/notification",
+      "layer": "notification",
+      "name": "NotificationPreferenceServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/objectstorage/dtos/request/PresignedUploadRequest.java",
+      "module": "integration/objectstorage",
+      "layer": "objectstorage",
+      "name": "PresignedUploadRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/objectstorage/dtos/response/PresignedDownloadResponse.java",
+      "module": "integration/objectstorage",
+      "layer": "objectstorage",
+      "name": "PresignedDownloadResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/objectstorage/dtos/response/PresignedUploadResponse.java",
+      "module": "integration/objectstorage",
+      "layer": "objectstorage",
+      "name": "PresignedUploadResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/objectstorage/dtos/response/StoredObjectMetadata.java",
+      "module": "integration/objectstorage",
+      "layer": "objectstorage",
+      "name": "StoredObjectMetadata",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/objectstorage/services/ObjectStorageService.java",
+      "module": "integration/objectstorage",
+      "layer": "objectstorage",
+      "name": "ObjectStorageService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/objectstorage/services/providers/ObjectStorageServiceProvider.java",
+      "module": "integration/objectstorage",
+      "layer": "objectstorage",
+      "name": "ObjectStorageServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/project/dtos/request/ContextMembershipVerifyRequest.java",
+      "module": "integration/project",
+      "layer": "project",
+      "name": "ContextMembershipVerifyRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/project/dtos/response/ContextMembershipVerifyResponse.java",
+      "module": "integration/project",
+      "layer": "project",
+      "name": "ContextMembershipVerifyResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/project/services/ProjectMembershipService.java",
+      "module": "integration/project",
+      "layer": "project",
+      "name": "ProjectMembershipService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/project/services/providers/ProjectMembershipServiceProvider.java",
+      "module": "integration/project",
+      "layer": "project",
+      "name": "ProjectMembershipServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/dtos/request/AuthorizationDecisionRequest.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "AuthorizationDecisionRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/dtos/response/AuthorizationDecisionResponse.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "AuthorizationDecisionResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/PermissionCode.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "PermissionCode",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/ActorIdResolver.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "ActorIdResolver",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/AuthorizationRequestFactory.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "AuthorizationRequestFactory",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/AuthorizationService.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "AuthorizationService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/providers/AuthorizationRequestFactoryProvider.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "AuthorizationRequestFactoryProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/providers/AuthorizationServiceProvider.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "AuthorizationServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/providers/SecurityDecisionServiceProvider.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "SecurityDecisionServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/providers/SecurityServiceClientProvider.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "SecurityServiceClientProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/providers/SubClaimActorIdResolver.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "SubClaimActorIdResolver",
+      "kind": "class",
+      "annotations": [
+        "Component"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/SecurityDecisionService.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "SecurityDecisionService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/integration/security/services/SecurityServiceClient.java",
+      "module": "integration/security",
+      "layer": "security",
+      "name": "SecurityServiceClient",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/keycloak/dtos/request/KeycloakCreateUserRequest.java",
+      "module": "keycloak",
+      "layer": "dtos",
+      "name": "KeycloakCreateUserRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/keycloak/dtos/response/KeycloakUserEventRepresentation.java",
+      "module": "keycloak",
+      "layer": "dtos",
+      "name": "KeycloakUserEventRepresentation",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/keycloak/dtos/response/KeycloakUserRepresentation.java",
+      "module": "keycloak",
+      "layer": "dtos",
+      "name": "KeycloakUserRepresentation",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/keycloak/dtos/response/KeycloakUserSessionRepresentation.java",
+      "module": "keycloak",
+      "layer": "dtos",
+      "name": "KeycloakUserSessionRepresentation",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/keycloak/services/KeycloakAdminService.java",
+      "module": "keycloak",
+      "layer": "services",
+      "name": "KeycloakAdminService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/keycloak/services/KeycloakOperationException.java",
+      "module": "keycloak",
+      "layer": "services",
+      "name": "KeycloakOperationException",
+      "kind": "class",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/keycloak/services/providers/KeycloakAdminServiceProvider.java",
+      "module": "keycloak",
+      "layer": "services",
+      "name": "KeycloakAdminServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/controllers/api/PreferencesRestController.java",
+      "module": "preferences",
+      "layer": "controllers",
+      "name": "PreferencesRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/preferences",
+      "endpoints": [
+        "GET /api/v1/preferences/me",
+        "PATCH /api/v1/preferences/me",
+        "GET /api/v1/preferences/me/visibility",
+        "PUT /api/v1/preferences/me/visibility",
+        "PATCH /api/v1/preferences/me/visibility/{fieldKey}",
+        "GET /api/v1/preferences/users/{userId}"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/dtos/request/UserFieldVisibilityPatchRequest.java",
+      "module": "preferences",
+      "layer": "dtos",
+      "name": "UserFieldVisibilityPatchRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/dtos/request/UserFieldVisibilityPutRequest.java",
+      "module": "preferences",
+      "layer": "dtos",
+      "name": "UserFieldVisibilityPutRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/dtos/request/UserFieldVisibilityRuleRequest.java",
+      "module": "preferences",
+      "layer": "dtos",
+      "name": "UserFieldVisibilityRuleRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/dtos/request/UserPreferencesUpdateRequest.java",
+      "module": "preferences",
+      "layer": "dtos",
+      "name": "UserPreferencesUpdateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/dtos/response/UserFieldVisibilityResponse.java",
+      "module": "preferences",
+      "layer": "dtos",
+      "name": "UserFieldVisibilityResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/dtos/response/UserPreferencesAdminViewResponse.java",
+      "module": "preferences",
+      "layer": "dtos",
+      "name": "UserPreferencesAdminViewResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/dtos/response/UserPreferencesResponse.java",
+      "module": "preferences",
+      "layer": "dtos",
+      "name": "UserPreferencesResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/dtos/response/VisibilityMapResponse.java",
+      "module": "preferences",
+      "layer": "dtos",
+      "name": "VisibilityMapResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/entities/UserFieldVisibility.java",
+      "module": "preferences",
+      "layer": "entities",
+      "name": "UserFieldVisibility",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_field_visibility",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/entities/UserPreferences.java",
+      "module": "preferences",
+      "layer": "entities",
+      "name": "UserPreferences",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_preferences",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/mapper/UserFieldVisibilityMapper.java",
+      "module": "preferences",
+      "layer": "mapper",
+      "name": "UserFieldVisibilityMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/mapper/UserPreferencesMapper.java",
+      "module": "preferences",
+      "layer": "mapper",
+      "name": "UserPreferencesMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/repository/UserFieldVisibilityRepository.java",
+      "module": "preferences",
+      "layer": "repository",
+      "name": "UserFieldVisibilityRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/repository/UserPreferencesRepository.java",
+      "module": "preferences",
+      "layer": "repository",
+      "name": "UserPreferencesRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/services/PreferencesService.java",
+      "module": "preferences",
+      "layer": "services",
+      "name": "PreferencesService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/preferences/services/providers/PreferencesServiceProvider.java",
+      "module": "preferences",
+      "layer": "services",
+      "name": "PreferencesServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/controllers/api/ProfessionalRestController.java",
+      "module": "professional",
+      "layer": "controllers",
+      "name": "ProfessionalRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/professional",
+      "endpoints": [
+        "GET /api/v1/professional/me",
+        "PUT /api/v1/professional/me",
+        "PATCH /api/v1/professional/me",
+        "GET /api/v1/professional/catalog/skills",
+        "GET /api/v1/professional/me/skills",
+        "POST /api/v1/professional/me/skills",
+        "PATCH /api/v1/professional/me/skills/{skillId}",
+        "DELETE /api/v1/professional/me/skills/{skillId}",
+        "GET /api/v1/professional/me/experiences",
+        "POST /api/v1/professional/me/experiences",
+        "PATCH /api/v1/professional/me/experiences/{id}",
+        "DELETE /api/v1/professional/me/experiences/{id}",
+        "GET /api/v1/professional/me/certifications",
+        "POST /api/v1/professional/me/certifications",
+        "PATCH /api/v1/professional/me/certifications/{id}",
+        "DELETE /api/v1/professional/me/certifications/{id}",
+        "POST /api/v1/professional/users/{userId}/certifications/{certificationId}/verification",
+        "GET /api/v1/professional/me/educations",
+        "POST /api/v1/professional/me/educations",
+        "PATCH /api/v1/professional/me/educations/{id}",
+        "DELETE /api/v1/professional/me/educations/{id}",
+        "GET /api/v1/professional/catalog/languages",
+        "GET /api/v1/professional/me/languages",
+        "POST /api/v1/professional/me/languages",
+        "PATCH /api/v1/professional/me/languages/{languageId}",
+        "DELETE /api/v1/professional/me/languages/{languageId}",
+        "GET /api/v1/professional/me/availability",
+        "PUT /api/v1/professional/me/availability",
+        "GET /api/v1/professional/me/availability/history",
+        "GET /api/v1/professional/me/links",
+        "POST /api/v1/professional/me/links",
+        "PATCH /api/v1/professional/me/links/{id}",
+        "DELETE /api/v1/professional/me/links/{id}"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/CertificationCreateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "CertificationCreateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/CertificationUpdateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "CertificationUpdateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/CertificationVerificationRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "CertificationVerificationRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/ProfessionalProfilePatchRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "ProfessionalProfilePatchRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/ProfessionalProfilePutRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "ProfessionalProfilePutRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserAvailabilityPutRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserAvailabilityPutRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserEducationCreateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserEducationCreateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserEducationUpdateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserEducationUpdateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserLanguageAddRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserLanguageAddRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserLanguageUpdateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserLanguageUpdateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserProfessionalExperienceCreateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserProfessionalExperienceCreateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserProfessionalExperienceUpdateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserProfessionalExperienceUpdateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserProfessionalLinkCreateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserProfessionalLinkCreateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserProfessionalLinkUpdateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserProfessionalLinkUpdateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserSkillAddRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserSkillAddRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/request/UserSkillUpdateRequest.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserSkillUpdateRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/CertificationResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "CertificationResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/LanguageCatalogResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "LanguageCatalogResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/SkillCatalogResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "SkillCatalogResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/UserAvailabilityResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserAvailabilityResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/UserEducationResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserEducationResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/UserLanguageResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserLanguageResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/UserProfessionalExperienceResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserProfessionalExperienceResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/UserProfessionalLinkResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserProfessionalLinkResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/UserProfessionalProfileResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserProfessionalProfileResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/dtos/response/UserSkillResponse.java",
+      "module": "professional",
+      "layer": "dtos",
+      "name": "UserSkillResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/Certification.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "Certification",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "certification",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/Language.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "Language",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "language",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/Skill.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "Skill",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "skill",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/UserAvailabilityHistory.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "UserAvailabilityHistory",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_availability_history",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/UserEducation.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "UserEducation",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_education",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/UserLanguage.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "UserLanguage",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_language",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/UserProfessionalExperience.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "UserProfessionalExperience",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_professional_experience",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/UserProfessionalLink.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "UserProfessionalLink",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_professional_link",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/UserProfessionalProfile.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "UserProfessionalProfile",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_professional_profile",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/entities/UserSkill.java",
+      "module": "professional",
+      "layer": "entities",
+      "name": "UserSkill",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_skill",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/mapper/ProfessionalMapper.java",
+      "module": "professional",
+      "layer": "mapper",
+      "name": "ProfessionalMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/CertificationRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "CertificationRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/LanguageRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "LanguageRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/SkillRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "SkillRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/UserAvailabilityHistoryRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "UserAvailabilityHistoryRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/UserEducationRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "UserEducationRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/UserLanguageRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "UserLanguageRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/UserProfessionalExperienceRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "UserProfessionalExperienceRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/UserProfessionalLinkRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "UserProfessionalLinkRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/UserProfessionalProfileRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "UserProfessionalProfileRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/repository/UserSkillRepository.java",
+      "module": "professional",
+      "layer": "repository",
+      "name": "UserSkillRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/services/ProfessionalService.java",
+      "module": "professional",
+      "layer": "services",
+      "name": "ProfessionalService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/professional/services/providers/ProfessionalServiceProvider.java",
+      "module": "professional",
+      "layer": "services",
+      "name": "ProfessionalServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/controllers/api/SessionRestController.java",
+      "module": "session",
+      "layer": "controllers",
+      "name": "SessionRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/sessions",
+      "endpoints": [
+        "GET /api/v1/sessions/me",
+        "GET /api/v1/sessions/me/current",
+        "GET /api/v1/sessions/me/history",
+        "DELETE /api/v1/sessions/me/{sessionId}",
+        "DELETE /api/v1/sessions/me/others",
+        "GET /api/v1/sessions/users/{userId}",
+        "GET /api/v1/sessions/users/{userId}/history",
+        "DELETE /api/v1/sessions/users/{userId}/{sessionId}",
+        "DELETE /api/v1/sessions/users/{userId}"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/dtos/response/SessionEventResponse.java",
+      "module": "session",
+      "layer": "dtos",
+      "name": "SessionEventResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/dtos/response/SessionRevocationResponse.java",
+      "module": "session",
+      "layer": "dtos",
+      "name": "SessionRevocationResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/dtos/response/UserSessionResponse.java",
+      "module": "session",
+      "layer": "dtos",
+      "name": "UserSessionResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/entities/SessionEvent.java",
+      "module": "session",
+      "layer": "entities",
+      "name": "SessionEvent",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "session_event",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/entities/SessionEventResult.java",
+      "module": "session",
+      "layer": "entities",
+      "name": "SessionEventResult",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/entities/SessionEventSource.java",
+      "module": "session",
+      "layer": "entities",
+      "name": "SessionEventSource",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/entities/SessionEventType.java",
+      "module": "session",
+      "layer": "entities",
+      "name": "SessionEventType",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/entities/SessionStatus.java",
+      "module": "session",
+      "layer": "entities",
+      "name": "SessionStatus",
+      "kind": "enum",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/entities/UserSession.java",
+      "module": "session",
+      "layer": "entities",
+      "name": "UserSession",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "user_session",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/mapper/SessionEventMapper.java",
+      "module": "session",
+      "layer": "mapper",
+      "name": "SessionEventMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/mapper/UserSessionMapper.java",
+      "module": "session",
+      "layer": "mapper",
+      "name": "UserSessionMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/repository/SessionEventRepository.java",
+      "module": "session",
+      "layer": "repository",
+      "name": "SessionEventRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/repository/UserSessionRepository.java",
+      "module": "session",
+      "layer": "repository",
+      "name": "UserSessionRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/services/providers/SessionServiceProvider.java",
+      "module": "session",
+      "layer": "services",
+      "name": "SessionServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/services/providers/SessionSyncServiceProvider.java",
+      "module": "session",
+      "layer": "services",
+      "name": "SessionSyncServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service",
+        "Scheduled"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/services/SessionService.java",
+      "module": "session",
+      "layer": "services",
+      "name": "SessionService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/session/services/SessionSyncService.java",
+      "module": "session",
+      "layer": "services",
+      "name": "SessionSyncService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/controllers/api/ProfileFileRestController.java",
+      "module": "storage",
+      "layer": "controllers",
+      "name": "ProfileFileRestController",
+      "kind": "class",
+      "annotations": [
+        "RestController"
+      ],
+      "table": null,
+      "requestMapping": "/api/v1/profile-files",
+      "endpoints": [
+        "POST /api/v1/profile-files/uploads",
+        "POST /api/v1/profile-files/{fileId}/complete",
+        "GET /api/v1/profile-files/me",
+        "GET /api/v1/profile-files/{fileId}",
+        "GET /api/v1/profile-files/{fileId}/download",
+        "DELETE /api/v1/profile-files/{fileId}",
+        "POST /api/v1/profile-files/{fileId}/certifications/{certificationId}",
+        "GET /api/v1/profile-files/users/{userId}",
+        "GET /api/v1/profile-files/users/{userId}/{fileId}/download",
+        "DELETE /api/v1/profile-files/users/{userId}/{fileId}"
+      ]
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/dtos/request/ProfileFileCompleteRequest.java",
+      "module": "storage",
+      "layer": "dtos",
+      "name": "ProfileFileCompleteRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/dtos/request/ProfileFileUploadInitRequest.java",
+      "module": "storage",
+      "layer": "dtos",
+      "name": "ProfileFileUploadInitRequest",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/dtos/response/ProfileFileDownloadResponse.java",
+      "module": "storage",
+      "layer": "dtos",
+      "name": "ProfileFileDownloadResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/dtos/response/ProfileFileResponse.java",
+      "module": "storage",
+      "layer": "dtos",
+      "name": "ProfileFileResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/dtos/response/ProfileFileUploadInitResponse.java",
+      "module": "storage",
+      "layer": "dtos",
+      "name": "ProfileFileUploadInitResponse",
+      "kind": "record",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/entities/ProfileFile.java",
+      "module": "storage",
+      "layer": "entities",
+      "name": "ProfileFile",
+      "kind": "class",
+      "annotations": [
+        "Entity",
+        "Table"
+      ],
+      "table": "profile_file",
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/mapper/ProfileFileMapper.java",
+      "module": "storage",
+      "layer": "mapper",
+      "name": "ProfileFileMapper",
+      "kind": "interface",
+      "annotations": [
+        "Mapper"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/repository/ProfileFileRepository.java",
+      "module": "storage",
+      "layer": "repository",
+      "name": "ProfileFileRepository",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/services/ProfileFileService.java",
+      "module": "storage",
+      "layer": "services",
+      "name": "ProfileFileService",
+      "kind": "interface",
+      "annotations": [],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    },
+    {
+      "path": "src/main/java/fr/ece/identity_service/storage/services/providers/ProfileFileServiceProvider.java",
+      "module": "storage",
+      "layer": "services",
+      "name": "ProfileFileServiceProvider",
+      "kind": "class",
+      "annotations": [
+        "Service"
+      ],
+      "table": null,
+      "requestMapping": null,
+      "endpoints": []
+    }
+  ],
+  "testClasses": [
+    {
+      "path": "src/test/java/fr/ece/identity_service/account/controllers/api/AccountOnboardingIntegrationTest.java",
+      "name": "AccountOnboardingIntegrationTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/account/controllers/api/AdminAccountOperationIntegrationTest.java",
+      "name": "AdminAccountOperationIntegrationTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/account/controllers/api/AdminLifecycleAndQueryIntegrationTest.java",
+      "name": "AdminLifecycleAndQueryIntegrationTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/account/controllers/api/InternalPermissionsControllerIntegrationTest.java",
+      "name": "InternalPermissionsControllerIntegrationTest",
+      "testAnnotations": 4,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/account/repository/AccountOperationRepositoryIntegrationTest.java",
+      "name": "AccountOperationRepositoryIntegrationTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/account/services/providers/AccountLifecycleServiceProviderTest.java",
+      "name": "AccountLifecycleServiceProviderTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/account/services/providers/AccountOperationServiceProviderTest.java",
+      "name": "AccountOperationServiceProviderTest",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/account/services/providers/PermissionsSyncServiceProviderTest.java",
+      "name": "PermissionsSyncServiceProviderTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/ApplicationTests.java",
+      "name": "ApplicationTests",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/audit/services/AuditDataSanitizerTest.java",
+      "name": "AuditDataSanitizerTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/audit/services/providers/AuditServiceIntegrationTest.java",
+      "name": "AuditServiceIntegrationTest",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/configs/exception/GlobalExceptionHandlerTest.java",
+      "name": "GlobalExceptionHandlerTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/configs/FlywayMigrationTest.java",
+      "name": "FlywayMigrationTest",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/configs/ObservabilityAndOpenApiIntegrationTest.java",
+      "name": "ObservabilityAndOpenApiIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/configs/security/AudienceJwtValidatorTest.java",
+      "name": "AudienceJwtValidatorTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/configs/SecurityFoundationTest.java",
+      "name": "SecurityFoundationTest",
+      "testAnnotations": 13,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/configs/web/CorrelationIdFilterTest.java",
+      "name": "CorrelationIdFilterTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/directory/controllers/api/DirectoryRestControllerIntegrationTest.java",
+      "name": "DirectoryRestControllerIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/directory/services/providers/DirectoryServiceProviderTest.java",
+      "name": "DirectoryServiceProviderTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/identity/controllers/api/ProfileAndEmailChangeIntegrationTest.java",
+      "name": "ProfileAndEmailChangeIntegrationTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/identity/controllers/api/UserIdentityRestControllerIntegrationTest.java",
+      "name": "UserIdentityRestControllerIntegrationTest",
+      "testAnnotations": 5,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/identity/repository/UserContactRepositoryIntegrationTest.java",
+      "name": "UserContactRepositoryIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/identity/repository/UserIdentityRepositoryIntegrationTest.java",
+      "name": "UserIdentityRepositoryIntegrationTest",
+      "testAnnotations": 4,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/identity/services/providers/UserContactServiceProviderTest.java",
+      "name": "UserContactServiceProviderTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/identity/services/providers/UserIdentityServiceProviderTest.java",
+      "name": "UserIdentityServiceProviderTest",
+      "testAnnotations": 9,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/notification/services/providers/NotificationPreferenceServiceProviderTest.java",
+      "name": "NotificationPreferenceServiceProviderTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/objectstorage/services/providers/ObjectStorageServiceProviderTest.java",
+      "name": "ObjectStorageServiceProviderTest",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/project/services/providers/ProjectMembershipServiceProviderTest.java",
+      "name": "ProjectMembershipServiceProviderTest",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/security/SecurityContractOpenApiTest.java",
+      "name": "SecurityContractOpenApiTest",
+      "testAnnotations": 7,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/security/SecurityDecisionFailClosedIntegrationTest.java",
+      "name": "SecurityDecisionFailClosedIntegrationTest",
+      "testAnnotations": 6,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/security/SecurityObservabilityIntegrationTest.java",
+      "name": "SecurityObservabilityIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/security/SelfServiceMatrixIntegrationTest.java",
+      "name": "SelfServiceMatrixIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/security/services/providers/AuthorizationRequestFactoryProviderTest.java",
+      "name": "AuthorizationRequestFactoryProviderTest",
+      "testAnnotations": 4,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/security/services/providers/AuthorizationServiceProviderTest.java",
+      "name": "AuthorizationServiceProviderTest",
+      "testAnnotations": 11,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/security/services/providers/SecurityDecisionServiceProviderTest.java",
+      "name": "SecurityDecisionServiceProviderTest",
+      "testAnnotations": 4,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/integration/security/services/providers/SubClaimActorIdResolverTest.java",
+      "name": "SubClaimActorIdResolverTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/keycloak/services/providers/KeycloakAdminServiceProviderTest.java",
+      "name": "KeycloakAdminServiceProviderTest",
+      "testAnnotations": 6,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/preferences/controllers/api/PreferencesRestControllerIntegrationTest.java",
+      "name": "PreferencesRestControllerIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/preferences/repository/PreferencesRepositoryIntegrationTest.java",
+      "name": "PreferencesRepositoryIntegrationTest",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/preferences/services/providers/PreferencesServiceProviderTest.java",
+      "name": "PreferencesServiceProviderTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/professional/controllers/api/ProfessionalRestControllerIntegrationTest.java",
+      "name": "ProfessionalRestControllerIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/professional/repository/ProfessionalRepositoryIntegrationTest.java",
+      "name": "ProfessionalRepositoryIntegrationTest",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/professional/services/providers/ProfessionalServiceProviderTest.java",
+      "name": "ProfessionalServiceProviderTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/session/controllers/api/SessionRestControllerIntegrationTest.java",
+      "name": "SessionRestControllerIntegrationTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/session/repository/SessionRepositoryIntegrationTest.java",
+      "name": "SessionRepositoryIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/session/services/providers/SessionServiceProviderTest.java",
+      "name": "SessionServiceProviderTest",
+      "testAnnotations": 3,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/storage/controllers/api/ProfileFileRestControllerIntegrationTest.java",
+      "name": "ProfileFileRestControllerIntegrationTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": true
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/storage/repository/ProfileFileRepositoryIntegrationTest.java",
+      "name": "ProfileFileRepositoryIntegrationTest",
+      "testAnnotations": 1,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/storage/services/providers/ProfileFileServiceProviderTest.java",
+      "name": "ProfileFileServiceProviderTest",
+      "testAnnotations": 2,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": false,
+      "usesWireMock": false
+    },
+    {
+      "path": "src/test/java/fr/ece/identity_service/support/AbstractPostgresIntegrationTest.java",
+      "name": "AbstractPostgresIntegrationTest",
+      "testAnnotations": 0,
+      "disabledAnnotations": 0,
+      "usesTestcontainers": true,
+      "usesWireMock": false
+    }
+  ]
+}

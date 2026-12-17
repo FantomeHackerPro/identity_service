@@ -4,6 +4,12 @@ import fr.ece.identity_service.configs.exception.ApiException;
 import fr.ece.identity_service.configs.exception.ErrorCode;
 import fr.ece.identity_service.configs.properties.AspenIntegrationsProperties;
 import fr.ece.identity_service.configs.properties.AspenOperationsProperties;
+import fr.ece.identity_service.configs.web.CorrelationIdPropagationInterceptor;
+import fr.ece.identity_service.configs.web.OutboundAuthInterceptor;
+import fr.ece.identity_service.configs.web.OutboundCallExecutor;
+import fr.ece.identity_service.configs.web.OutboundCallExecutorProvider;
+import fr.ece.identity_service.configs.web.OutboundFailurePolicies;
+import fr.ece.identity_service.configs.web.OutboundFailurePolicy;
 import fr.ece.identity_service.configs.web.RestClientSupport;
 import fr.ece.identity_service.integration.objectstorage.dtos.request.PresignedUploadRequest;
 import fr.ece.identity_service.integration.objectstorage.dtos.response.PresignedDownloadResponse;
@@ -13,39 +19,41 @@ import fr.ece.identity_service.integration.objectstorage.services.ObjectStorageS
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
+import java.time.Clock;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
 
 /**
- * Client REST résilient vers Object Storage avec timeouts explicites, retries bornés sur erreurs
- * transitoires et zéro exposition de clé interne ou d'URL pré-signée dans les logs.
+ * Client REST résilient vers Object Storage via l'exécuteur outbound mutualisé (timeouts, retries
+ * bornés, bulkhead, circuit breaker) avec zéro exposition de clé interne ou d'URL pré-signée dans
+ * les logs.
  */
-@Slf4j
 @Service
 public class ObjectStorageServiceProvider implements ObjectStorageService {
 
   private final RestClient restClient;
-  private final AspenOperationsProperties.RetryProperties retryProperties;
+  private final OutboundCallExecutor outboundCallExecutor;
   private final MeterRegistry meterRegistry;
 
   @Autowired
   public ObjectStorageServiceProvider(
       AspenIntegrationsProperties integrationsProperties,
-      AspenOperationsProperties operationsProperties,
+      OutboundAuthInterceptor outboundAuthInterceptor,
+      OutboundCallExecutor outboundCallExecutor,
       MeterRegistry meterRegistry) {
     this(
         RestClientSupport.buildRestClient(
             integrationsProperties.objectStorage().baseUrl(),
             integrationsProperties.objectStorage().connectionTimeout(),
-            integrationsProperties.objectStorage().readTimeout()),
-        operationsProperties.retry(),
+            integrationsProperties.objectStorage().readTimeout(),
+            List.of(outboundAuthInterceptor, new CorrelationIdPropagationInterceptor())),
+        outboundCallExecutor,
         meterRegistry);
   }
 
@@ -58,15 +66,26 @@ public class ObjectStorageServiceProvider implements ObjectStorageService {
       RestClient restClient,
       AspenOperationsProperties.RetryProperties retryProperties,
       MeterRegistry meterRegistry) {
+    this(
+        restClient,
+        new OutboundCallExecutorProvider(
+            new AspenOperationsProperties(retryProperties, null), Clock.systemUTC(), meterRegistry),
+        meterRegistry);
+  }
+
+  private ObjectStorageServiceProvider(
+      RestClient restClient,
+      OutboundCallExecutor outboundCallExecutor,
+      MeterRegistry meterRegistry) {
     this.restClient = restClient;
-    this.retryProperties = retryProperties;
+    this.outboundCallExecutor = outboundCallExecutor;
     this.meterRegistry = meterRegistry;
   }
 
   @Override
   public PresignedUploadResponse createPresignedUpload(PresignedUploadRequest request) {
     PresignedUploadResponse response =
-        executeWithRetry(
+        execute(
             "presigned_upload",
             () ->
                 restClient
@@ -88,7 +107,7 @@ public class ObjectStorageServiceProvider implements ObjectStorageService {
   public StoredObjectMetadata inspectUploadedObject(String objectKey) {
     try {
       StoredObjectMetadata metadata =
-          executeWithRetry(
+          execute(
               "inspect_metadata",
               () ->
                   restClient
@@ -114,7 +133,7 @@ public class ObjectStorageServiceProvider implements ObjectStorageService {
   public PresignedDownloadResponse createPresignedDownload(
       String objectKey, long expiresInSeconds) {
     PresignedDownloadResponse response =
-        executeWithRetry(
+        execute(
             "presigned_download",
             () ->
                 restClient
@@ -134,7 +153,7 @@ public class ObjectStorageServiceProvider implements ObjectStorageService {
 
   @Override
   public void deleteObject(String objectKey) {
-    executeWithRetry(
+    execute(
         "delete_object",
         () -> {
           restClient
@@ -148,53 +167,20 @@ public class ObjectStorageServiceProvider implements ObjectStorageService {
         });
   }
 
-  private <T> T executeWithRetry(String operation, Supplier<T> action) {
+  private <T> T execute(String operation, Supplier<T> action) {
     Timer.Sample sample = Timer.start(meterRegistry);
     String outcome = "error";
     try {
-      int maxAttempts = retryProperties.maxAttempts();
-      long delayMs = retryProperties.initialInterval();
-
-      for (int attempt = 1; attempt <= maxAttempts; attempt++) {
-        try {
-          T result = action.get();
-          outcome = "success";
-          return result;
-        } catch (RestClientResponseException ex) {
-          int status = ex.getStatusCode().value();
-          if (status == 404 && "inspect_metadata".equals(operation)) {
-            outcome = "not_found";
-            throw new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Stored object not found");
-          }
-          boolean transientError = status == 429 || status >= 500;
-          if (!transientError || attempt == maxAttempts) {
-            log.warn(
-                "Object storage error operation={} status={} attempt={}/{}",
-                operation,
-                status,
-                attempt,
-                maxAttempts);
-            throw new ApiException(
-                ErrorCode.DEPENDENCY_UNAVAILABLE, "Object storage unavailable", ex);
-          }
-          sleepBackoff(delayMs);
-          delayMs = Math.round(delayMs * retryProperties.multiplier());
-        } catch (ResourceAccessException ex) {
-          if (attempt == maxAttempts) {
-            log.warn(
-                "Object storage unreachable operation={} attempt={}/{} reason={}",
-                operation,
-                attempt,
-                maxAttempts,
-                ex.getClass().getSimpleName());
-            throw new ApiException(
-                ErrorCode.DEPENDENCY_UNAVAILABLE, "Object storage unavailable", ex);
-          }
-          sleepBackoff(delayMs);
-          delayMs = Math.round(delayMs * retryProperties.multiplier());
-        }
+      T result =
+          outboundCallExecutor.execute(
+              "object-storage", operation, action, objectStoragePolicy(operation));
+      outcome = "success";
+      return result;
+    } catch (ApiException ex) {
+      if (ex.getErrorCode() == ErrorCode.RESOURCE_NOT_FOUND) {
+        outcome = "not_found";
       }
-      throw new ApiException(ErrorCode.DEPENDENCY_UNAVAILABLE, "Object storage unavailable");
+      throw ex;
     } finally {
       sample.stop(
           meterRegistry.timer(
@@ -202,16 +188,26 @@ public class ObjectStorageServiceProvider implements ObjectStorageService {
     }
   }
 
-  private void sleepBackoff(long delayMs) {
-    if (delayMs <= 0) {
-      return;
-    }
-    try {
-      Thread.sleep(delayMs);
-    } catch (InterruptedException interrupted) {
-      Thread.currentThread().interrupt();
-      throw new ApiException(
-          ErrorCode.DEPENDENCY_UNAVAILABLE, "Object storage operation interrupted", interrupted);
-    }
+  private static OutboundFailurePolicy objectStoragePolicy(String operation) {
+    return new OutboundFailurePolicy() {
+      @Override
+      public boolean isRetryable(Throwable failure) {
+        return OutboundFailurePolicies.isTransient(failure);
+      }
+
+      @Override
+      public RuntimeException mapFailure(Throwable failure) {
+        if (failure instanceof ApiException apiException) {
+          return apiException;
+        }
+        if ("inspect_metadata".equals(operation)
+            && failure instanceof RestClientResponseException responseException
+            && responseException.getStatusCode().value() == 404) {
+          return new ApiException(ErrorCode.RESOURCE_NOT_FOUND, "Stored object not found", failure);
+        }
+        return new ApiException(
+            ErrorCode.DEPENDENCY_UNAVAILABLE, "Object storage unavailable", failure);
+      }
+    };
   }
 }

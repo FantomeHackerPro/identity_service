@@ -61,6 +61,22 @@ public interface UserIdentityService {
   Optional<UserIdentityAccountView> findAccountViewByKeycloakSubject(String keycloakUserId);
 
   /**
+   * Recherche optionnelle d'une vue interne par email normalisé, sans restriction de statut
+   * (support de la réinvitation d'un compte existant sans doublon, {@code ASP-ID-INC-07-015}).
+   */
+  Optional<UserIdentityAccountView> findAccountViewByNormalizedEmail(String normalizedEmail);
+
+  /**
+   * Enregistre l'envoi d'un lien d'activation (renvoi sécurisé, {@code ASP-ID-INC-07-013}) en
+   * positionnant {@code activationLastSentAt} ; refuse toute identité hors {@code
+   * PENDING_VERIFICATION}.
+   */
+  UserIdentityResponse markActivationSent(UUID identityId);
+
+  /** Retourne l'horodatage du dernier envoi du lien d'activation, s'il existe. */
+  Optional<Instant> getActivationLastSentAt(UUID identityId);
+
+  /**
    * Retourne la vue interne d'une identité active par son {@code sub} Keycloak pour le module
    * {@code account} / les coordonnées.
    */

@@ -24,13 +24,18 @@ import com.nimbusds.jwt.SignedJWT;
 import fr.ece.identity_service.account.repository.AccountLifecycleHistoryRepository;
 import fr.ece.identity_service.account.repository.AccountOperationRepository;
 import fr.ece.identity_service.audit.repository.AuditEntryRepository;
+import fr.ece.identity_service.configs.security.EndpointSecurityCatalog;
 import fr.ece.identity_service.identity.repository.UserContactRepository;
 import fr.ece.identity_service.identity.repository.UserIdentityRepository;
+import fr.ece.identity_service.session.services.SessionSyncService;
 import fr.ece.identity_service.support.AbstractPostgresIntegrationTest;
+import fr.ece.identity_service.support.AuditTestCleaner;
 import io.micrometer.core.instrument.MeterRegistry;
 import java.time.Instant;
 import java.util.Date;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
@@ -45,6 +50,8 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -64,6 +71,8 @@ class ObservabilityAndOpenApiIntegrationTest extends AbstractPostgresIntegration
   @Autowired private AccountOperationRepository accountOperationRepository;
   @Autowired private AccountLifecycleHistoryRepository accountLifecycleHistoryRepository;
   @Autowired private AuditEntryRepository auditEntryRepository;
+  @Autowired private AuditTestCleaner auditTestCleaner;
+  @Autowired private SessionSyncService sessionSyncService;
 
   @BeforeAll
   static void startServers() throws Exception {
@@ -99,7 +108,7 @@ class ObservabilityAndOpenApiIntegrationTest extends AbstractPostgresIntegration
   void setUp() {
     keycloakServer.resetAll();
     securityServer.resetAll();
-    auditEntryRepository.deleteAll();
+    auditTestCleaner.deleteAll();
     accountOperationRepository.deleteAll();
     accountLifecycleHistoryRepository.deleteAll();
     userContactRepository.deleteAll();
@@ -179,6 +188,38 @@ class ObservabilityAndOpenApiIntegrationTest extends AbstractPostgresIntegration
   }
 
   @Test
+  void shouldExposeEveryCataloguedRouteInOpenApi() throws Exception {
+    // ASP-ID-INC-18-012 / WP-ID-058 : détection de rupture de contrat au niveau route —
+    // tout endpoint retiré ou non documenté fait échouer ce test (le catalogue
+    // EndpointSecurityCatalog est lui-même gardé par EndpointClassificationGateTest).
+    String token = signToken("admin-openapi-contract");
+
+    MvcResult result =
+        mockMvc
+            .perform(get("/api-docs").header(HttpHeaders.AUTHORIZATION, "Bearer " + token))
+            .andExpect(status().isOk())
+            .andReturn();
+
+    JsonNode paths =
+        new ObjectMapper().readTree(result.getResponse().getContentAsString()).get("paths");
+    assertThat(paths).isNotNull();
+
+    Set<String> documented = new HashSet<>();
+    paths.properties().forEach(entry -> documented.add(entry.getKey()));
+
+    List<String> missing =
+        EndpointSecurityCatalog.REST_ENDPOINTS.stream()
+            .map(entry -> entry.pathPattern())
+            .distinct()
+            .filter(path -> !documented.contains(path))
+            .toList();
+
+    assertThat(missing)
+        .as("Routes du catalogue absentes de /api-docs (rupture de contrat potentielle)")
+        .isEmpty();
+  }
+
+  @Test
   void shouldProtectPrometheusAndRecordBusinessAndIntegrationMetrics() throws Exception {
     mockMvc
         .perform(get("/actuator/prometheus"))
@@ -204,7 +245,9 @@ class ObservabilityAndOpenApiIntegrationTest extends AbstractPostgresIntegration
                         "Location",
                         keycloakServer.baseUrl() + "/admin/realms/aspen/users/" + kcUserId)));
     keycloakServer.stubFor(
-        WireMock.put(urlEqualTo("/admin/realms/aspen/users/" + kcUserId + "/send-verify-email"))
+        WireMock.put(
+                WireMock.urlPathEqualTo(
+                    "/admin/realms/aspen/users/" + kcUserId + "/execute-actions-email"))
             .willReturn(aResponse().withStatus(204)));
 
     String adminToken = signToken("admin-metrics");
@@ -242,6 +285,10 @@ class ObservabilityAndOpenApiIntegrationTest extends AbstractPostgresIntegration
                 .count())
         .isGreaterThanOrEqualTo(1L);
 
+    // ASP-ID-INC-09-016 / WP-ID-071 : la jauge Inbox n'est enregistrée qu'au premier passage
+    // du worker — on force un drain pour l'exposer au scrape.
+    sessionSyncService.processDueInboxEvents();
+
     MvcResult prometheusResult =
         mockMvc
             .perform(
@@ -254,6 +301,8 @@ class ObservabilityAndOpenApiIntegrationTest extends AbstractPostgresIntegration
         .contains("aspen_identity_creations_total")
         .contains("aspen_security_authorization_checks_seconds")
         .contains("aspen_keycloak_calls_seconds")
+        .contains("aspen_operations_backlog")
+        .contains("aspen_session_inbox_backlog")
         .contains("hikaricp_connections");
   }
 

@@ -312,6 +312,7 @@ class ProfessionalServiceProviderTest {
         id,
         sub,
         "pro@aspen.dev",
+        "pro",
         null,
         true,
         "Pro",

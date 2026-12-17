@@ -71,11 +71,11 @@ class KeycloakAdminServiceProviderTest {
             "aspen",
             new AspenIntegrationsProperties.AdminProperties(
                 "identity-admin-client", "super-secret-kc-password"),
-            500,
-            800);
+            2000,
+            2500);
     provider =
         new KeycloakAdminServiceProvider(
-            RestClientSupport.buildRestClient(wireMock.baseUrl(), 500, 800), props, clock);
+            RestClientSupport.buildRestClient(wireMock.baseUrl(), 2000, 2500), props, clock);
 
     Logger logger = (Logger) LoggerFactory.getLogger(KeycloakAdminServiceProvider.class);
     logAppender = new ListAppender<>();
@@ -156,6 +156,7 @@ class KeycloakAdminServiceProviderTest {
 
     wireMock.stubFor(
         WireMock.post(urlEqualTo("/admin/realms/aspen/users"))
+            .withRequestBody(matchingJsonPath("$.username", equalTo("alice")))
             .withRequestBody(matchingJsonPath("$.email", equalTo("alice@example.com")))
             .withRequestBody(
                 matchingJsonPath("$.attributes.aspenIdentityId[0]", equalTo(aspenId.toString())))
@@ -173,13 +174,36 @@ class KeycloakAdminServiceProviderTest {
 
     String createdId =
         provider.createUser(
-            new KeycloakCreateUserRequest(aspenId, "alice@example.com", "Alice", "Doe"));
+            new KeycloakCreateUserRequest(aspenId, "alice", "alice@example.com", "Alice", "Doe"));
     provider.sendVerifyEmail(createdId);
 
     assertThat(createdId).isEqualTo("kc-new-1");
     wireMock.verify(
         postRequestedFor(urlEqualTo("/admin/realms/aspen/users"))
             .withHeader("Authorization", containing("Bearer kc-secret-tok")));
+  }
+
+  @Test
+  void shouldTriggerExecuteActionsEmailWithBoundedLifespanForCombinedActivation() {
+    wireMock.stubFor(
+        WireMock.post(urlEqualTo("/realms/aspen/protocol/openid-connect/token"))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody("{\"access_token\":\"kc-activation-token\",\"expires_in\":300}")));
+
+    wireMock.stubFor(
+        WireMock.put(urlPathEqualTo("/admin/realms/aspen/users/kc-act-1/execute-actions-email"))
+            .willReturn(aResponse().withStatus(204)));
+
+    provider.executeActionsEmail("kc-act-1", List.of("VERIFY_EMAIL", "UPDATE_PASSWORD"), 43200L);
+
+    wireMock.verify(
+        WireMock.putRequestedFor(
+                urlPathEqualTo("/admin/realms/aspen/users/kc-act-1/execute-actions-email"))
+            .withQueryParam("lifespan", equalTo("43200"))
+            .withRequestBody(matchingJsonPath("$[0]", equalTo("VERIFY_EMAIL")))
+            .withRequestBody(matchingJsonPath("$[1]", equalTo("UPDATE_PASSWORD"))));
   }
 
   @Test
@@ -196,7 +220,8 @@ class KeycloakAdminServiceProviderTest {
             .willReturn(aResponse().withStatus(503).withBody("upstream secret detail")));
 
     KeycloakCreateUserRequest req =
-        new KeycloakCreateUserRequest(UUID.randomUUID(), "alice@example.com", "Alice", "Doe");
+        new KeycloakCreateUserRequest(
+            UUID.randomUUID(), "alice", "alice@example.com", "Alice", "Doe");
 
     assertThatThrownBy(() -> provider.createUser(req))
         .isInstanceOf(KeycloakOperationException.class)
@@ -224,7 +249,7 @@ class KeycloakAdminServiceProviderTest {
 
     wireMock.stubFor(
         WireMock.post(urlEqualTo("/admin/realms/aspen/users"))
-            .willReturn(aResponse().withFixedDelay(1200).withStatus(201)));
+            .willReturn(aResponse().withFixedDelay(3500).withStatus(201)));
 
     assertThatThrownBy(() -> provider.createUser(req))
         .isInstanceOf(KeycloakOperationException.class)
@@ -357,6 +382,29 @@ class KeycloakAdminServiceProviderTest {
   }
 
   @Test
+  void shouldUpdateUserProfileNamesAndSkipBlankPayload() {
+    wireMock.stubFor(
+        WireMock.post(urlEqualTo("/realms/aspen/protocol/openid-connect/token"))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody("{\"access_token\":\"kc-secret-tok\",\"expires_in\":300}")));
+
+    wireMock.stubFor(
+        WireMock.put(urlEqualTo("/admin/realms/aspen/users/kc-p1"))
+            .willReturn(aResponse().withStatus(204)));
+
+    provider.updateUserProfile("kc-p1", "  Alicia  ", "Doe");
+    provider.updateUserProfile("kc-p1", null, "  ");
+
+    wireMock.verify(
+        1,
+        WireMock.putRequestedFor(urlEqualTo("/admin/realms/aspen/users/kc-p1"))
+            .withRequestBody(matchingJsonPath("$.firstName", equalTo("Alicia")))
+            .withRequestBody(matchingJsonPath("$.lastName", equalTo("Doe"))));
+  }
+
+  @Test
   void shouldFailWhenUpdatingAttributesOfUnknownUser() {
     wireMock.stubFor(
         WireMock.post(urlEqualTo("/realms/aspen/protocol/openid-connect/token"))
@@ -378,6 +426,22 @@ class KeycloakAdminServiceProviderTest {
             ex ->
                 assertThat(((KeycloakOperationException) ex).getSafeCode())
                     .isEqualTo("KEYCLOAK_NOT_FOUND"));
+  }
+
+  @Test
+  void shouldCountRealmUsers() {
+    wireMock.stubFor(
+        WireMock.post(urlEqualTo("/realms/aspen/protocol/openid-connect/token"))
+            .willReturn(
+                aResponse()
+                    .withHeader("Content-Type", "application/json")
+                    .withBody("{\"access_token\":\"kc-secret-tok\",\"expires_in\":300}")));
+    wireMock.stubFor(
+        WireMock.get(urlEqualTo("/admin/realms/aspen/users/count"))
+            .willReturn(aResponse().withHeader("Content-Type", "application/json").withBody("7")));
+
+    assertThat(provider.countRealmUsers()).isEqualTo(7L);
+    wireMock.verify(WireMock.getRequestedFor(urlEqualTo("/admin/realms/aspen/users/count")));
   }
 
   private static final class MutableClock extends Clock {

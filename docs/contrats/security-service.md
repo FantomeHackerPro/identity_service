@@ -16,13 +16,23 @@
   "resourceId": "optional-target-id-or-null",
   "scopeType": "PLATFORM",
   "scopeId": null,
-  "context": null
+  "context": {
+    "authTime": "2026-12-12T07:58:00Z",
+    "tokenIssuedAt": "2026-12-12T07:58:00Z",
+    "tokenAgeSeconds": "42",
+    "correlationId": "corr-123"
+  }
 }
 ```
 - `actorId` : claim `sub` du JWT validé (jamais une valeur frontend) — [HYPOTHÈSE OPEN-01].
 - `scopeType ∈ {PLATFORM, ORGANIZATION, PROJECT}` ; `scopeId` obligatoire pour ORGANIZATION/PROJECT, interdit pour PLATFORM.
 - Longueurs max : `actorId` 128, `action` 128, `resourceType` 64, `resourceId` 128, `scopeId` 128.
 - Aucun champ `clientService` : le service appelant est déduit côté Security du JWT.
+- `context` : carte **non sensible** entièrement dérivée côté serveur (`ASP-ID-INC-04-003`, `ASP-ID-INC-04-004`). Champs émis aujourd'hui (tous optionnels) :
+  - `authTime` : claim `auth_time` du JWT validé (ISO-8601 UTC), pour l'évaluation de fraîcheur (`ASP-ID-INC-04-007`).
+  - `tokenIssuedAt` / `tokenAgeSeconds` : `iat` du JWT et âge du jeton calculé côté serveur (`ASP-ID-INC-04-007`).
+  - `correlationId` : identifiant de corrélation de la requête (`X-Correlation-Id`), pour corréler la décision à l'opération métier (`ASP-ID-INC-04-011`).
+  - Le champ est **omis** (`null`) lorsqu'aucun indice vérifiable n'est disponible. Aucun jeton brut, secret ni valeur frontend n'y figure jamais.
 
 ### Réponse (`AuthorizationDecisionResponse`)
 ```json
@@ -41,8 +51,15 @@
 > Correspondance avec l'ancien contrat (avant `DEC-INT-SEC-01`) : `subject` → `actorId`, `permission` → `action`, `allowed`/`reason` → `decision`/`reasonCode`.
 
 ## Propagation
-- Le JWT utilisateur entrant est transmis tel quel dans `Authorization: Bearer <JWT>` (access token uniquement).
+- Authentification sortante hybride (`aspen.integrations.service-auth.mode`, `ASP-ID-INC-06-001..003`) :
+  - `USER_BEARER` (défaut) : le JWT utilisateur entrant est transmis tel quel dans `Authorization: Bearer <JWT>` (access token uniquement) ; le service appelant est déduit du JWT (`azp`) et l'acteur du claim `sub`.
+  - `TECHNICAL` : un jeton `client_credentials` dédié (distinct du client admin Keycloak) est utilisé ; la preuve utilisateur reste portée par le corps `actorId`/`context` dérivé côté serveur.
 - `X-Correlation-Id` est propagé de la requête entrante vers Security ([HYPOTHÈSE OPEN-08]).
+
+## Traçabilité des décisions (`ASP-ID-INC-04-011`)
+- Chaque décision produit une ligne de log structurée `security.decision` avec `decisionId`, `reasonCode`, `decision`, `action`, `resourceType/Id`, `scopeType/Id`, `correlationId` et `actorId` **pseudonymisé** (SHA-256 tronqué).
+- Le `correlationId` est également transmis dans `context.correlationId` afin que Security puisse corréler sa propre trace à l'opération métier Identity.
+- Aucun jeton ni en-tête `Authorization` n'apparaît dans les logs applicatifs (vérifié par test).
 
 ## Permissions utilisées par Identity Service
 > Source de vérité côté code : `fr.ece.identity_service.integration.security.PermissionCode` (constantes référencées en SpEL par les `@PreAuthorize`). Ce document et cette classe restent alignés (`DEC-INT-SEC-02`). Codes **à confirmer** avec le catalogue réel (OPEN-05).
@@ -101,7 +118,15 @@
 ## Permissions du module I11 (`DEC-CROSS-01` — ACTÉ)
 - **Directory (I11)** : `DIRECTORY_SEARCH`, `DIRECTORY_READ`, `DIRECTORY_SEARCH_BY_EMAIL`, `DIRECTORY_ADMIN_SEARCH`
 
+### Exemptions à l'évaluation centralisée et anti-récursion (`ASP-ID-INC-05-005/006`, `WP-ID-011`)
+
+- **Registre individuel** `configs/security/EndpointExemptions` : chaque endpoint non `PROTECTED_PERMISSION` (self-service, `/api/v1/internal/**`, sondes Actuator, observabilité, documentation) fait l'objet d'une entrée dédiée portant sa **justification** et ses **contrôles locaux** de remplacement. La cohérence registre ↔ `EndpointSecurityCatalog` est vérifiée par `EndpointClassificationGateTest` : chemins métier **exacts** (jamais de préfixe générique, `RG-ID-INC-05-004`), wildcards limités aux préfixes d'infrastructure gérés (`/actuator/**`, `/api-docs/**`, `/swagger-ui/**`).
+- **Anti-boucle d'évaluation** : les endpoints self-service et internes ne déclenchent **jamais** d'appel à `POST /api/v1/authorization/decisions` (vérifié : aucun `@PreAuthorize`, `verify(0)` côté WireMock). `AuthorizationServiceProvider` rejette en outre toute évaluation **réentrante sur le même thread** (fail closed `false`, `ASP-ID-INC-05-006`). Security Service ne doit pas rappeler Identity pour évaluer une décision en cours : les informations internes nécessaires sont publiées via `POST /api/v1/internal/permissions` (appel unidirectionnel Security → Identity, sans réévaluation).
+
 ## Règles de résilience (fail closed)
+- **Timeouts** : `connection-timeout`/`read-timeout` bornés via `RestClientSupport` (`aspen.integrations.security-service.*`).
+- **Retry** : retries bornés (`aspen.operations.retry.*`) uniquement sur erreurs transitoires (`429`, `5xx`, timeout, erreur réseau) via l'exécuteur outbound mutualisé.
+- **Isolation / circuit breaker** : bulkhead par dépendance et circuit breaker fail closed (`aspen.operations.resilience.*`) ; un circuit ouvert ou une saturation rejette l'appel en `503 DEPENDENCY_UNAVAILABLE` sans requête réseau.
 - **Refus (`decision: "DENY"` ou toute valeur non littéralement `ALLOW`)** → `403 PERMISSION_DENIED`.
 - **Timeout / erreur réseau / 5xx / 429 / réponse vide / JSON invalide / schéma inattendu / erreur 4xx technique** → retries bornés sur erreurs transitoires puis **`503 DEPENDENCY_UNAVAILABLE`** (jamais d'autorisation par défaut).
 - Aucun jeton `Authorization` ni secret n'est journalisé lors des appels.

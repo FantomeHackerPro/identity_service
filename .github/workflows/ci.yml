@@ -1,0 +1,110 @@
+name: ci
+
+# Pipeline reproductible ASPEN Identity Service (ASP-ID-INC-20-013..018, WP-ID-074).
+# Job `verify` = quality gate unique : compile + Spotless + 351 tests (unitaires, IT
+# Testcontainers PostgreSQL 16, WireMock) + seuils JaCoCo bloquants + validations
+# contractuelles (gate tests catalogue/endpoints/realm/événements).
+# Docker est disponible sur les runners GitHub-hosted (Testcontainers).
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: verify (build + tests + gates)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Verify (compile, Spotless, tests, JaCoCo thresholds, contract gates)
+        run: bash ./mvnw -B verify
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload JaCoCo report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: jacoco-report
+          path: target/site/jacoco/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Upload SBOM (CycloneDX)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: sbom-cyclonedx
+          path: |
+            target/classes/META-INF/sbom/application.cdx.json
+            target/classes/git.properties
+            target/classes/META-INF/build-info.properties
+          retention-days: 90
+          if-no-files-found: ignore
+
+  # Scan de l'image conteneurisée (ASP-ID-INC-20-021, WP-ID-076/077) :
+  # build Docker multi-stage puis Trivy — bloque sur HIGH/CRITICAL avec correctif
+  # disponible ; les exceptions passent par .trivyignore + registre (INC-20-023).
+  image-scan:
+    name: image scan (trivy)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build image
+        run: docker build -t aspen-identity-service:ci .
+
+      - name: Install Trivy
+        uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.68.2
+
+      - name: Trivy image scan (gate HIGH/CRITICAL with fix available)
+        run: >
+          trivy image --severity HIGH,CRITICAL --ignore-unfixed
+          --exit-code 1 --ignorefile .trivyignore aspen-identity-service:ci
+
+      - name: Trivy image scan (SARIF report)
+        if: always()
+        run: >
+          trivy image --format sarif --output trivy-results.sarif
+          --severity HIGH,CRITICAL --ignore-unfixed --ignorefile .trivyignore
+          aspen-identity-service:ci
+
+      - name: Upload Trivy report (SARIF)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trivy-sarif
+          path: trivy-results.sarif
+          retention-days: 30
+          if-no-files-found: ignore

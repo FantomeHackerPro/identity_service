@@ -18,9 +18,13 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
  */
 public class BearerTokenPropagationInterceptor implements ClientHttpRequestInterceptor {
 
-  @Override
-  public ClientHttpResponse intercept(
-      HttpRequest request, byte[] body, ClientHttpRequestExecution execution) throws IOException {
+  /**
+   * Applique le jeton utilisateur courant en {@code Authorization: Bearer} sur la requête sortante,
+   * sans le décoder, le modifier ni le journaliser.
+   *
+   * @param request requête sortante à enrichir
+   */
+  public static void propagateUserToken(HttpRequest request) {
     Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
     if (authentication instanceof JwtAuthenticationToken jwtAuthentication) {
       String tokenValue = jwtAuthentication.getToken().getTokenValue();
@@ -28,6 +32,12 @@ public class BearerTokenPropagationInterceptor implements ClientHttpRequestInter
         request.getHeaders().setBearerAuth(tokenValue);
       }
     }
+  }
+
+  @Override
+  public ClientHttpResponse intercept(
+      HttpRequest request, byte[] body, ClientHttpRequestExecution execution) throws IOException {
+    propagateUserToken(request);
     return execution.execute(request, body);
   }
 }

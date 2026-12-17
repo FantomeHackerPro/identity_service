@@ -94,7 +94,7 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
     Map<String, Object> payload =
         Map.of(
             "username",
-            request.email(),
+            request.username(),
             "email",
             request.email(),
             "firstName",
@@ -106,7 +106,7 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
             "emailVerified",
             false,
             "requiredActions",
-            List.of("VERIFY_EMAIL"),
+            List.of("VERIFY_EMAIL", "UPDATE_PASSWORD"),
             "attributes",
             Map.of("aspenIdentityId", List.of(request.aspenIdentityId().toString())));
 
@@ -232,6 +232,26 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
   }
 
   @Override
+  public void executeActionsEmail(
+      String keycloakUserId, List<String> actions, long lifespanSeconds) {
+    executeWithAdminToken(
+        "execute_actions_email",
+        token ->
+            restClient
+                .put()
+                .uri(
+                    "/admin/realms/{realm}/users/{id}/execute-actions-email?lifespan={lifespan}",
+                    keycloakProperties.realm(),
+                    keycloakUserId,
+                    Math.max(0L, lifespanSeconds))
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(actions)
+                .retrieve()
+                .toBodilessEntity());
+  }
+
+  @Override
   public void initiateEmailChange(String keycloakUserId, String newEmail) {
     Map<String, Object> payload =
         Map.of(
@@ -270,6 +290,56 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
                 .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .body(Map.of("enabled", enabled))
+                .retrieve()
+                .toBodilessEntity());
+  }
+
+  @Override
+  public void updateUserProfile(String keycloakUserId, String firstName, String lastName) {
+    Map<String, Object> payload = new java.util.LinkedHashMap<>();
+    if (firstName != null && !firstName.isBlank()) {
+      payload.put("firstName", firstName.strip());
+    }
+    if (lastName != null && !lastName.isBlank()) {
+      payload.put("lastName", lastName.strip());
+    }
+    if (payload.isEmpty()) {
+      return;
+    }
+    executeWithAdminToken(
+        "update_user_profile",
+        token ->
+            restClient
+                .put()
+                .uri("/admin/realms/{realm}/users/{id}", keycloakProperties.realm(), keycloakUserId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
+                .retrieve()
+                .toBodilessEntity());
+  }
+
+  @Override
+  public void updateUserAccountFields(String keycloakUserId, String username, String email) {
+    Map<String, Object> payload = new java.util.LinkedHashMap<>();
+    if (username != null && !username.isBlank()) {
+      payload.put("username", username.strip());
+    }
+    if (email != null && !email.isBlank()) {
+      payload.put("email", email.strip());
+    }
+    if (payload.isEmpty()) {
+      return;
+    }
+    executeWithAdminToken(
+        "update_user_account_fields",
+        token ->
+            restClient
+                .put()
+                .uri("/admin/realms/{realm}/users/{id}", keycloakProperties.realm(), keycloakUserId)
+                .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON)
+                .body(payload)
                 .retrieve()
                 .toBodilessEntity());
   }
@@ -400,6 +470,21 @@ public class KeycloakAdminServiceProvider implements KeycloakAdminService {
                     .retrieve()
                     .body(KeycloakUserEventRepresentation[].class));
     return events == null ? List.of() : Arrays.asList(events);
+  }
+
+  @Override
+  public long countRealmUsers() {
+    Long count =
+        executeWithAdminToken(
+            "count_realm_users",
+            token ->
+                restClient
+                    .get()
+                    .uri("/admin/realms/{realm}/users/count", keycloakProperties.realm())
+                    .header(HttpHeaders.AUTHORIZATION, "Bearer " + token)
+                    .retrieve()
+                    .body(Long.class));
+    return count == null ? 0L : count;
   }
 
   private <T> T executeWithAdminToken(String operation, Function<String, T> call) {

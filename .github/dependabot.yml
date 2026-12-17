@@ -1,0 +1,19 @@
+# Dependabot — alertes et mises à jour de dépendances (ASP-ID-INC-20-019/020, WP-ID-075).
+# GitHub ouvre automatiquement des PR de sécurité pour les CVE connus sur Maven et les actions CI.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 10
+    groups:
+      spring-boot:
+        patterns: ["org.springframework.boot:*"]
+      test-stack:
+        patterns: ["org.testcontainers:*", "org.wiremock:*", "org.springframework.boot:*-test"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly

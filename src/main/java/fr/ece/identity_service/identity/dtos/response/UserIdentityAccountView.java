@@ -13,6 +13,7 @@ public record UserIdentityAccountView(
     UUID id,
     String keycloakUserId,
     String email,
+    String username,
     String pendingEmail,
     boolean emailVerified,
     String firstName,

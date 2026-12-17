@@ -52,6 +52,7 @@ class UserIdentityRepositoryIntegrationTest extends AbstractPostgresIntegrationT
         userIdentityRepository.saveAndFlush(
             UserIdentity.builder()
                 .email("first@example.com")
+                .username("first")
                 .emailVerified(false)
                 .firstName("First")
                 .lastName("User")
@@ -65,6 +66,7 @@ class UserIdentityRepositoryIntegrationTest extends AbstractPostgresIntegrationT
         userIdentityRepository.saveAndFlush(
             UserIdentity.builder()
                 .email("second@example.com")
+                .username("second")
                 .emailVerified(false)
                 .firstName("Second")
                 .lastName("User")
@@ -82,6 +84,7 @@ class UserIdentityRepositoryIntegrationTest extends AbstractPostgresIntegrationT
     UserIdentity duplicateEmail =
         UserIdentity.builder()
             .email("first@example.com")
+            .username("first-dup")
             .emailVerified(false)
             .firstName("Dup")
             .lastName("User")
@@ -103,6 +106,7 @@ class UserIdentityRepositoryIntegrationTest extends AbstractPostgresIntegrationT
         UserIdentity.builder()
             .keycloakUserId("kc-unique-1")
             .email("u1@example.com")
+            .username("user-u1")
             .emailVerified(true)
             .firstName("U1")
             .lastName("Test")
@@ -116,6 +120,7 @@ class UserIdentityRepositoryIntegrationTest extends AbstractPostgresIntegrationT
         UserIdentity.builder()
             .keycloakUserId("kc-unique-1")
             .email("u2@example.com")
+            .username("user-u2")
             .emailVerified(true)
             .firstName("U2")
             .lastName("Test")
@@ -134,8 +139,8 @@ class UserIdentityRepositoryIntegrationTest extends AbstractPostgresIntegrationT
     String sql =
         """
         INSERT INTO user_identity
-          (id, email, email_verified, first_name, last_name, status, account_type, created_at, updated_at)
-        VALUES (?, ?, false, 'Test', 'User', ?, ?, NOW(), NOW())
+          (id, email, username, email_verified, first_name, last_name, status, account_type, created_at, updated_at)
+        VALUES (?, ?, 'validuser', false, 'Test', 'User', ?, ?, NOW(), NOW())
         """;
 
     assertThatThrownBy(
